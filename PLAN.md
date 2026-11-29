@@ -1,119 +1,120 @@
-# План: кольорові токени, похідні від шпалер
+# Plan: colour tokens derived from the wallpaper
 
-**Статус:** готово до ревʼю
-**Модулі:** `shell-app` (тема), `framework` (Color), docs
+**Status:** ready for review
+**Modules:** `shell-app` (theme), `framework` (Color), docs
 
 ## Context
 
-**Проблема.** Зі шпалер зараз береться лише один бренд-акцент. `ThemeScale` будує всі поверхні з
-фіксованих lightness і майже нульової chroma (`NEUTRAL_CHROMA = 0.008`), тож shell — це чорний/білий
-UI з однією кольоровою кнопкою. `destructive` взагалі фіксований (hue 25/27).
+**The problem.** Only one brand accent is taken from the wallpaper today. `ThemeScale` builds every
+surface from fixed lightness and almost zero chroma (`NEUTRAL_CHROMA = 0.008`), so the shell is a
+black-and-white UI with one coloured button. `destructive` is fixed altogether (hue 25/27).
 
-**Мета.** Кожен токен, який несе колір, має походити від шпалер: hue (два hue — основний і другий з
-палітри), chroma поверхонь, трохи lightness, і навіть семантичний `destructive`.
+**The goal.** Every token that carries colour should come from the wallpaper: the hue (two hues, the
+main one and a second from the palette), the chroma of surfaces, a little lightness, and even the
+semantic `destructive`.
 
-## Рішення (узгоджено з користувачем)
+## Decisions (agreed with the user)
 
-- Рівень тонування — **B medium** (`neutral_gain 0.90`, cap `0.055`), а не A/C.
-- Тонується **все**, включно з `background` вікна (не лише card/secondary).
-- Light mode теж тонується: `background` не чисто білий, а світло-кольоровий (`#eaf8d8` для зелених
-  шпалер, `#f2efff` для фіолетових).
-- `lightness` — злегка адаптивний (L домінантного кластера зсуває поверхні в межах ±0.018).
-- Другий hue з палітри — для `secondary`/`muted`/`accent`/`ring`.
-- `destructive` — червоний, підфарбований до ±12° в бік hue шпалер.
-- Явність акцента **тюниться параметрами** (п. 6): дефолт — B medium, але strength можна змінити
-  без переписування `ThemeScale`.
+- Tint level: **B medium** (`neutral_gain 0.90`, cap `0.055`), not A or C.
+- **Everything** is tinted, the window `background` included (not only card/secondary).
+- Light mode is tinted too: `background` is not pure white but lightly coloured (`#eaf8d8` for green
+  wallpapers, `#f2efff` for violet ones).
+- `lightness` is slightly adaptive (the L of the dominant cluster shifts surfaces within ±0.018).
+- The second hue of the palette goes to `secondary`/`muted`/`accent`/`ring`.
+- `destructive` is red, tinted by up to ±12° towards the wallpaper's hue.
+- How visible the accent is **is tuned by parameters** (item 6): the default is B medium, but the
+  strength can change without rewriting `ThemeScale`.
 
-## Що є зараз (факти)
+## What there is now (facts)
 
-| Що | Де | Значення |
+| What | Where | Value |
 | --- | --- | --- |
-| нейтралі | `shell-app/src/linuxX64Main/kotlin/dev/knshell/app/theme/ThemeScale.kt:22-26` | `NEUTRAL_CHROMA = 0.008f`, `TINT_CHROMA = 0.016f` |
-| бренд | `ThemeScale.kt:29-32` | `chroma * PRIMARY_GAIN(2.5)`, стеля `0.18`; L `0.705` (dark) / `0.55` (light) |
-| поверхні dark | `ThemeScale.kt:32-59` | background L `0.145`, card `0.205`, secondary/muted `0.269`, accent `0.371` |
-| поверхні light | `ThemeScale.kt:63-90` | background `0.985`, card `1.0`, secondary/muted `0.955`, accent `0.93` |
+| neutrals | `shell-app/src/linuxX64Main/kotlin/dev/knshell/app/theme/ThemeScale.kt:22-26` | `NEUTRAL_CHROMA = 0.008f`, `TINT_CHROMA = 0.016f` |
+| brand | `ThemeScale.kt:29-32` | `chroma * PRIMARY_GAIN(2.5)`, cap `0.18`; L `0.705` (dark) / `0.55` (light) |
+| dark surfaces | `ThemeScale.kt:32-59` | background L `0.145`, card `0.205`, secondary/muted `0.269`, accent `0.371` |
+| light surfaces | `ThemeScale.kt:63-90` | background `0.985`, card `1.0`, secondary/muted `0.955`, accent `0.93` |
 | `destructive` | `ThemeScale.kt:50,80` | `oklch(0.704, 0.191, 25)` dark / `oklch(0.577, 0.245, 27)` light |
-| border/input dark | `ThemeScale.kt:53-54` | білий, alpha `0.10` / `0.15` |
-| палітра | `palette-core/src/lib.rs:158-171` | `colors[]` (k=6, `min_weight=0.03`, sorted by weight), `suggested_hue` (circular weighted mean), `suggested_chroma`, `suggested_mode` |
-| DTO | `shell-app/src/linuxX64Main/kotlin/dev/knshell/app/theme/palette/PaletteDto.kt:7-23` | `colors` уже приходять у Kotlin (`ColorJson.l/c/h/weight`), але не використовуються |
-| сервіс | `shell-app/src/linuxX64Main/kotlin/dev/knshell/app/theme/ThemeService.kt:41-69` | тримає лише `paletteHue`, `paletteChroma`, `paletteSuggestsDark` |
+| border/input dark | `ThemeScale.kt:53-54` | white, alpha `0.10` / `0.15` |
+| palette | `palette-core/src/lib.rs:158-171` | `colors[]` (k=6, `min_weight=0.03`, sorted by weight), `suggested_hue` (circular weighted mean), `suggested_chroma`, `suggested_mode` |
+| DTO | `shell-app/src/linuxX64Main/kotlin/dev/knshell/app/theme/palette/PaletteDto.kt:7-23` | `colors` already reach Kotlin (`ColorJson.l/c/h/weight`) but are not used |
+| service | `shell-app/src/linuxX64Main/kotlin/dev/knshell/app/theme/ThemeService.kt:41-69` | keeps only `paletteHue`, `paletteChroma`, `paletteSuggestsDark` |
 | API | `ThemeModels.kt:24-33` | `DesignTokens.fromPalette(hue, chroma, isDark)` |
 
-**Ключовий факт:** `suggested_chroma` — це зважене середнє по хроматичних кластерах, тому воно дрібне
-навіть для насичених шпалер (наші 6 шпалер: 0.008…0.092). Якщо множити на нього — поверхні лишаються
-майже сірими. Тому за основу тону береться **family chroma** — максимальна chroma кластера в родині
-домінантного hue (|Δh| ≤ 30°): 0.010…0.187 на тих самих шпалерах.
+**The key fact:** `suggested_chroma` is a weighted mean over the chromatic clusters, so it is small even
+for saturated wallpapers (our 6 wallpapers: 0.008…0.092). Multiplying by it leaves surfaces almost grey.
+So the tint is based on the **family chroma**: the maximum chroma of a cluster in the family of the
+dominant hue (|Δh| ≤ 30°): 0.010…0.187 on the same wallpapers.
 
-## Приклади (згенеровано з реальних шпалер)
+## Examples (generated from real wallpapers)
 
-Скрипт повторює `palette-core` (k=8/6, `max_dim=64`, `min_weight=0.03`, OKLab k-means) і формули
-нижче; рендер у `/tmp/kn-palette-mock/` (не в репо, `git` не чіпає):
+A script repeats `palette-core` (k=8/6, `max_dim=64`, `min_weight=0.03`, OKLab k-means) and the formulas
+below; the render is in `/tmp/kn-palette-mock/` (not in the repo, `git` does not touch it):
 
 - `1__variants.png`, `wallhaven-6l2rk7__variants.png`, `wallhaven-jevdow__variants.png`,
-  `wallhaven-k8kgz1__variants.png`, `wallhaven-yxy8zk__variants.png`, `wallpaper__variants.png` —
-  кожна шпалера × 3 варіанти (A subtle / B medium / C strong).
-- `*__light.png` (yxy8zk, jevdow, 1.jpg) — примусово light mode.
-- `_all_tokens.png` — усі 19 токенів з hex для 6 шпалер × 3 варіантів.
-- `tokens.json` — числа (l, c, h, hex) по кожному токену.
+  `wallhaven-k8kgz1__variants.png`, `wallhaven-yxy8zk__variants.png`, `wallpaper__variants.png`:
+  each wallpaper × 3 variants (A subtle / B medium / C strong).
+- `*__light.png` (yxy8zk, jevdow, 1.jpg): light mode forced.
+- `_all_tokens.png`: all 19 tokens with hex for 6 wallpapers × 3 variants.
+- `tokens.json`: the numbers (l, c, h, hex) of every token.
 
-Спостереження з рендерів:
+Observations from the renders:
 
-- Усі 6 шпалер дають `suggested_mode = dark`, тому dark — основний кейс.
-- `wallhaven-6l2rk7` → bg `#000e22`, card `#051b33`; `jevdow` (зелена) → `#091000` / `#131e00`;
-  `yxy8zk` (фіолетова) → `#0f0722` / `#1c1330`; `wallpaper.png` → `#080a24` / `#131733`.
-- `1.jpg` майже монохромна (family chroma 0.021) → лишається майже чорною; це чесно, а не баг.
-- Другий hue (≥ 40° від домінантного) є лише в `k8kgz1` (зелений 104° на фоні синього 229°) і `1.jpg`
-  (301° на фоні 252°).
-- Light mode: `background` лишається майже білим, а `secondary`/`accent`/`ring` помітно тонуються.
+- All 6 wallpapers give `suggested_mode = dark`, so dark is the main case.
+- `wallhaven-6l2rk7` → bg `#000e22`, card `#051b33`; `jevdow` (green) → `#091000` / `#131e00`;
+  `yxy8zk` (violet) → `#0f0722` / `#1c1330`; `wallpaper.png` → `#080a24` / `#131733`.
+- `1.jpg` is almost monochrome (family chroma 0.021) → it stays almost black; that is honest, not a bug.
+- A second hue (≥ 40° from the dominant one) exists only in `k8kgz1` (green 104° over blue 229°) and
+  `1.jpg` (301° over 252°).
+- Light mode: `background` stays almost white, while `secondary`/`accent`/`ring` are noticeably tinted.
 
 ## Approach
 
-### 1. `WallpaperPalette` — вхід теми замість двох чисел
+### 1. `WallpaperPalette`: the input of the theme instead of two numbers
 
-Новий файл `shell-app/src/linuxX64Main/kotlin/dev/knshell/app/theme/WallpaperPalette.kt`:
+A new file `shell-app/src/linuxX64Main/kotlin/dev/knshell/app/theme/WallpaperPalette.kt`:
 
 ```kotlin
 data class PaletteSwatch(val l: Float, val c: Float, val h: Float?, val weight: Float)
 
 data class WallpaperPalette(
-    val hue: Float,          // suggested_hue або NEUTRAL_HUE (250f)
+    val hue: Float,          // suggested_hue or NEUTRAL_HUE (250f)
     val chroma: Float,       // suggested_chroma
     val swatches: List<PaletteSwatch>,
 ) {
-    /** Максимальна chroma кластера в родині домінантного hue (|Δh| ≤ 30°). */
+    /** The maximum chroma of a cluster in the family of the dominant hue (|Δh| ≤ 30°). */
     val familyChroma: Float
-    /** Hue найвагомішого кластера, що відрізняється від основного на ≥ 40° (або null). */
+    /** The hue of the heaviest cluster that differs from the main one by ≥ 40° (or null). */
     val secondHue: Float?
 }
 ```
 
-`familyChroma` — це і є «наскільки насиченим буває цей hue на цих шпалерах». Воно не залежить від
-площі, тому не тоне в сірому, але й не вигадує колір, якого на шпалерах немає.
+`familyChroma` is "how saturated this hue gets on this wallpaper". It does not depend on area, so it does
+not drown in grey, but it does not invent a colour the wallpaper does not have either.
 
-`ThemeService` мапить `PaletteJson` → `WallpaperPalette` один раз і тримає його для `setMode()`
-(замість `paletteHue`/`paletteChroma`). `DesignTokens.fromPalette(palette, isDark)`.
+`ThemeService` maps `PaletteJson` → `WallpaperPalette` once and keeps it for `setMode()` (instead of
+`paletteHue`/`paletteChroma`). `DesignTokens.fromPalette(palette, isDark)`.
 
-### 2. Тонування поверхонь (модель B medium — затверджена)
+### 2. Tinting surfaces (the B medium model, approved)
 
 ```
 family   = palette.familyChroma                       // 0…0.19
 neutralC = clamp(family * 0.90, floor 0.015, cap 0.055)
-secondC  = clamp(family2 * 0.90 * 1.25, floor, 0.0715)   // family2 — родина другого hue
+secondC  = clamp(family2 * 0.90 * 1.25, floor, 0.0715)   // family2: the family of the second hue
 tintC    = clamp(family * 1.10, neutralC * 1.5, cap 0.070)  // accent, ring, mutedForeground
-brand    = clamp(max(chroma, family * 0.8) * 2.5, 0, 0.18)  // без змін у логіці
+brand    = clamp(max(chroma, family * 0.8) * 2.5, 0, 0.18)  // the logic is unchanged
 ```
 
-- `background`, `card` — `neutralC` в основному hue.
-- `secondary`, `muted` — `secondC` в другому hue (якщо він є, інакше основний).
-- `accent` (hover wash) — `tintC`; має читатися як колір, а не як сірий.
-- `ring` — `tintC * 1.8`, стеля `0.13`: focus ring — найнасиченіший елемент після `primary`.
-- `mutedForeground` — `tintC`, але не більше `0.05`, щоб текст не «фарбувався».
-- `border`/`input` (dark) — лишаються напівпрозорими, але тонованими: `neutralC * 1.4/1.6`,
-  alpha `0.22 / 0.28` (зараз білі 0.10/0.15). У light — суцільні `neutralC`.
-- Achromatic шпалера (`family == 0`) → `neutralC = tintC = 0`, тобто справжній нейтральний UI,
-  без вигаданого кольору.
+- `background`, `card`: `neutralC` in the main hue.
+- `secondary`, `muted`: `secondC` in the second hue (if there is one, else the main one).
+- `accent` (hover wash): `tintC`; it has to read as a colour, not as grey.
+- `ring`: `tintC * 1.8`, cap `0.13`: the focus ring is the most saturated element after `primary`.
+- `mutedForeground`: `tintC`, but no more than `0.05`, so that text is not "painted".
+- `border`/`input` (dark): stay translucent but tinted: `neutralC * 1.4/1.6`, alpha `0.22 / 0.28` (white
+  0.10/0.15 now). In light, solid `neutralC`.
+- An achromatic wallpaper (`family == 0`) → `neutralC = tintC = 0`, a truly neutral UI with no invented
+  colour.
 
-Light mode (той самий family, інші коефіцієнти — фон теж тонується):
+Light mode (the same family, other coefficients; the background is tinted too):
 
 ```
 background.L = 0.975 - 0.013 + pull * 0.12,  C = neutralC * 0.80
@@ -122,72 +123,73 @@ secondary.L  = 0.945 - 0.020 + pull * 0.15,  C = secondC * 1.05
 accent.L     = 0.915 - 0.011,                C = tintC   * 0.95
 ```
 
-Перевірено рендером: `jevdow` → bg `#eaf8d8`, card `#fafff3`, secondary `#e7f6d3`, accent `#d4e8b8`;
-`yxy8zk` → bg `#f2efff`, card `#fdfcff`, accent `#e1d9ff`. Картка лишається майже білою, тому текст
-на ній читається так само, як зараз.
+Checked by rendering: `jevdow` → bg `#eaf8d8`, card `#fafff3`, secondary `#e7f6d3`, accent `#d4e8b8`;
+`yxy8zk` → bg `#f2efff`, card `#fdfcff`, accent `#e1d9ff`. The card stays almost white, so text on it
+reads the same as now.
 
-### 3. Lightness: трохи адаптивний
+### 3. Lightness: slightly adaptive
 
 ```
-pull = clamp((dominantL - 0.5) * 0.036, -0.018, 0.018)   // L домінантного кластера
-lift = +0.022  (dark) / -0.020 (light)                   // щоб chroma було видно при низькому L
+pull = clamp((dominantL - 0.5) * 0.036, -0.018, 0.018)   // L of the dominant cluster
+lift = +0.022  (dark) / -0.020 (light)                   // so that chroma shows at low L
 background.L = 0.145 + lift + pull * 0.6
 card.L       = 0.205 + lift * 0.9 + pull * 0.7
 secondary.L  = 0.269 + lift * 1.1 + pull * 0.8
 accent.L     = 0.371 + lift * 1.3 + pull
 ```
 
-Смуга навколо базових L зафіксована, тому «дуже темна» шпалера не провалює UI в чорне, а світла не
-робить поверхні нечитабельними.
+The band around the base L values is fixed, so a "very dark" wallpaper does not sink the UI into black,
+and a light one does not make surfaces unreadable.
 
-### 4. `destructive`: червоний, підфарбований
+### 4. `destructive`: red, tinted
 
 ```
 delta = shortestSignedAngle(wallHue, 25°)
-pull  = 0 if |delta| > 90° else 0.35 * delta           // холодні шпалери не рухають error
+pull  = 0 if |delta| > 90° else 0.35 * delta           // cold wallpapers do not move error
 hDest = 25° + clamp(pull, -12°, +12°)
 cDest = clamp(chroma * 1.5, 0.15, 0.21)   (dark)  /  clamp(chroma * 1.6, 0.17, 0.245) (light)
 ```
 
-Тобто `destructive` лишається в червоній зоні (≤ 12° зсуву), але не виглядає як чужий елемент.
+So `destructive` stays in the red zone (a shift of ≤ 12°) but does not look like a foreign element.
 
 ### 5. Gamut fitting
 
-При L ≈ 0.16 і високій chroma багато OKLCH-кольорів поза sRGB, а `Color.oklch` затискає канали
-поштучно — це зсуває hue і вбиває насиченість (найгірше для зеленого). Додаємо в
+At L ≈ 0.16 and high chroma many OKLCH colours are outside sRGB, and `Color.oklch` clamps the channels
+one by one, which shifts the hue and kills saturation (worst for green). We add to
 `framework/src/nativeMain/kotlin/dev/knshell/compose/Color.kt`:
 
 ```kotlin
 fun Color.Companion.oklchFitted(l: Float, c: Float, h: Float, alpha: Float = 1f): Color
-// бінарний пошук максимальної chroma, що лишається в [0,1] по кожному linear-каналу
+// binary search for the maximum chroma that stays within [0,1] in every linear channel
 ```
 
-і в `ThemeScale` всі кольори створюються через нього. `Color.oklch` не чіпаємо (сумісність).
+and `ThemeScale` creates all colours through it. `Color.oklch` stays untouched (compatibility).
 
-### 6. Тюнінг явності акцента (параметри, не константи)
+### 6. Tuning how visible the accent is (parameters, not constants)
 
-Зашиті `neutral_gain 0.90 / tint_gain 1.10 / cap 0.055` — це лише **дефолт**. Щоб «зробити
-кольоровіше» не означало правити `ThemeScale`, усі числа деривації збираються в один value-обʼєкт:
+The built-in `neutral_gain 0.90 / tint_gain 1.10 / cap 0.055` are only the **default**. So that "make it
+more colourful" does not mean editing `ThemeScale`, all derivation numbers are gathered into one value
+object:
 
 ```kotlin
 // shell-app/.../theme/ThemeTuning.kt
 data class ThemeTuning(
-    /** Множник хроматичності поверхонь (0 = звичайний чорний/білий UI). */
-    val tint: Float = 1f,              // 0f..2f, дефолт 1f == B medium
-    /** Множник хроматичності primary/ring: акцент «світиться», поверхні — ні. */
+    /** Multiplier of the chroma of surfaces (0 = an ordinary black-and-white UI). */
+    val tint: Float = 1f,              // 0f..2f, default 1f == B medium
+    /** Multiplier of the chroma of primary/ring: the accent "glows", surfaces do not. */
     val accent: Float = 1f,            // 0f..2f
-    /** Підйом lightness поверхонь. У dark це головний важіль: gamut sRGB обмежує chroma. */
+    /** Lift of the lightness of surfaces. In dark it is the main lever: the sRGB gamut limits chroma. */
     val lift: Float = 0.022f,          // 0f..0.05f
-    /** Стелі хроматичності, щоб насичена шпалера не зробила UI «пластиковим». */
+    /** Chroma caps, so that a saturated wallpaper does not make the UI look "plastic". */
     val neutralCap: Float = 0.055f,
     val accentCap: Float = 0.070f,
-    /** Тягнути secondary/accent у другий hue палітри (0 = усе в основному hue). */
+    /** Pull secondary/accent into the second hue of the palette (0 = everything in the main hue). */
     val secondHue: Float = 1f,         // 0f..1f
 ) {
     companion object {
         val Balanced = ThemeTuning()
-        val Off = ThemeTuning(tint = 0f)                                              // старий вигляд
-        val Subtle = ThemeTuning(tint = 0.55f, accent = 0.85f, neutralCap = 0.030f)    // ≈ колишній A
+        val Off = ThemeTuning(tint = 0f)                                              // the old look
+        val Subtle = ThemeTuning(tint = 0.55f, accent = 0.85f, neutralCap = 0.030f)    // ≈ the former A
         val Vivid = ThemeTuning(tint = 1.55f, accent = 1.35f, lift = 0.045f,
                                 neutralCap = 0.090f, accentCap = 0.100f)
         fun preset(name: String): ThemeTuning?
@@ -195,101 +197,104 @@ data class ThemeTuning(
 }
 ```
 
-`ThemeScale.dark(palette, tuning)` / `light(palette, tuning)` множать `neutralC`/`tintC`/`brand` на
-`tuning.tint`/`tuning.accent`, затискають у `neutralCap`/`accentCap` і додають `tuning.lift` до L
-замість константи `SURFACE_LIFT`. `DesignTokens.fromPalette(palette, isDark, tuning)` має
-`tuning = ThemeTuning.Balanced` за замовчуванням, тож наявні виклики не ламаються.
+`ThemeScale.dark(palette, tuning)` / `light(palette, tuning)` multiply `neutralC`/`tintC`/`brand` by
+`tuning.tint`/`tuning.accent`, clamp to `neutralCap`/`accentCap` and add `tuning.lift` to L instead of
+the constant `SURFACE_LIFT`. `DesignTokens.fromPalette(palette, isDark, tuning)` has
+`tuning = ThemeTuning.Balanced` by default, so existing calls do not break.
 
-**Чому в тюнінгу є `lift`, а не тільки `tint`.** У dark поверхні живуть на L ≈ 0.15–0.23, а gamut sRGB
-там жорстко обмежує chroma (виміряно `fit_chroma` для наших hue):
+**Why the tuning has `lift` and not only `tint`.** In dark, surfaces live at L ≈ 0.15–0.23, and the sRGB
+gamut limits chroma hard there (`fit_chroma` measured for our hues):
 
-| hue шпалери | maxC @ L 0.14 | @ L 0.167 | @ L 0.24 | @ L 0.30 |
+| wallpaper hue | maxC @ L 0.14 | @ L 0.167 | @ L 0.24 | @ L 0.30 |
 | --- | --- | --- | --- | --- |
-| 126° (`jevdow`, зелений) | 0.035 | 0.042 | 0.060 | 0.075 |
-| 253° (`6l2rk7`, синій) | 0.043 | 0.051 | 0.073 | 0.091 |
-| 295° (`yxy8zk`, фіолет) | 0.076 | 0.090 | 0.130 | 0.162 |
+| 126° (`jevdow`, green) | 0.035 | 0.042 | 0.060 | 0.075 |
+| 253° (`6l2rk7`, blue) | 0.043 | 0.051 | 0.073 | 0.091 |
+| 295° (`yxy8zk`, violet) | 0.076 | 0.090 | 0.130 | 0.162 |
 
-Тобто `neutralCap 0.055` для зеленого/синього в dark уже впирається в стіну: слайдер `tint` після
-~1.0 перестає щось міняти. Тому `lift` піднімає L разом із chroma — інакше «зробити явніше» працює
-лише на фіолетових/світлих шпалерах. Це записується в KDoc `ThemeTuning`, щоб наступний читач не
-шукав баг у `tint`.
+So `neutralCap 0.055` already hits the wall for green and blue in dark: past about 1.0 the `tint` slider
+changes nothing. That is why `lift` raises L together with chroma, otherwise "make it more visible" works
+only on violet or light wallpapers. This goes into the KDoc of `ThemeTuning`, so that the next reader
+does not look for a bug in `tint`.
 
-Канал керування:
+Control channel:
 
-- `ThemeService.setTuning(tuning: ThemeTuning)` — пере-деривує з кешованої палітри, як `setMode()`
-  (`ThemeService.kt:49`), без повторного запуску `palette-core`.
-- Персистентності **немає**: у репо немає жодного завантажувача конфігу (`ThemeMode` теж живе лише
-  в памʼяті). Тому явність акцента цього разу — runtime-API + слайдер у демо; збереження в
-  `~/.config/kn-shell/theme.toml` — окремий follow-up, щоб не тягнути конфіг-шар у цю зміну.
-- Живий тюнінг у демо: `shell-app/.../ui/test.ui.kt` — слайдер `tint` 0…2 + пресети
-  `Off/Subtle/Balanced/Vivid`, поряд із рядком `hue/family` (див. Files to modify). Це і стенд, і
-  спосіб підібрати кращий дефолт на реальних шпалерах.
+- `ThemeService.setTuning(tuning: ThemeTuning)` derives again from the cached palette, like `setMode()`
+  (`ThemeService.kt:49`), without running `palette-core` again.
+- There is **no** persistence: the repo has no config loader (`ThemeMode` lives only in memory too). So
+  this time the visibility of the accent is a runtime API plus a slider in the demo; saving to
+  `~/.config/kn-shell/theme.toml` is a separate follow-up, so as not to drag a config layer into this
+  change.
+- Live tuning in the demo: `shell-app/.../ui/test.ui.kt`: a `tint` slider 0…2 + the presets
+  `Off/Subtle/Balanced/Vivid`, next to a `hue/family` line (see Files to modify). It is both a test bench
+  and a way to find a better default on real wallpapers.
 
-Орієнтири (dark, `jevdow`, surface L 0.167 / card 0.225): `Off` → `#0f0f0f`/`#1c1c1c` (як зараз,
-сірі), `Subtle` → `#0b1104`/`#191e10`, `Balanced` → `#0a1200`/`#162004`, `Vivid` (lift 0.045) →
-`#0e1700`/`#192501`. **Інваріант:** тюнінг міняє лише chroma і L поверхонь — hue залишається тим
-самим (це й перевіряємо в рядку статусу демо).
+Reference points (dark, `jevdow`, surface L 0.167 / card 0.225): `Off` → `#0f0f0f`/`#1c1c1c` (as now,
+grey), `Subtle` → `#0b1104`/`#191e10`, `Balanced` → `#0a1200`/`#162004`, `Vivid` (lift 0.045) →
+`#0e1700`/`#192501`. **Invariant:** tuning changes only the chroma and L of surfaces; the hue stays the
+same (that is what we check in the status line of the demo).
 
 ## Files to modify
 
-| Файл | Зміна |
+| File | Change |
 | --- | --- |
 | `framework/src/nativeMain/kotlin/dev/knshell/compose/Color.kt` | `Color.Companion.oklchFitted` (gamut-aware) |
-| `shell-app/src/linuxX64Main/kotlin/dev/knshell/app/theme/WallpaperPalette.kt` | новий: `PaletteSwatch`, `WallpaperPalette`, `familyChroma`, `secondHue` |
-| `shell-app/src/linuxX64Main/kotlin/dev/knshell/app/theme/ThemeTuning.kt` | новий: `ThemeTuning`, пресети `Off/Subtle/Balanced/Vivid` |
-| `shell-app/src/linuxX64Main/kotlin/dev/knshell/app/theme/ThemeScale.kt` | нова деривація (п. 2–4), параметри з `ThemeTuning` замість констант |
+| `shell-app/src/linuxX64Main/kotlin/dev/knshell/app/theme/WallpaperPalette.kt` | new: `PaletteSwatch`, `WallpaperPalette`, `familyChroma`, `secondHue` |
+| `shell-app/src/linuxX64Main/kotlin/dev/knshell/app/theme/ThemeTuning.kt` | new: `ThemeTuning`, presets `Off/Subtle/Balanced/Vivid` |
+| `shell-app/src/linuxX64Main/kotlin/dev/knshell/app/theme/ThemeScale.kt` | the new derivation (items 2–4), parameters from `ThemeTuning` instead of constants |
 | `shell-app/src/linuxX64Main/kotlin/dev/knshell/app/theme/ThemeModels.kt` | `fromPalette(palette, isDark)`, `default()`/`fallback` |
-| `shell-app/src/linuxX64Main/kotlin/dev/knshell/app/theme/ThemeService.kt` | мапити `PaletteJson` → `WallpaperPalette`, тримати його для `setMode`; `setTuning()` + `StateFlow<ThemeTuning>` |
-| `shell-app/src/linuxX64Main/kotlin/dev/knshell/app/ui/test.ui.kt` | у рядку статусу `hue/secondHue/familyChroma`; слайдер `tint` 0…2 + пресети `Off/Subtle/Balanced/Vivid` |
-| `docs/theme.md` | оновити «Derivation rules», таблиця `ThemeTuning` (що множить, межі, пресети) і правило family chroma |
-| `docs/color-tokens.md` | пастки #5/#6/#7 переписати: `destructive` підфарбований, нейтралі тонуються, `secondHue` |
+| `shell-app/src/linuxX64Main/kotlin/dev/knshell/app/theme/ThemeService.kt` | map `PaletteJson` → `WallpaperPalette`, keep it for `setMode`; `setTuning()` + `StateFlow<ThemeTuning>` |
+| `shell-app/src/linuxX64Main/kotlin/dev/knshell/app/ui/test.ui.kt` | `hue/secondHue/familyChroma` in the status line; a `tint` slider 0…2 + presets `Off/Subtle/Balanced/Vivid` |
+| `docs/theme.md` | update "Derivation rules", a `ThemeTuning` table (what it multiplies, limits, presets) and the family chroma rule |
+| `docs/color-tokens.md` | rewrite traps #5/#6/#7: `destructive` is tinted, neutrals are tinted, `secondHue` |
 
-Rust (`palette-core`) **не змінюється**: усі кластери вже приходять у Kotlin.
+Rust (`palette-core`) **does not change**: all clusters already reach Kotlin.
 
 ## Reuse
 
-- `PaletteJson.colors` / `ColorJson` (`palette/PaletteDto.kt`) — джерело кластерів, парсинг уже є.
-- `dev.knshell.compose.Color.oklch` — та сама матриця OKLab→linear sRGB, на ній будується
-  `oklchFitted` (без дублювання констант).
-- `ThemeTokens.entries()` — свотчі в демо підхоплять нові кольори автоматично.
-- `ThemeService.setMode()` — уже пере-деривує з кешу палітри; треба лише кешувати `WallpaperPalette`.
-- `NEUTRAL_HUE = 250f` (`ThemeService.kt:34`) — лишається fallback для achromatic шпалер.
+- `PaletteJson.colors` / `ColorJson` (`palette/PaletteDto.kt`): the source of clusters, parsing is there.
+- `dev.knshell.compose.Color.oklch`: the same OKLab→linear sRGB matrix, `oklchFitted` is built on it
+  (without duplicating constants).
+- `ThemeTokens.entries()`: the swatches of the demo pick up new colours automatically.
+- `ThemeService.setMode()`: already derives again from the cached palette; only `WallpaperPalette` needs
+  caching.
+- `NEUTRAL_HUE = 250f` (`ThemeService.kt:34`): stays the fallback for achromatic wallpapers.
 
 ## Steps
 
-- [x] `Color.oklchFitted` + короткий тест у `framework/src/nativeTest` (round-trip: fitted колір
-      ніколи не виходить за gamut, hue не змінюється).
-- [x] `WallpaperPalette` + `familyChroma`/`secondHue`, з KDoc про те, чому family, а не mean chroma.
-- [x] `ThemeTuning` (п. 6) + пресети `Off/Subtle/Balanced/Vivid`;
-      `ThemeScale.dark/light(palette, tuning)` з множниками `tint`/`accent`, стелями
-      `neutralCap`/`accentCap` і `tuning.lift` замість `SURFACE_LIFT`; решта констант
-      (`LIGHTNESS_PULL`, `SECOND_HUE_MIN_DELTA`, `DESTRUCTIVE_PULL`) — private const у `ThemeScale`.
-- [x] `ThemeModels.fromPalette(palette, isDark)`; `default()` — `WallpaperPalette.achromatic`.
-- [x] `ThemeService`: мапити DTO, кешувати `WallpaperPalette`, `setTuning()` + `tuning: StateFlow`.
-- [x] `test.ui.kt`: рядок статусу з hue/h₂/family, слайдер `tint` + пресети — тюнінг без рестарту.
+- [x] `Color.oklchFitted` + a short test in `framework/src/nativeTest` (round trip: a fitted colour never
+      leaves the gamut, the hue does not change).
+- [x] `WallpaperPalette` + `familyChroma`/`secondHue`, with KDoc on why family and not mean chroma.
+- [x] `ThemeTuning` (item 6) + presets `Off/Subtle/Balanced/Vivid`;
+      `ThemeScale.dark/light(palette, tuning)` with the multipliers `tint`/`accent`, the caps
+      `neutralCap`/`accentCap` and `tuning.lift` instead of `SURFACE_LIFT`; the other constants
+      (`LIGHTNESS_PULL`, `SECOND_HUE_MIN_DELTA`, `DESTRUCTIVE_PULL`) are private consts in `ThemeScale`.
+- [x] `ThemeModels.fromPalette(palette, isDark)`; `default()` is `WallpaperPalette.achromatic`.
+- [x] `ThemeService`: map the DTO, cache `WallpaperPalette`, `setTuning()` + `tuning: StateFlow`.
+- [x] `test.ui.kt`: a status line with hue/h₂/family, a `tint` slider + presets: tuning without restart.
 - [x] `docs/theme.md`, `docs/color-tokens.md`.
-- [x] Прогнати рендер-скрипт на 6 шпалерах ще раз і порівняти з фінальними числами Kotlin.
+- [x] Run the render script on the 6 wallpapers again and compare with the final numbers of Kotlin.
 
 ## Verification
 
-- [x] `./gradlew :shell-app:linkDebugExecutableLinuxX64 --console=plain` — компіляція (те саме, що
-      робить `scripts/dev.sh:113`).
-- [x] `./gradlew :framework:linuxX64Test` — новий тест gamut fitting.
-- [x] `./scripts/run.sh` на кожній з 6 шпалер (`~/Pictures/wallpapers`), скрін демо-таби:
-      - поверхні не чорні, але текст читається (контраст `foreground`/`mutedForeground`);
-      - `accent` hover видно як колір, `primary` не «світиться»;
-      - `k8kgz1` — secondary в іншому hue, ніж primary;
-      - `1.jpg` — майже нейтральний, без вигаданого кольору.
-- [x] Light mode (`ThemeMode.Light`): `background` майже білий, `secondary`/`accent` тоновані,
-      `destructive` читається.
-- [x] `awww img <other>` → shell перефарбовується без рестарту.
-- [x] Слайдер `tint`: `0` дає рівно колишній нейтральний вигляд (`NEUTRAL_CHROMA`-рівень), `1` — B
-      medium, `2` — насичені поверхні; при русі слайдера **hex змінюється лише за chroma** —
-      hue/L у рядку статусу не стрибають.
+- [x] `./gradlew :shell-app:linkDebugExecutableLinuxX64 --console=plain`: compilation (what
+      `scripts/dev.sh:113` does).
+- [x] `./gradlew :framework:linuxX64Test`: the new gamut fitting test.
+- [x] `./scripts/run.sh` on each of the 6 wallpapers (`~/Pictures/wallpapers`), a screenshot of the demo
+      tab:
+      - surfaces are not black, yet text reads (contrast of `foreground`/`mutedForeground`);
+      - the `accent` hover is visible as a colour, `primary` does not "glow";
+      - `k8kgz1`: secondary is in a different hue than primary;
+      - `1.jpg`: almost neutral, no invented colour.
+- [x] Light mode (`ThemeMode.Light`): `background` almost white, `secondary`/`accent` tinted,
+      `destructive` reads.
+- [x] `awww img <other>` → the shell repaints without a restart.
+- [x] The `tint` slider: `0` gives exactly the former neutral look (the `NEUTRAL_CHROMA` level), `1` is B
+      medium, `2` saturated surfaces; while the slider moves **the hex changes only by chroma**: hue and L
+      in the status line do not jump.
 
-## Очікувані значення (B medium, dark, з рендерів)
+## Expected values (B medium, dark, from the renders)
 
-| Шпалера | h | h₂ | background | card | primary | secondary | accent |
+| Wallpaper | h | h₂ | background | card | primary | secondary | accent |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | `1.jpg` | 254° | — | `#080e15` | `#141a22` | `#8ca2be` | `#232b35` | `#3b4653` |
 | `wallhaven-6l2rk7.jpg` | 253° | — | `#000e22` | `#051b33` | `#64a4ec` | `#0c2b4c` | `#28476a` |
@@ -298,5 +303,5 @@ Rust (`palette-core`) **не змінюється**: усі кластери в�
 | `wallhaven-yxy8zk.jpg` | 295° | — | `#0f0722` | `#1c1330` | `#a987fe` | `#2c2149` | `#473c65` |
 | `wallpaper.png` | 275° | — | `#080a24` | `#131733` | `#8998f0` | `#20264d` | `#3a416a` |
 
-Ці числа — орієнтир для ручної перевірки після реалізації: якщо Kotlin дає інший hex, різниця
-в деривації (а не в рендер-скрипті).
+These numbers are a reference for checking by hand after the implementation: if Kotlin gives another hex,
+the difference is in the derivation (not in the render script).

@@ -1,30 +1,30 @@
 # headless-compositor
 
-Wayland-композитор без екрана на Rust: рівно стільки протоколу, скільки потрібно клієнту GTK 4, щоб
-працювати без дисплея. Нічого не малює і не потребує системних композиторів. На ньому тримаються
-GTK-тести репозиторію, візуальна перевірка атласу та його MCP-демон.
+A Wayland compositor with no screen, written in Rust: exactly as much of the protocol as a GTK 4 client
+needs to run without a display. It draws nothing and needs no system compositor. The GTK tests of the
+repository, the visual check of the atlas and its MCP daemon all run on it.
 
 ```bash
-cargo run --release --manifest-path headless-compositor/Cargo.toml -- -- <команда> [аргументи]
+cargo run --release --manifest-path headless-compositor/Cargo.toml -- -- <command> [args]
 ```
 
-| Виклик | Що робить |
+| Invocation | What it does |
 |---|---|
-| `headless-compositor [<сокет>]` | працює, доки не зупинять; клієнтів запускають з таким `WAYLAND_DISPLAY` |
-| `headless-compositor [<сокет>] -- <команда>` | запускає команду клієнтом приватного дисплея й виходить з її кодом |
+| `headless-compositor [<socket>]` | serves until killed; start clients with that `WAYLAND_DISPLAY` |
+| `headless-compositor [<socket>] -- <command>` | runs the command as a client of a private display and exits with its status |
 
-| Змінна | Значення |
+| Variable | Meaning |
 |---|---|
-| `HEADLESS_COMPOSITOR_SCALE` | ціле, типово 1: масштаб виходу |
-| `HEADLESS_COMPOSITOR_KEYS` | її задає сам композитор для команди: сокет, через який натискаються клавіші |
+| `HEADLESS_COMPOSITOR_SCALE` | a whole number, 1 by default: the scale of the output |
+| `HEADLESS_COMPOSITOR_KEYS` | set by the compositor itself for the command: the socket through which it presses keys |
 
-Без `XDG_RUNTIME_DIR` (контейнер CI, гола оболонка) створюється приватна тека й потім прибирається.
+Without `XDG_RUNTIME_DIR` (a CI container, a bare shell) a private directory is made and removed again.
 
-## Що вміє
+## What it can do
 
-- вікна й popup-и (popup стоїть там, куди його ставлять anchor і gravity);
-- віртуальна клавіатура;
-- `linux-dmabuf`, якщо є render node, інакше програмний рендер через `wl_shm`.
+- windows and popups (a popup stands where its anchor and gravity put it);
+- a virtual keyboard;
+- `linux-dmabuf` when there is a render node, otherwise software rendering through `wl_shm`.
 
-**Миші немає**, layer-shell теж. Клавіатура й фокус одні на композитор, тому паралельні прогони
-запускають кожен свій.
+There is **no pointer** and no layer-shell. One compositor has one keyboard and one focus, so parallel
+runs start one each.

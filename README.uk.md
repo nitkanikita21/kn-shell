@@ -132,7 +132,7 @@ KN_SHELL_DEMO=1 ./scripts/run.sh            # те саме і вікно-дем
 | [`headless-compositor/`](headless-compositor/README.md) | Wayland-композитор без екрана |
 | [`demo/`](demo/shell-app/README.md) | приклади: UI-кіт і шел |
 
-Усі документи: [`docs/README.md`](docs/README.md).
+Усі документи (англійською): [`docs/README.md`](docs/README.md).
 
 ## Стан
 

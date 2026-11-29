@@ -230,9 +230,9 @@ val png: ByteArray = inspector.screenshot()
 ```
 
 The socket protocol that wraps this for Atlas is documented in
-[`docs/storybook/README.uk.md`](storybook/README.uk.md) (section "Інспектор: `--inspect`").
+[`docs/storybook/README.md`](storybook/README.md) (section "The inspector: `--inspect`").
 
-`disableUiTransitions()` turns GTK CSS transitions off for the process. An inspected application
+`disableUiTransitions()` turns GTK CSS transitions and the blinking of the text caret off for the process. An inspected application
 should call it: `awaitIdle` does not wait for a transition, so a screenshot taken right after a
 change would otherwise catch it half way. Compose-driven animations are not affected.
 

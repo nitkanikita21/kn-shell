@@ -1,40 +1,41 @@
 # Atlas
 
-Каталог компонентів для `framework`: аналог Storybook чи `@Preview`, але з нативними віджетами GTK.
-У ньому компонент дивляться з різними параметрами, перевіряють клавіатуру й доступність, порівнюють
-знімки та керують усім цим із Claude через MCP.
+A component catalog for `framework`: the counterpart of Storybook or `@Preview`, but with native GTK
+widgets. In it you look at a component with different parameters, check the keyboard and accessibility,
+compare pictures and drive all of this from Claude over MCP.
 
-![Матриця варіантів кнопки з панелями оточення й параметрів](images/atlas-matrix.png)
+![The variant matrix of a button with the environment and args panels](images/atlas-matrix.png)
 
-Тут коротко, як ним користуватися. Усі деталі й крайні випадки — у
-[повному описі](storybook/README.uk.md).
+This is the short guide. Every detail and corner case is in the
+[full description](storybook/README.md).
 
-## Підключення
+## Adding it to a module
 
 ```kotlin
 // settings.gradle.kts
 pluginManagement { includeBuild("atlas/plugin") }
 
-// кореневий build.gradle.kts
+// the root build.gradle.kts
 plugins {
     id("dev.knshell.atlas") apply false
     alias(libs.plugins.ksp) apply false
 }
 
-// build.gradle.kts модуля з таргетом linuxX64
+// build.gradle.kts of a module with the linuxX64 target
 plugins { id("dev.knshell.atlas") }
 
-atlas {                                   // усе необовʼязкове
+atlas {                                   // all of it is optional
     title = "My kit"
-    categories("Showcase", "Form")        // ці категорії першими
-    fonts("src/fonts")                    // шрифти знімків: тека або fonts { url(…) }
+    categories("Showcase", "Form")        // these categories come first
+    fonts("src/fonts")                    // fonts of the pictures: a folder or fonts { url(…) }
 }
 ```
 
-Stories лежать у `src/linuxX64Atlas/kotlin`, тож у застосунок не потрапляють. Реєструвати їх не треба:
-в атласі опиняється кожен не`private` top-level `val` з групою, канвасом чи `controls`.
+Stories live in `src/linuxX64Atlas/kotlin`, so they do not end up in the application. There is nothing
+to register: every top level `val` that is not `private` and holds a group, a canvas or `controls` is
+in the atlas.
 
-## Story
+## A story
 
 ```kotlin
 val buttonStories = group("UButton", category = "Element") {
@@ -61,11 +62,11 @@ val buttonStories = group("UButton", category = "Element") {
 }
 ```
 
-- `string`, `boolean`, `enum`, `choice`, `int`, `float`, `color` стають полями в панелі праворуч.
-- `variants` будує матрицю: усі комбінації осей, групами або таблицею.
-- `story("Name") { … }` може мати власний вміст замість `render` групи.
+- `string`, `boolean`, `enum`, `choice`, `int`, `float`, `color` become fields in the panel on the right.
+- `variants` builds a matrix: every combination of the axes, in groups or as a table.
+- `story("Name") { … }` may have content of its own instead of the group's `render`.
 
-## Сценарії: клавіатура й доступність
+## Scripts: keyboard and accessibility
 
 ```kotlin
 story(
@@ -82,17 +83,17 @@ story(
 ) { SaveButtons() }
 ```
 
-Клавіші справжні: їх натискає віртуальна клавіатура композитора. `expect` перевіряє роль, назву,
-текст, фокус і ARIA-стани. `states` і `snapshot` дають додаткові знімки.
+The keys are real: the virtual keyboard of the compositor presses them. `expect` checks role, name,
+text, focus and ARIA states. `states` and `snapshot` produce extra pictures.
 
-![Сценарій меню по кроках](images/atlas-script.png)
+![The script of a menu, step by step](images/atlas-script.png)
 
-На вкладці «Script» видно кадр кожного кроку; «Watch live» виконує його перед вами з паузою,
-покроковим режимом і вибором швидкості.
+The “Script” tab shows a frame of every step; “Watch live” runs it in front of you, with pause, single
+stepping and a choice of speed.
 
-## Канваси
+## Canvases
 
-Одне полотно з панорамою й масштабом, на якому поруч стоять власні блоки та записи з груп.
+One surface that pans and zooms, with your own blocks and entries of groups side by side.
 
 ```kotlin
 val showcase = canvas("UI kit", category = "Showcase") {
@@ -103,14 +104,15 @@ val showcase = canvas("UI kit", category = "Showcase") {
 }
 ```
 
-![Канвас UI-кіта](images/atlas-canvas.png)
+![The canvas of the UI kit](images/atlas-canvas.png)
 
-Мишею: тягнути тло, коліщатком прокручувати, `Ctrl`+коліщатко — масштаб. Тачпадом: два пальці й
-щипок. Клавішами: стрілки, `Ctrl` `+`/`-`, `Ctrl+0`, `Ctrl+9`.
+With a mouse: drag the background, scroll with the wheel, `Ctrl`+wheel to zoom. On a touchpad: two
+fingers and pinch. With keys: arrows, `Ctrl` `+`/`-`, `Ctrl+0`, `Ctrl+9`.
 
-## Оточення
+## Environment
 
-Атлас сам нічого не стилізує: чим обгорнути stories і що в цьому можна міняти, вирішує каталог.
+The atlas styles nothing by itself: what surrounds the stories and what can be changed about it is
+decided by the catalog.
 
 ```kotlin
 val look = controls {
@@ -118,48 +120,49 @@ val look = controls {
     val mode by choice("Mode", listOf("Dark", "Light"), "Dark")
     val radius by int("Corner radius", 8, 0..24)
 
-    golden("Dark") { mode set "Dark" }      // для кожного набору свої еталони
+    golden("Dark") { mode set "Dark" }      // each set has reference pictures of its own
     golden("Light") { mode set "Light" }
 
     wrap { v, story -> MyTheme(v[mode] == "Dark", v[radius]) { story() } }
 }
 ```
 
-## Візуальна перевірка
+## The visual check
 
 ```bash
-./gradlew :demo:shell-ui-kit:atlasGoldenRecord                        # записати еталони
-./gradlew :demo:shell-ui-kit:atlasGoldenCheck                         # порівняти й виконати сценарії
+./gradlew :demo:shell-ui-kit:atlasGoldenRecord                        # record reference pictures
+./gradlew :demo:shell-ui-kit:atlasGoldenCheck                         # compare and run the scripts
 ./gradlew :demo:shell-ui-kit:atlasGoldenCheck -Pstory=UButton/Keyboard
 ./gradlew :demo:shell-ui-kit:atlasGoldenCheck -Patlas.goldenWorkers=8
 ```
 
-- Порівняння піксель у піксель, без допуску; масштаб знімків типово 2×.
-- Прогін іде без екрана, під `headless-compositor`, програмним рендером і лише з оголошеними
-  шрифтами.
-- Еталони не зберігаються в git. Після клону спершу `atlasGoldenRecord`, потім міняйте вигляд.
-- Прогін ділиться між процесами: типово 4, своє число — у `local.properties`
+- Pixel by pixel comparison with no tolerance; pictures are 2× by default.
+- A run happens with no screen, under `headless-compositor`, with software rendering and only the
+  declared fonts.
+- Reference pictures are not kept in git. After a clone run `atlasGoldenRecord` first, then change the
+  looks.
+- A run is split between processes: 4 by default, your own number goes in `local.properties`
   (`atlas.goldenWorkers=8`).
 
-Те саме є у вікні: кнопки «Check all snapshots», «Check story», «Check group».
+The window can do the same: the buttons “Check all snapshots”, “Check story”, “Check group”.
 
-![Екран перевірки під час прогону](images/atlas-check.png)
+![The check screen during a run](images/atlas-check.png)
 
-Відмінності видно на вкладці «Diff» (поруч, накладанням чи перемиканням), там же «Accept».
+Differences are on the “Diff” tab (side by side, overlaid or flipping), and so is “Accept”.
 
-## MCP для Claude
+## MCP for Claude
 
 ```bash
-cargo install --path atlas/mcp                  # один раз на машину
+cargo install --path atlas/mcp                  # once per machine
 claude mcp add --scope user atlas -- atlas-mcp
 ```
 
-Claude відкриває атлас на приватному дисплеї (на робочому столі нічого не зʼявляється), знаходить
-stories, міняє параметри, читає дерево віджетів, натискає клавіші, робить знімки й запускає перевірки.
-Перелік інструментів — у [повному описі](storybook/README.uk.md#mcp-керування-атласом-з-claude).
+Claude opens the atlas on a private display (nothing appears on the desktop), finds stories, changes
+parameters, reads the widget tree, presses keys, takes pictures and runs checks. The list of tools is
+in the [full description](storybook/README.md#mcp-driving-the-atlas-from-claude).
 
-## Обмеження
+## Limitations
 
-- Миші в композиторі немає: кліки виконує інспектор, а hover і pressed ставляться примусово.
-- Layer-shell у композиторі немає, тож панелі так не перевіряються.
-- `framework` і `atlas:core` поки не публікуються: атлас працює лише всередині цього репозиторію.
+- The compositor has no pointer: the inspector performs clicks, and hover and pressed are forced.
+- The compositor has no layer-shell, so bars cannot be checked this way.
+- `framework` and `atlas:core` are not published yet: the atlas works only inside this repository.

@@ -1,197 +1,207 @@
-# Atlas і UI-кіт: стан роботи (передача на інший комп'ютер)
+# Atlas and the UI kit: state of the work (hand-over to another computer)
 
-Знімок на 2026-11-29, `master`: гілки `atlas`, `ui-kit` і `atlas-ux` влиті в нього squash-комітами, далі
-працювати від нього. Як користуватися атласом — [`docs/atlas.md`](../atlas.md), повний опис —
-[`README.uk.md`](README.uk.md), кіт — [`demo/shell-ui-kit/README.md`](../../demo/shell-ui-kit/README.md);
-тут лише те, що потрібно, щоб продовжити.
+A snapshot of 2026-11-30, `master`: the branches `atlas`, `ui-kit` and `atlas-ux` were merged into it as
+squash commits, so work goes on from it. How to use the atlas: [`docs/atlas.md`](../atlas.md), the full
+description: [`README.md`](README.md), the kit:
+[`demo/shell-ui-kit/README.md`](../../demo/shell-ui-kit/README.md). Here is only what is needed to carry
+on.
 
-## Запуск на новій машині
+## Setting up a new machine
 
 ```bash
 git checkout master
 
-./gradlew :demo:shell-ui-kit:runAtlas                      # каталог кіта у вікні
-KN_SHELL_DEMO=1 ./scripts/run.sh                           # бар і вікно-демо кіта
-cargo install --path atlas/mcp                             # MCP-тулза → ~/.cargo/bin/atlas-mcp
-claude mcp add --scope user atlas -- atlas-mcp             # один раз на машину
+./gradlew :demo:shell-ui-kit:runAtlas                      # the catalog of the kit in a window
+KN_SHELL_DEMO=1 ./scripts/run.sh                           # the bar and the demo window of the kit
+cargo install --path atlas/mcp                             # the MCP tool → ~/.cargo/bin/atlas-mcp
+claude mcp add --scope user atlas -- atlas-mcp             # once per machine
 ```
 
-Після реєстрації перезапустити Claude Code у корені репозиторію. Перший пошук атласу йде через Gradle;
-якщо бінарника атласу ще немає, спершу викликати інструмент `reload`.
+After registering, restart Claude Code in the root of the repository. The first search for the atlas goes
+through Gradle; if there is no atlas binary yet, call the `reload` tool first.
 
-Перевірити машину: `atlas-mcp doctor`. Потрібно: GTK 4 з `gio-unix-2.0`, gtk4-layer-shell, librsvg,
-fontconfig, libepoxy, Rust (cargo), JDK 21, `pkg-config`; для `a11y-check.py` ще `python-gobject` і
-`at-spi2-core`. `local.properties` не комітиться (машинний шлях до konan).
+Check the machine with `atlas-mcp doctor`. Needed: GTK 4 with `gio-unix-2.0`, gtk4-layer-shell, librsvg,
+fontconfig, libepoxy, Rust (cargo), JDK 21, `pkg-config`; for `a11y-check.py` also `python-gobject` and
+`at-spi2-core`. `local.properties` is not committed (a machine path to konan).
 
-## Тести
+## Tests
 
 ```bash
 ./gradlew :framework:linuxX64Test :atlas:core:linuxX64Test :icons:core:linuxX64Test :demo:shell-ui-kit:linuxX64Test
 ./gradlew :framework:linuxX64GraphicsTest :atlas:core:linuxX64GraphicsTest :icons:core:linuxX64GraphicsTest   # GTK
 ./gradlew :atlas:mcp:check :headless-compositor:check                                 # cargo test
-./gradlew :demo:shell-ui-kit:atlasGoldenCheck                                         # вигляд і play, ~2 хв на 4 процесах
+./gradlew :demo:shell-ui-kit:atlasGoldenCheck                                         # looks and play
 ./gradlew :demo:shell-ui-kit:linkAtlasDebugExecutableLinuxX64 && scripts/a11y-check.py
 ```
 
-GTK-тести завжди йдуть під `headless-compositor`: на робочому столі нічого не з'являється, а тести
-можуть натискати клавіші. Будь-який інший клієнт: `headless-compositor -- <команда>`.
+GTK tests always run under `headless-compositor`: nothing appears on the desktop, and tests can press
+keys. Any other client: `headless-compositor -- <command>`.
 
-## Історія: що прийшло з гілкою `ui-kit`
+## History: what came with the branch `ui-kit`
 
-- `demo/shell-app` і `demo/shell-ui-kit`; дизайн-система перенесена в кіт, сервіси лишились у шелі.
-- `framework`: ARIA-семантика, клавіатура й фокус, `Popup`, `OverlayHost`/`Portal`, `enabled`,
-  поле пароля; інспектор бачить popover-и, ролі, стани й фокус.
-- `headless-compositor`: віртуальна клавіатура.
-- Атлас: `play { }`, кадри станів, набори golden (Dark/Light), категорії, `docs`.
-- Кіт: 23 компоненти, сторіси, еталони в `demo/shell-ui-kit/atlas-goldens/` (з 2026-11-29 не в git).
-- `shell-app` перейшов на кіт; його каталог і кореневу `atlas-goldens/` прибрано.
+- `demo/shell-app` and `demo/shell-ui-kit`; the design system moved into the kit, services stayed in the
+  shell.
+- `framework`: ARIA semantics, keyboard and focus, `Popup`, `OverlayHost`/`Portal`, `enabled`, the
+  password field; the inspector sees popovers, roles, states and focus.
+- `headless-compositor`: a virtual keyboard.
+- Atlas: `play { }`, state frames, golden sets (Dark/Light), categories, `docs`.
+- The kit: 23 components, stories, reference pictures in `demo/shell-ui-kit/atlas-goldens/` (not in git
+  since 2026-11-29).
+- `shell-app` moved to the kit; its catalog and the root `atlas-goldens/` were removed.
 
-## Історія: що прийшло з гілкою `atlas-ux`
+## History: what came with the branch `atlas-ux`
 
-Пошук і клавіші; панель над превʼю (ширина, вимірювання, GTK Inspector), ховання панелей, памʼять
-стану; перевірка однієї story чи групи, вкладка «Сценарій»; MCP-інструменти `search_stories`,
-`check_story`, `check_status`, `set_width`. Мокап: `docs/storybook/mockups/atlas-ux.html`. Свідомо не
-робились: панель і перевірка доступності, журнал подій.
+Search and keys; the bar over the preview (width, measuring, GTK Inspector), hiding panels, remembered
+state; checking one story or group, the script tab; the MCP tools `search_stories`, `check_story`,
+`check_status`, `set_width`. Mockup: `docs/storybook/mockups/atlas-ux.html`. Deliberately not done: an
+accessibility panel and check, an event log.
 
-### Виправлені баги `framework` (перевірити бар `shell-app`)
+### Fixed bugs of `framework` (check the `shell-app` bar)
 
-- `width(…).height(…)` затирали одне одного; так само два `align` чи `fillWidth().vExpand()`.
-- Фокусовний `Box`/`Column` не був зупинкою Tab.
-- Вміст кнопки не отримував її ширину.
-- `Label(wrap = true, maxWidthChars = …)` обрізався до одного рядка.
-- Порядок накладання в `Stack` / `Overlay` для пізніше доданих дітей.
-- Давніші: sub-node стилі, порядок і перестановка дітей, `Icon` після створення, `ShaderCanvas`.
+- `width(…).height(…)` overwrote each other; so did two `align` or `fillWidth().vExpand()`.
+- A focusable `Box`/`Column` was not a Tab stop.
+- The content of a button did not get its width.
+- `Label(wrap = true, maxWidthChars = …)` was cut to one line.
+- The stacking order in `Stack` / `Overlay` for children added later.
+- Older ones: sub-node styles, order and reordering of children, `Icon` after creation, `ShaderCanvas`.
 
-Бар `shell-app` після цих правок лише збирається: layer-shell у композиторі немає, **візуально бар не
-перевірявся**.
+After these fixes the `shell-app` bar only builds: the compositor has no layer-shell, **the bar was not
+checked visually**.
 
-## Канваси й плеєр сценарію (2026-11-28)
+## Canvases and the script player (2026-11-28)
 
-- Атлас: `canvas { section { block / include } }`, панорама й масштаб; вкладка «Сценарій» стала
-  плеєром із кадром на кожен крок. Мокап: `docs/storybook/mockups/atlas-scenario-canvas.html`
-  (з нього обрано «Плеєр», канвас окремим пунктом дерева, ряди з порядку в коді, без golden).
-- Кіт: канваси «UI-кіт», «Мокап шелу» й «Вікна шелу» (налаштування, швидкі налаштування, плеєр,
-  системні індикатори; дані вигадані) в `src/linuxX64Atlas/kotlin/canvases/`.
-- `framework`: `PanZoom` і `PanZoomState`; `Inspector.popups`; позиції віджетів у popover тепер
-  рахуються з поверхні popover (раніше інспектор віддавав хибні); `border(dashed = true)`;
-  `chord()` приймає цифри.
-- `headless-compositor`: popup стоїть там, куди його ставлять anchor і gravity.
-- Тачпад: щипок, швидша прокрутка, інерція; прокрутку над слайдером забирає полотно. Тло:
-  крапки (типове), зерно паперу або рівне (`PanZoomBackground`).
-- Неперевірене: перетягування канваса мишею, `Ctrl`+коліщатко й жести тачпада (у композитора
-  немає вказівника; математику, вибір «чия прокрутка» й клавіші перевіряють тести). Швидкість
-  тачпада (`TOUCHPAD_SPEED` у `PanZoom.kt`) й інерція (`PanZoomGlide.kt`) підібрані на око.
+- Atlas: `canvas { section { block / include } }`, pan and zoom; the script tab became a player with a
+  frame per step. Mockup: `docs/storybook/mockups/atlas-scenario-canvas.html` (the "Player" was chosen
+  from it, a canvas as a separate item of the tree, rows from the order in code, no goldens).
+- The kit: the canvases "UI kit", "Shell mockup" and "Shell windows" (settings, quick settings, player,
+  system indicators; the data is made up) in `src/linuxX64Atlas/kotlin/canvases/`.
+- `framework`: `PanZoom` and `PanZoomState`; `Inspector.popups`; positions of widgets in a popover are now
+  computed from the popover's surface (the inspector used to report wrong ones); `border(dashed = true)`;
+  `chord()` takes digits.
+- `headless-compositor`: a popup stands where its anchor and gravity put it.
+- Touchpad: pinch, faster scrolling, inertia; the canvas takes a scroll over a slider. Background: dots
+  (default), paper grain or plain (`PanZoomBackground`).
+- Not verified: dragging a canvas with the mouse, `Ctrl`+wheel and touchpad gestures (the compositor has
+  no pointer; tests check the maths, the choice of "whose scroll" and the keys). The touchpad speed
+  (`TOUCHPAD_SPEED` in `PanZoom.kt`) and the inertia (`PanZoomGlide.kt`) were picked by eye.
 
-## Контроли оточення (2026-11-29)
+## Environment controls (2026-11-29)
 
-- `controls { }` замінив список `environments`: перемикачі, списки, числа, текст і колір, секції,
-  пояснення, набори `golden(…)` і `wrap`. Args груп описуються тими самими методами.
-- Панель «Оточення» стоїть над args і є на канвасі; значення запамʼятовуються. MCP: `get_controls`,
-  `set_controls`, `reset_controls`, `set_environment`.
-- Кіт: «Режим», «Акцент», «Заокруглення» (`stories/support/Controls.kt`). Еталони Dark і Light не
-  змінилися (804).
+- `controls { }` replaced the list `environments`: switches, lists, numbers, text and colour, sections,
+  explanations, `golden(…)` sets and `wrap`. Group args are described by the same methods.
+- The environment panel is above the args and present on a canvas; the values are remembered. MCP:
+  `get_controls`, `set_controls`, `reset_controls`, `set_environment`.
+- The kit: mode, accent, corner radius (`stories/support/Controls.kt`). The Dark and Light reference
+  pictures did not change (804).
 
-## Перевірка з вікна (2026-11-29)
+## Checking from the window (2026-11-29)
 
-- Кнопка «Перевірити всі знімки», діалог із кількістю й часом, прогрес із залишком часу, щойно
-  знятим кадром і позначкою поточної story, «Зупинити». Згортання дерева стало значком біля пошуку.
-- Звіт отримав `latest` (кадр, поки прогін іде) і `seconds` (тривалість повного прогону). Повна
-  перевірка з вікна тепер іде в `<output>/partial` і переноситься після завершення.
-- Ширину сайдбара обмежено (`maxWidth`): без цього вміст його розширював.
+- The button that checks all snapshots, a dialog with their number and time, progress with the time left,
+  the picture just taken and a mark on the current story, "Stop". Collapsing the tree became an icon by
+  the search.
+- The report got `latest` (a picture while the run goes) and `seconds` (the length of a full run). A full
+  check from the window now goes into `<output>/partial` and is moved after it ends.
+- The width of the sidebar is limited (`maxWidth`): without it the content widened it.
 
-## Шрифти атласу (2026-11-29)
+## Fonts of the atlas (2026-11-29)
 
-- `atlas { fonts("тека") }` і `fonts { url(…) }` замінили `goldenFonts`, властивість
-  `atlas.goldenFonts` і кореневу `golden-fonts/`. Кіт завантажує ті самі чотири файли з релізів
-  (відбиток не змінився: `5fd0e3c27e930fb2`).
-- Перша збірка потребує мережі: із `--offline` і порожнім кешем golden не запуститься.
-- Тести плагіна: `./gradlew -p atlas/plugin test`.
+- `atlas { fonts("folder") }` and `fonts { url(…) }` replaced `goldenFonts`, the property
+  `atlas.goldenFonts` and the root `golden-fonts/`. The kit downloads the same four files from releases
+  (the fingerprint did not change: `5fd0e3c27e930fb2`).
+- The first build needs the network: with `--offline` and an empty cache a golden run does not start.
+- Plugin tests: `./gradlew -p atlas/plugin test`.
 
-## Автоматичний каталог (2026-11-29)
+## Generated catalog (2026-11-29)
 
-- `:atlas:processor` (KSP) пише `atlasCatalog` і `main` з не`private` top-level `val` атласу; ручні
-  `catalog.kt` і `main.kt` кіта прибрано. Порядок: `categories(…)`, далі абетка.
-- Тести процесора: `./gradlew :atlas:processor:test`.
+- `:atlas:processor` (KSP) writes `atlasCatalog` and `main` from the top level `val`s of the atlas that
+  are not `private`; the hand-written `catalog.kt` and `main.kt` of the kit are removed. Order:
+  `categories(…)`, then the alphabet.
+- Processor tests: `./gradlew :atlas:processor:test`.
 
-## Екран перевірки, наживо, чіткість (2026-11-29)
+## Check screen, watching live, sharpness (2026-11-29)
 
-- Будь-яка перевірка з вікна відкриває екран перевірки; прогін пише `live.json` після кожного кроку
-  сценарію, а `--live=<файл>` задає темп. «Дивитися наживо» на вкладці «Сценарій»; «Перевірити story» й «Перевірити групу» лише вгорі (слова «прогнати» в UI немає).
-- Знімки робляться в 2× (композитор із масштабом виходу, `goldenScale`) і показуються в розмірі
-  story віджетом `PixelImage`.
-- Причина «мила»: GTK малює `gtk_snapshot_append_scaled_texture` при масштабі екрана ≠ 1 спершу в
-  логічних пікселях і розтягує. `PixelImage` кладе звичайну текстуру точно в пікселі екрана;
-  перевірено офскрін Vulkan-рендерером на 1,25 (піксель у піксель). **Не вживати scaled-texture
-  для чітких картинок.**
-- Виправлено: вікно, відкрите під час прогону Gradle, після своєї перевірки переписувало новіший
-  звіт тим, що памʼятало.
+- Any check started from the window opens the check screen; a run writes `live.json` after every step of a
+  script, and `--live=<file>` sets the pace. "Watch live" is on the script tab; "Check story" and "Check
+  group" are only at the top.
+- Pictures are taken at 2× (a compositor with an output scale, `goldenScale`) and shown at the size of the
+  story by the widget `PixelImage`.
+- The cause of the "blur": at a screen scale ≠ 1 GTK first draws
+  `gtk_snapshot_append_scaled_texture` in logical pixels and stretches it. `PixelImage` puts a plain
+  texture exactly onto screen pixels; verified with an offscreen Vulkan renderer at 1.25 (pixel for
+  pixel). **Do not use a scaled texture for sharp pictures.**
+- Fixed: a window opened during a Gradle run overwrote the newer report with what it remembered after its
+  own check.
 
-## Витоки памʼяті (2026-11-29)
+## Memory leaks (2026-11-29)
 
-- `framework`: віджети, прибрані з екрана, не звільнялись (`StableRef` без `dispose`, CSS-провайдер
-  віджета без `unref`, popover не відʼєднувався), а `FocusScope` фокусував знищений віджет.
-  **Правило:** дані для callback GTK віддавати лише через `connectSignal`, `addTimeout` або
-  `pinned` + `releasePinned` (`compose/Pinned.kt`). Стежить `NodeReleaseGraphicsTest`.
-- Атлас: прогін golden більше не тримає PNG у памʼяті (запис чекає в `<output>/record`).
-- Повний прогін: власна памʼять процесу наприкінці ~80 МБ замість ~196. Памʼять C-бібліотек ще
-  росте (4 → 17 МБ за прогін), причину не досліджено.
+- `framework`: widgets removed from the screen were not released (`StableRef` without `dispose`, the CSS
+  provider of a widget without `unref`, a popover was not unparented), and `FocusScope` focused a
+  destroyed widget. **The rule:** hand data to a GTK callback only through `connectSignal`, `addTimeout`
+  or `pinned` + `releasePinned` (`compose/Pinned.kt`). `NodeReleaseGraphicsTest` watches over it.
+- Atlas: a golden run no longer keeps PNGs in memory (a record waits in `<output>/record`).
+- A full run: the process's own memory at the end is about 80 MB instead of 196. The memory of C
+  libraries still grows (4 → 17 MB per run); the cause was not investigated.
 
-## Паралельний прогін (2026-11-29)
+## Parallel runs (2026-11-29)
 
-- `--workers=N` ділить випадки по одному між процесами (`GoldenWorkers.kt`): кожен під власним
-  композитором, у спільній теці з власними `report.<pid>-<i>.json`. Еталони, зайві знімки й запис
-  «все або нічого» вирішує головний процес. Робочі завершуються, щойно його не стає.
-- Один спільний композитор свідомо не брався: у нього одна клавіатура й один фокус.
-- Заміряно: 4 процеси — 105–122 с, 8 — 61 с (було ~440 с); усі 804 без змін у трьох прогонах.
+- `--workers=N` deals cases out one by one among processes (`GoldenWorkers.kt`): each under a compositor of
+  its own, in a shared directory with its own `report.<pid>-<i>.json`. Reference pictures, orphans and the
+  all-or-nothing record are decided by the main process. Workers end as soon as it is gone.
+- One shared compositor was deliberately not used: it has one keyboard and one focus.
+- Measured: 4 processes 105–122 s, 8 processes 61 s (it was about 440 s); all 804 unchanged in three runs.
 
-## Мова й колір (2026-11-29)
+## Language and colour (2026-11-29)
 
-- Інтерфейс атласу, тексти stories, канвасів і вбудовані тексти кіта — англійською. Старі розділи нижче
-  й вище називають кнопки по-старому. Документація лишається українською (README є й англійською).
-- Типовий відтінок каталогу кіта й акцент самого атласу — синій. Після цього еталони записано заново.
-- `demo/shell-app` не чіпали: його власні тексти українські.
+- The interface of the atlas, the texts of stories and canvases and the built-in texts of the kit are
+  English. The older sections here call buttons by their English names.
+- The default hue of the kit's catalog and the accent of the atlas itself are blue.
+- `demo/shell-app` was not touched: its own texts are Ukrainian.
 
-## Нові компоненти (2026-11-29)
+## New components (2026-11-29)
 
-- Кіт: 41 компонент (було 23). Додано `UToggle`, `UToggleGroup`, `UToolbar`, `UListbox`,
+- The kit: 41 components (it was 23). Added `UToggle`, `UToggleGroup`, `UToolbar`, `UListbox`,
   `USettingRow`, `UStat`, `USparkline`, `UMeter`, `USpinner`, `UTable`, `UTree`, `UCombobox`,
-  `UCommandPalette`, `UCalendar`, `UNumberInput`, `UTextarea`, `UContextMenu`, `UDrawer` і підменю.
-  Написали агенти Haiku за специфікаціями, далі виправлено вручну. Канваси кіта ще збирають деякі з
-  цих речей власним кодом (`canvases/`): їх можна перевести на компоненти.
-- `framework`: `TextArea`, `Modifier.onSecondaryClick`, ролі Meter, Table, Grid, Row, Cell, GridCell,
-  ColumnHeader, Tree, TreeItem, Toolbar, SpinButton і `Semantics.level`. Під інспектором і в golden
-  курсор поля більше не блимає (знімок поля у фокусі залежав від моменту).
-- Прогін: 1318 знімків, ≈ 2 хв на 8 процесах.
+  `UCommandPalette`, `UCalendar`, `UNumberInput`, `UTextarea`, `UContextMenu`, `UDrawer` and submenus.
+  Haiku agents wrote them from specifications, then they were fixed by hand. The canvases of the kit still
+  build some of these things with code of their own (`canvases/`): they can move to the components.
+- `framework`: `TextArea`, `Modifier.onSecondaryClick`, the roles Meter, Table, Grid, Row, Cell,
+  GridCell, ColumnHeader, Tree, TreeItem, Toolbar, SpinButton and `Semantics.level`. Under the inspector
+  and in golden runs the caret no longer blinks (a picture of a focused field depended on the moment).
+- Key caps and the marks of checkboxes, radios and switches are centred on their line.
+- A run: 1318 pictures, about 2 minutes with 8 processes.
 
-## Далі
+## Next
 
-1. Переглянути бар і демо: `KN_SHELL_DEMO=1 ./scripts/run.sh` (після виправлень витоків також
-   popover-и бара й закриття вікон).
-2. На ПК: еталонів у git немає, тому спершу `./gradlew :demo:shell-ui-kit:atlasGoldenRecord` на коді
-   без змін, далі `atlasGoldenCheck`.
-3. Прослухати кіт з Orca за чеклістом у README кіта.
-4. Перевірити канвас мишею й тачпадом: перетягування, прокрутка, щипок, `Ctrl`+коліщатко, слайдер
-   всередині блока (не має рухати канвас).
+1. Look at the bar and the demo: `KN_SHELL_DEMO=1 ./scripts/run.sh` (after the leak fixes also the
+   popovers of the bar and closing windows).
+2. On the PC: there are no reference pictures in git, so first
+   `./gradlew :demo:shell-ui-kit:atlasGoldenRecord` on unchanged code, then `atlasGoldenCheck`.
+3. Listen to the kit with Orca, following the checklist in the README of the kit.
+4. Check the canvas with a mouse and a touchpad: dragging, scrolling, pinch, `Ctrl`+wheel, a slider inside
+   a block (it must not move the canvas).
 
-## Відомі обмеження і неперевірене
+## Known limitations and what is not verified
 
-- `reload` і `set_visible` перезапускають атлас, але вибрана story, вигляд матриці й значення args відновлюються демоном з нового атласу (`Session` у `atlas.rs`). Ті частини, яких у новій збірці немає, демон перелічує у відповіді.
-- Відкритий список `DropDown` не потрапляє на скріншот і в `tree`; `set_state` не викликає
+- `reload` and `set_visible` restart the atlas, but the daemon restores the selected story, the matrix
+  view and the values of args from the new atlas (`Session` in `atlas.rs`). The daemon lists in its answer
+  whatever the new build no longer has.
+- An open `DropDown` list shows up neither in a screenshot nor in `tree`; `set_state` does not call
   `Modifier.onHover`.
-- `atlas-mcp` на цій машині не встановлювався: нові інструменти (`press`, `set_environment`, `set_controls`) перевірені
-  тестами демона з фейковим атласом, не через MCP.
-- Скріншот інспектора може не вдатися, поки у вікні йде нескінченна анімація («the window painted
-  nothing»); у каталозі кіта анімації вимкнені.
-- `UModal` і `UToasterHost` самі не створюють окреме вікно для layer-shell (як це зробити — у README кіта).
-- `framework` і `atlas:core` не публікуються: інший репозиторій поки не отримає бібліотеки (відкладено).
-  На другому справжньому проєкті тулза не перевірялась.
-- Закриття видимого вікна рукою перевірено лише тестом із фейковим атласом.
-- Тригер `HoverPopover` і `ShaderCanvas` виправлені без окремих тестів.
+- `atlas-mcp` was not installed on this machine: the new tools (`press`, `set_environment`,
+  `set_controls`) are verified by the daemon's tests with a fake atlas, not through MCP.
+- An inspector screenshot may fail while an endless animation runs in the window ("the window painted
+  nothing"); animations are off in the catalog of the kit.
+- `UModal` and `UToasterHost` do not create a separate layer-shell window themselves (the README of the kit
+  says how).
+- `framework` and `atlas:core` are not published: another repository cannot get the libraries yet
+  (postponed). The tool was not tried on a second real project.
+- Closing a visible window by hand is verified only by a test with a fake atlas.
+- The `HoverPopover` trigger and `ShaderCanvas` were fixed without tests of their own.
 
-## Домовленості
+## Conventions
 
-- Баги у власному коді виправляти в причині, а не обходити.
-- Не тягнути важкі залежності (KWin як headless-дисплей відхилено саме тому).
-- Усе, що стосується атласу, живе в `atlas/`.
-- Відповіді й документація — українською (опис атласу ще має російську копію). Кореневий `README.md`
-  англійською, його українська копія — `README.uk.md`; міняти обидва разом.
+- Fix bugs in our own code at their cause, do not work around them.
+- Do not drag heavy dependencies in (that is why KWin was rejected as a headless display).
+- Everything about the atlas lives in `atlas/`.
+- Answers to the user are in Ukrainian; documentation is in English. The only Ukrainian document is
+  `README.uk.md`, the copy of the root `README.md`; change both together.

@@ -1,91 +1,90 @@
-# Збірка, запуск і тести
+# Building, running and testing
 
-## Що потрібно
+## What you need
 
-| Що | Навіщо |
+| What | Why |
 |---|---|
-| Linux x86_64 | єдиний таргет (`linuxX64`) |
-| GTK **4.24+** з `gio-unix-2.0` | інтерфейс; `PixelImage` використовує API 4.24 |
-| gtk4-layer-shell 1.x | панелі й оверлеї |
-| librsvg, fontconfig, libepoxy | іконки, шрифти, шейдери |
-| `pkg-config` і заголовки перелічених бібліотек, `wayland-client` | C interop |
-| Rust з **rustup** | `rust-core`, `palette-core`, композитор, MCP; Gobley реєструє таргет через rustup |
+| Linux x86_64 | the only target (`linuxX64`) |
+| GTK **4.24+** with `gio-unix-2.0` | the interface; `PixelImage` uses an API of 4.24 |
+| gtk4-layer-shell 1.x | bars and overlays |
+| librsvg, fontconfig, libepoxy | icons, fonts, shaders |
+| `pkg-config` and the headers of the libraries above, `wayland-client` | C interop |
+| Rust through **rustup** | `rust-core`, `palette-core`, the compositor, MCP; Gobley registers the target through rustup |
 | JDK 21 | Gradle |
-| `cava`, `playerctl`, `pactl` | під час роботи шелу: спектр, медіа, гучність |
-| `awww` | необовʼязково: приклад шелу бере з нього шпалери для палітри |
-| `fc-scan`, `fc-list`, `tar` | шрифти атласу |
-| `python-gobject`, `at-spi2-core` | лише для `scripts/a11y-check.py` |
+| `cava`, `playerctl`, `pactl` | while the shell runs: spectrum, media, volume |
+| `awww` | optional: the example shell takes wallpapers for its palette from it |
+| `fc-scan`, `fc-list`, `tar` | the fonts of the atlas |
+| `python-gobject`, `at-spi2-core` | only for `scripts/a11y-check.py` |
 
-На Arch бібліотеки: `pacman -S gtk4 gtk4-layer-shell librsvg fontconfig libepoxy wayland pkgconf`.
+The libraries on Arch: `pacman -S gtk4 gtk4-layer-shell librsvg fontconfig libepoxy wayland pkgconf`.
 
-Панелям потрібен композитор із протоколом wlr-layer-shell (Hyprland, Sway, Niri). На GNOME/Mutter
-панель стає звичайним вікном. Каталог компонентів і тести працюють будь-де.
+Bars need a compositor with the wlr-layer-shell protocol (Hyprland, Sway, Niri). On GNOME/Mutter a bar
+becomes an ordinary window. The component catalog and the tests work anywhere.
 
-## Перша збірка
+## The first build
 
-Потрібна мережа: залежності Gradle, тулчейн Kotlin/Native (близько 1 ГБ), крейти, набір іконок і
-шрифти атласу. Далі все береться з кешу.
+It needs the network: Gradle dependencies, the Kotlin/Native toolchain (about 1 GB), crates, the icon
+set and the fonts of the atlas. Afterwards everything comes from the cache.
 
-Якщо в корені є `.tools/env.sh`, `gradlew` і скрипти підхоплюють його самі (локальні `JAVA_HOME`,
-кеші й тулчейн Rust). Без нього використовуються системні.
+If there is a `.tools/env.sh` in the root, `gradlew` and the scripts pick it up themselves (a local
+`JAVA_HOME`, caches and a Rust toolchain). Without it the system ones are used.
 
-IntelliJ IDEA запускає Gradle напряму; `Sync` працює без додаткових налаштувань, якщо Gradle JVM —
-JDK 21.
+IntelliJ IDEA starts Gradle directly; `Sync` works with no extra setup when the Gradle JVM is JDK 21.
 
-## Запуск
+## Running
 
 ```bash
-./gradlew :demo:shell-ui-kit:runAtlas                  # каталог компонентів
+./gradlew :demo:shell-ui-kit:runAtlas                  # the component catalog
 ./gradlew :demo:shell-ui-kit:runAtlas -Pstory=UButton/Keyboard
 
-./scripts/run.sh                                       # приклад шелу, release
-KN_SHELL_DEMO=1 ./scripts/run.sh                       # і вікно-демо кіта
-./scripts/dev.sh --watch                               # debug з перезбіркою на кожну зміну
+./scripts/run.sh                                       # the example shell, release
+KN_SHELL_DEMO=1 ./scripts/run.sh                       # and the demo window of the kit
+./scripts/dev.sh --watch                               # debug, rebuilt on every change
 ```
 
-Довше про приклад шелу: [`demo/shell-app/README.md`](../demo/shell-app/README.md).
+More about the example shell: [`demo/shell-app/README.md`](../demo/shell-app/README.md).
 
-## Тести
+## Tests
 
 ```bash
-# логіка, без дисплея
+# logic, no display
 ./gradlew :framework:linuxX64Test :atlas:core:linuxX64Test :icons:core:linuxX64Test :demo:shell-ui-kit:linuxX64Test
 
-# GTK: під headless-compositor, на робочому столі нічого не зʼявляється
+# GTK: under headless-compositor, nothing appears on the desktop
 ./gradlew :framework:linuxX64GraphicsTest :atlas:core:linuxX64GraphicsTest :icons:core:linuxX64GraphicsTest
 
-# Rust, KSP-процесор, Gradle-плагін
+# Rust, the KSP processor, the Gradle plugin
 ./gradlew :atlas:mcp:check :headless-compositor:check
 ./gradlew :atlas:processor:test
 ./gradlew -p atlas/plugin test
 ```
 
-## Візуальна перевірка
+## The visual check
 
-Еталонів у git немає. На новій машині (чи після оновлення GTK, cairo або шрифтів) спершу запишіть їх
-на коді без своїх змін, а далі перевіряйте:
-
-```bash
-./gradlew :demo:shell-ui-kit:atlasGoldenRecord         # записати
-./gradlew :demo:shell-ui-kit:atlasGoldenCheck          # порівняти
-```
-
-Скільки процесів ділять прогін, налаштовується для конкретної машини:
+There are no reference pictures in git. On a new machine (or after an update of GTK, cairo or the
+fonts) record them first, on code without your changes, and check afterwards:
 
 ```bash
-./gradlew :demo:shell-ui-kit:atlasGoldenCheck -Patlas.goldenWorkers=8    # на один раз
-echo 'atlas.goldenWorkers=8' >> local.properties                         # назавжди тут, не в git
+./gradlew :demo:shell-ui-kit:atlasGoldenRecord         # record
+./gradlew :demo:shell-ui-kit:atlasGoldenCheck          # compare
 ```
 
-Типово 4 (на машині менш ніж із 8 потоками — половина потоків). Кожен процес із власним композитором
-бере орієнтовно 100 МБ памʼяті.
+How many processes share a run is set for a particular machine:
 
-## Доступність
+```bash
+./gradlew :demo:shell-ui-kit:atlasGoldenCheck -Patlas.goldenWorkers=8    # once
+echo 'atlas.goldenWorkers=8' >> local.properties                         # for good here, not in git
+```
+
+The default is 4 (half the threads on a machine with fewer than 8). Each process, with a compositor of
+its own, takes roughly 100 MB of memory.
+
+## Accessibility
 
 ```bash
 ./gradlew :demo:shell-ui-kit:linkAtlasDebugExecutableLinuxX64 :headless-compositor:cargoBuild
-scripts/a11y-check.py                                   # що бачить AT-SPI
+scripts/a11y-check.py                                   # what AT-SPI sees
 ```
 
-Звучання в Orca перевіряється вручну за чеклістом у
-[README кіта](../demo/shell-ui-kit/README.md#перевірка-зі-скрінрідером-вручну).
+How it sounds in Orca is checked by hand, with the checklist in the
+[README of the kit](../demo/shell-ui-kit/README.md#checking-with-a-screen-reader-by-hand).

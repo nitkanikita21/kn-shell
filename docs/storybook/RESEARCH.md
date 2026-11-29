@@ -1,94 +1,129 @@
-# Atlas: результати досліджень (hot swap, preview-процес, Wayland)
+# Atlas: research results (hot swap, preview process, Wayland)
 
-Статус: досліджено, hot swap відхилено, спайк `spike-wl` (child → host) завершено. Далі — реалізація Atlas без hot swap.
-Деталі експериментів: `~/CODING/preview-poc/KNOWLEDGE.md` (розд. 8–9), спайк `~/CODING/preview-poc/spike-wl/`.
+Status: researched, hot swap rejected, the `spike-wl` spike (child → host) finished. Next: implementing
+Atlas without hot swap. Details of the experiments: `~/CODING/preview-poc/KNOWLEDGE.md` (sections 8–9),
+the spike `~/CODING/preview-poc/spike-wl/`.
 
-## 1. Hot swap Kotlin/Native — не робимо
+## 1. Hot swap in Kotlin/Native: we do not do it
 
-- Офіційного hot reload для K/N немає. JetBrains Compose Hot Reload — лише JVM Desktop.
-- In-process `dlopen`/`dlclose`: кожна .so має свій K/N runtime, GC roots, TLS-деструктори, GTK-callbacks на вказівники з .so. Після `dlclose` — SIGSEGV з відкладеною затримкою. Підтверджено аналізом `keel` (`README.md`, `doc/前序讨论.md`).
-- Модель `keel` (не `dlclose`, нові .so на кожен reload) — RSS росте з кожним reload.
-- LLVM JIT (KotlinConf 2026, relink у процес): у `~/.konan/dependencies/llvm-21-*` немає `libLLVM`/ORC, тож недоступно.
-- Вирішено: зміна коду = перезапуск процесу. Стан зберігаємо окремо.
+- There is no official hot reload for K/N. JetBrains Compose Hot Reload is JVM Desktop only.
+- In-process `dlopen`/`dlclose`: every .so has its own K/N runtime, GC roots, TLS destructors and GTK
+  callbacks on pointers into the .so. After `dlclose` a SIGSEGV follows with a delay. Confirmed by an
+  analysis of `keel` (`README.md`, `doc/前序讨论.md`).
+- The model of `keel` (no `dlclose`, a new .so on every reload): RSS grows with every reload.
+- LLVM JIT (KotlinConf 2026, relinking into the process): `~/.konan/dependencies/llvm-21-*` has no
+  `libLLVM`/ORC, so it is not available.
+- Decided: a code change = a restart of the process. State is saved separately.
 
-## 2. Мерехтіння при перезапуску
+## 2. Flicker on restart
 
-- Причина: child — видиме toplevel-вікно на робочому столі.
-- Рішення: child не має бути на desktop (in-process або окремий Wayland-клієнт нашого сервера, див. розд. 4).
+- Cause: the child is a visible toplevel window on the desktop.
+- Solution: the child must not be on the desktop (in-process, or a separate Wayland client of our server,
+  see section 4).
 
-## 3. Broadway — опційний транспорт, не ядро
+## 3. Broadway: an optional transport, not the core
 
-- Дає: запуск без desktop-вікна, перегляд у браузері, справжні GDK-події.
-- Не дає: hot reload, zero-copy, ізоляцію компонента.
-- Частота кадрів під broadway залежить від активності браузера (фонова вкладка не отримує rAF).
-- Пастка: `/usr/sbin/broadwayd` — gtk3-бінарник. Для GTK4 потрібен `/usr/bin/gtk4-broadwayd`.
+- Gives: running without a desktop window, viewing in a browser, real GDK events.
+- Does not give: hot reload, zero copy, isolation of a component.
+- The frame rate under broadway depends on the activity of the browser (a background tab gets no rAF).
+- Trap: `/usr/sbin/broadwayd` is a gtk3 binary. GTK4 needs `/usr/bin/gtk4-broadwayd`.
 
-## 4. Zero-copy: що є і чого нема
+## 4. Zero copy: what there is and what there is not
 
-- `GskRenderer.render_texture` повертає `GdkDmabufTexture` (ngl і vulkan), але публічного getter-а fd/GL-id немає.
-- Fallback: `texture.download` у RAM ≈ 1.7 мс на кадр для 400×300 (≈480 КБ). Для превʼю — прийнятно.
-- Headless-варіанти (Xvfb, sway, weston headless) — або software, або потребують sudo/пакетів. Не вибрані.
-- `waylandcraft` (GPLv3, Minecraft-композитор) — референс того самого dmabuf-напрямку. Код не копіювати.
+- `GskRenderer.render_texture` returns a `GdkDmabufTexture` (ngl and vulkan), but there is no public
+  getter of the fd or GL id.
+- Fallback: `texture.download` into RAM ≈ 1.7 ms a frame for 400×300 (≈480 KB). Acceptable for a preview.
+- Headless options (Xvfb, sway, weston headless) are either software or need sudo or packages. Not
+  chosen.
+- `waylandcraft` (GPLv3, a compositor in Minecraft) is a reference for the same dmabuf direction. Do not
+  copy the code.
 
-## 5. Спайк: host = Wayland-композитор (`spike-wl`)
+## 5. Spike: the host is a Wayland compositor (`spike-wl`)
 
-Перевірено:
-- GTK4 child з `WAYLAND_DISPLAY` нашого сервера. Вікна на desktop немає.
-- Child шле `linux-dmabuf`; host імпортує через `GdkDmabufTextureBuilder` → `Gtk.Picture`. Скріншот підтвердив.
-- Input: `GtkEventControllerMotion` + `GtkGestureClick` → `wl_pointer`. Клік через `/dev/uinput` дає `clicks: N`.
+Verified:
+- A GTK4 child with the `WAYLAND_DISPLAY` of our server. No window on the desktop.
+- The child sends `linux-dmabuf`; the host imports it through `GdkDmabufTextureBuilder` → `Gtk.Picture`.
+  A screenshot confirmed it.
+- Input: `GtkEventControllerMotion` + `GtkGestureClick` → `wl_pointer`. A click through `/dev/uinput`
+  gives `clicks: N`.
 
-Вимоги GTK 4.24.1 до сервера (`gdk/wayland/gdkdisplay-wayland.c`): `wl_compositor`, `wl_shm`, `wl_data_device_manager` (обов'язкові), далі `wl_subcompositor`, `xdg_wm_base`, `wl_seat`. Без них `Gdk-WARNING: does not provide one or more of the required interfaces`.
+What GTK 4.24.1 requires of a server (`gdk/wayland/gdkdisplay-wayland.c`): `wl_compositor`, `wl_shm`,
+`wl_data_device_manager` (mandatory), further `wl_subcompositor`, `xdg_wm_base`, `wl_seat`. Without them:
+`Gdk-WARNING: does not provide one or more of the required interfaces`.
 
-Пастки:
-- GDK не закриває dup-fd, передані в builder → треба destroy-callback (інакше ~1 fd на кадр).
-- `wl_pointer.enter` має піти перед motion/button.
-- Без `wp_presentation` GDK тримає половину частоти (60 commit/s замість 144). Фікс: `presented` шлемо з host frame clock. Якщо слати одразу в commit — runaway ~4800 commit/s.
-- Release-керування: замінений dmabuf відпускається на наступному тіку host-а (попередній кадр уже відправлено). Це не повний трекінг завершення рендера, але розривів не спостерігали.
-- Не перевірено: child і host на одному GPU.
+Traps:
+- GDK does not close the dup'ed fds passed to the builder → a destroy callback is needed (otherwise about
+  1 fd per frame).
+- `wl_pointer.enter` has to come before motion/button.
+- Without `wp_presentation` GDK keeps half the rate (60 commits/s instead of 144). Fix: send `presented`
+  from the host's frame clock. Sending it right in commit gives a runaway of about 4800 commits/s.
+- Release control: a replaced dmabuf is released on the host's next tick (the previous frame has been
+  sent already). This is not full tracking of render completion, but no tearing was observed.
+- Not verified: child and host on the same GPU.
 
-Стан спайку: завершено для демо. `comp_host.c` тримає кілька surface (один `Gtk.Picture` на surface), `child_elements.py` дає три елементи (button/slider/progress). Перевірено: dmabuf на всіх surface, input у потрібну surface (`SPIKE_SELFTEST=1`), release заміненого буфера на наступному тіку host-а, знищення однієї surface без падіння, рестарт child-а (`kill -9` → host живий, нові surface через 500 мс), стабільна кількість fd, ~144 commit/s на surface. Виправлено пастки: SIGPIPE при смерті клієнта, UAF у `pending_fb` (ітерація з кінця). Обмеження: host має бути видимим (інакше frame clock стоїть і child не отримує release), немає keyboard/subsurface/popup, release не трекає завершення рендера повністю.
+State of the spike: finished for the demo. `comp_host.c` holds several surfaces (one `Gtk.Picture` per
+surface), `child_elements.py` provides three elements (button/slider/progress). Verified: dmabuf on all
+surfaces, input into the right surface (`SPIKE_SELFTEST=1`), release of a replaced buffer on the host's
+next tick, destroying one surface without a crash, restarting the child (`kill -9` → the host lives, new
+surfaces after 500 ms), a stable number of fds, about 144 commits/s per surface. Fixed traps: SIGPIPE
+when a client dies, a use-after-free in `pending_fb` (iterate from the end). Limitations: the host has to
+be visible (otherwise the frame clock stands and the child gets no release), no keyboard, subsurface or
+popup, release does not track render completion fully.
 
-## 6. Варіант превʼю «один елемент = одна surface»
+## 6. The preview option "one element = one surface"
 
-- Child створює окремий toplevel на елемент, без CSD (`gtk_window_set_decorated(FALSE)`), розміром з елемент.
-- Host — `Gtk.Picture` на surface, input маршрутизується в Picture під курсором.
-- Перевірено в `spike-wl`: три toplevel-и → три Picture; `SPIKE_SELFTEST` клікає по кнопковій surface, child бачить клік саме в ній.
-- Альтернативи (одна surface з host-crop; subsurface) відхилені: зайвий рендер, складна маршрутизація.
+- The child creates a separate toplevel per element, without CSD (`gtk_window_set_decorated(FALSE)`), the
+  size of the element.
+- The host has one `Gtk.Picture` per surface, input is routed to the Picture under the cursor.
+- Verified in `spike-wl`: three toplevels → three Pictures; `SPIKE_SELFTEST` clicks the button surface,
+  the child sees the click in exactly it.
+- Alternatives (one surface with a host-side crop; a subsurface) are rejected: extra rendering, complex
+  routing.
 
-## 7. Відкриті рішення для Atlas
+## 7. Open decisions for Atlas
 
-- Процес: in-process каталог (проста схема, без dmabuf) vs out-of-process через Wayland-surface (ізоляція, zero-copy). Спайк довів out-of-process шлях для кількох surface (dmabuf + input + release), але без hot swap ізоляція менш потрібна → за замовчуванням in-process.
-- Модулі: core/ui-kit — один модуль з двома пакетами чи два Gradle-модулі.
-- Розміщення runner-а: **окремий модуль-споживач** (як `shell-app`), залежить від `framework`. Не всередині `framework`: framework — бібліотека для зовнішніх розробників, Atlas — інструмент, окремий від неї.
-- Фази: A — runner одного компонента (`Shell.run`), B — каталог з controls.
+- Process: an in-process catalog (simple, no dmabuf) vs out of process through a Wayland surface
+  (isolation, zero copy). The spike proved the out-of-process way for several surfaces (dmabuf + input +
+  release), but without hot swap isolation is needed less → in-process by default.
+- Modules: core/ui-kit as one module with two packages or two Gradle modules.
+- Where the runner goes: **a separate consumer module** (like `shell-app`) depending on `framework`. Not
+  inside `framework`: the framework is a library for outside developers, Atlas is a tool, separate from
+  it.
+- Phases: A, a runner for one component (`Shell.run`); B, a catalog with controls.
 
-**Прийняті рішення (чинні, уточнюють пункти вище):**
-- Процес — in-process; out-of-process через Wayland-surface відкладено.
-- Модуль `atlas:core` (каталог `atlas/core`) (DSL, модель args, runner, UI) окремо від `framework`; `framework` не знає про Atlas.
-- Runner — compilation `linuxX64Atlas` у `shell-app` (`demo/shell-app/src/linuxX64Atlas`), а не окремий модуль; executable `atlas` (debug) з точкою входу `atlas.main`.
+**Decisions taken (in force, they refine the items above):**
+- In-process; out of process through a Wayland surface is postponed.
+- A module `atlas:core` (directory `atlas/core`) (DSL, args model, runner, UI) separate from `framework`;
+  `framework` knows nothing about Atlas.
+- The runner is the compilation `linuxX64Atlas` in `shell-app` (`demo/shell-app/src/linuxX64Atlas`), not
+  a separate module; the executable `atlas` (debug) with the entry point `atlas.main`.
 
-## 8. Headless-дисплей для MCP-демона (прийнято)
+## 8. A headless display for the MCP daemon (accepted)
 
-Контекст: `atlas/mcp` має керувати атласом невидимо, без вікна на робочому столі і без input-пристроїв.
+Context: `atlas/mcp` has to drive the atlas invisibly, with no window on the desktop and no input
+devices.
 
-- **Власний мінімальний композитор на Rust** (`headless-compositor/src/lib.rs`, протокольні биндинги
-  `wayland-server`). Прийнято. Він дає лише handshake, `configure` і `wl_callback.done`; нічого не малює,
-  а `wl_seat` без клавіатури й миші. Input іде через інспектор.
-- **GPU через `linux-dmabuf`** (`headless-compositor/src/dmabuf.rs`). З одним лише `wl_shm` GTK не міг показати кадр
-  з GPU (`GskVulkanRenderer`: «Queue family does not support surface», GL падав на llvmpipe). Досить
-  оголосити протокол v4 з render node у feedback: буфери приймаються й одразу звільняються без імпорту,
-  графічні бібліотеки композитору не потрібні. Перевірено на NVIDIA (RTX 4060): `GskVulkanRenderer`,
-  100 циклів «зміна → скріншот» без помилок.
-- **KWin відхилено** як важку залежність: тягне весь desktop-стек заради headless-режиму.
-- **Broadway відхилено** для цієї задачі: `gtk4-broadwayd` заморожував frame clock без браузерного клієнта,
-  тож перекомпозиція і layout не відбувалися. Пункт 3 вище описує ту саму залежність від клієнта.
-- Деталі демона, інструменти й обмеження: `docs/storybook/README.uk.md`, розділ «MCP».
+- **Our own minimal compositor in Rust** (`headless-compositor/src/lib.rs`, protocol bindings of
+  `wayland-server`). Accepted. It only provides the handshake, `configure` and `wl_callback.done`; it
+  draws nothing, and `wl_seat` has neither keyboard nor mouse. Input goes through the inspector.
+- **GPU through `linux-dmabuf`** (`headless-compositor/src/dmabuf.rs`). With `wl_shm` alone GTK could not
+  show a frame from the GPU (`GskVulkanRenderer`: "Queue family does not support surface", GL crashed on
+  llvmpipe). Announcing protocol v4 with a render node in the feedback is enough: buffers are accepted
+  and released at once without import, and the compositor needs no graphics libraries. Verified on NVIDIA
+  (RTX 4060): `GskVulkanRenderer`, 100 cycles of "change → screenshot" with no errors.
+- **KWin rejected** as a heavy dependency: it drags the whole desktop stack in for the sake of a headless
+  mode.
+- **Broadway rejected** for this task: `gtk4-broadwayd` froze the frame clock without a browser client,
+  so recomposition and layout did not happen. Item 3 above describes the same dependency on a client.
+- Details of the daemon, its tools and limitations: `docs/storybook/README.md`, section "MCP".
 
-## 9. MCP-тулза без привʼязки до проєкту (прийнято)
+## 9. An MCP tool that is not tied to a project (accepted)
 
-- Проєкт нічого не конфігурує для тулзи: вона питає Gradle власним init-скриптом, які модулі мають
-  таску `runAtlas…Executable…`. Конфіг-файл і вгадування за структурою тек відхилені.
-- Створення цієї таски винесено в плагін `dev.knshell.atlas` (`atlas/plugin`).
-- Плагін компілюється `kotlin("jvm")`, а не `kotlin-dsl`: вбудований у Gradle 8.10 Kotlin старіший за
-  метадані Kotlin Gradle plugin 2.x.
-- Відкладено: publishing `framework` і `atlas:core`, без якого інший репозиторій не отримає бібліотеки.
+- A project configures nothing for the tool: the tool asks Gradle with its own init script which modules
+  have the task `runAtlas…Executable…`. A config file and guessing from the directory structure are
+  rejected.
+- Creating that task is moved into the plugin `dev.knshell.atlas` (`atlas/plugin`).
+- The plugin is compiled with `kotlin("jvm")` and not `kotlin-dsl`: the Kotlin built into Gradle 8.10 is
+  older than the metadata of the Kotlin Gradle plugin 2.x.
+- Postponed: publishing `framework` and `atlas:core`, without which another repository cannot get the
+  libraries.

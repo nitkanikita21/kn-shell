@@ -1,26 +1,28 @@
 # shell-ui-kit
 
-UI-кіт прикладу шелу: дизайн-система й 41 компонент на `framework` за патернами WAI-ARIA, з API в
-дусі Nuxt UI. Це частина **прикладу** (`demo/`), а не API фреймворку.
+The UI kit of the example shell: a design system and 41 components on `framework` that follow the
+WAI-ARIA patterns, with an API in the spirit of Nuxt UI. It is a part of the **example** (`demo/`), not
+an API of the framework.
 
 <picture>
   <source media="(prefers-color-scheme: light)" srcset="../../docs/images/components-light.png">
-  <img alt="Компоненти кіта" src="../../docs/images/components-dark.png">
+  <img alt="Components of the kit" src="../../docs/images/components-dark.png">
 </picture>
 
-З цих компонентів зібрано й цілі вікна шелу (канвас «Shell windows» в каталозі):
+Whole windows of a shell are put together from these components (the canvas “Shell windows” in the
+catalog):
 
-![Налаштування, швидкі налаштування, системний монітор і плеєр](../../docs/images/shell-windows.png)
+![Settings, quick settings, a system monitor and a player](../../docs/images/shell-windows.png)
 
-## Підключення
+## Using it
 
 ```kotlin
 commonMain.dependencies { implementation(project(":demo:shell-ui-kit")) }
 ```
 
 ```kotlin
-UTheme(tokens) {                         // на корені кожного вікна
-    OverlayHost(Modifier.expand()) {     // шар для діалогів і тостів
+UTheme(tokens) {                         // at the root of every window
+    OverlayHost(Modifier.expand()) {     // the layer for dialogs and toasts
         USurface(Modifier.expand().uToastShortcut(toaster)) {
             UButton("Save", onClick = { toaster.add(UToast("Saved", color = UColor.Success)) })
         }
@@ -29,11 +31,11 @@ UTheme(tokens) {                         // на корені кожного в�
 }
 ```
 
-`tokens` — це `DesignTokens.default()`, `DesignTokens.fromPalette(палітра, isDark, tuning)` або
-власні. Тему можна міняти будь-коли: компоненти, зокрема відкриті popover-и й діалоги, переходять на
-нові кольори плавно (`motion.themeMs`). `motion.animate = false` зупиняє все, що рухається саме.
+`tokens` is `DesignTokens.default()`, `DesignTokens.fromPalette(palette, isDark, tuning)` or your own.
+The theme can change at any moment: components, open popovers and dialogs included, move to the new
+colours smoothly (`motion.themeMs`). `motion.animate = false` stops everything that moves by itself.
 
-Стандарти компонентів задаються в темі, а слоти — на екземплярі:
+Defaults of components are set in the theme, slots on an instance:
 
 ```kotlin
 UTheme(config = UThemeConfig(UButtonDefaults(variant = UVariant.Soft))) {
@@ -41,66 +43,68 @@ UTheme(config = UThemeConfig(UButtonDefaults(variant = UVariant.Soft))) {
 }
 ```
 
-## Компоненти
+## Components
 
-| Категорія | Компоненти |
+| Category | Components |
 |---|---|
 | Element | `UButton`, `UBadge`, `UCard`, `USeparator`, `UKbd`, `UAvatar`, `UStat`, `USparkline`, `UTable` |
 | Feedback | `UProgress`, `UMeter`, `USpinner`, `USkeleton`, `UAlert`, `UToastCard` + `UToaster` + `UToasterHost` |
 | Form | `UInput`, `UTextarea`, `UNumberInput`, `UFormField`, `USettingGroup` + `USettingRow`, `UCheckbox`, `USwitch`, `URadioGroup`, `UToggle` + `UToggleTile`, `UToggleGroup`, `USlider`, `USelect`, `UCombobox`, `UCalendar` |
 | Navigation | `UTabs`, `UAccordion`, `UListbox`, `UTree`, `UToolbar` |
-| Overlays | `UTooltip`, `UPopover`, `UDropdownMenu` (з підменю), `UContextMenu`, `UModal`, `UDrawer`, `UCommandPalette` |
+| Overlays | `UTooltip`, `UPopover`, `UDropdownMenu` (with submenus), `UContextMenu`, `UModal`, `UDrawer`, `UCommandPalette` |
 
-Клавіші й ролі кожного — у KDoc і в `docs(…)` його story. Тригер меню, popover чи tooltip отримує
-`UTrigger`: `{ t -> UButton("Menu", onClick = t.onClick, modifier = t.modifier) }`.
+The keys and roles of each are in its KDoc and in the `docs(…)` of its story. The trigger of a menu,
+popover or tooltip receives a `UTrigger`:
+`{ t -> UButton("Menu", onClick = t.onClick, modifier = t.modifier) }`.
 
-## Тости в панелі
+## Toasts in a bar
 
-Панель layer-shell замала для стосу тостів і типово не бере клавіатуру. Хост тримають в окремому
-вікні: `barWindow(BarWindowSpec(layer = BarLayer.Overlay, keyboardMode = GTK_LAYER_SHELL_KEYBOARD_MODE_ON_DEMAND, …))` з
-`UTheme` + `OverlayHost` + `UToasterHost` всередині. Автоматично такого вікна кіт не створює.
+A layer-shell bar is too small for a stack of toasts and takes no keyboard by default. Keep the host in
+a window of its own:
+`barWindow(BarWindowSpec(layer = BarLayer.Overlay, keyboardMode = GTK_LAYER_SHELL_KEYBOARD_MODE_ON_DEMAND, …))`
+with `UTheme` + `OverlayHost` + `UToasterHost` inside. The kit does not create such a window by itself.
 
-## Каталог і перевірки
+## Catalog and checks
 
 ```bash
-./gradlew :demo:shell-ui-kit:runAtlas              # каталог; -Pstory=UButton/Keyboard
-./gradlew :demo:shell-ui-kit:linuxX64Test          # логіка й контраст
-./gradlew :demo:shell-ui-kit:atlasGoldenCheck      # вигляд і play-сценарії, Dark і Light
+./gradlew :demo:shell-ui-kit:runAtlas              # the catalog; -Pstory=UButton/Keyboard
+./gradlew :demo:shell-ui-kit:linuxX64Test          # logic and contrast
+./gradlew :demo:shell-ui-kit:atlasGoldenCheck      # looks and play scripts, Dark and Light
 ./gradlew :demo:shell-ui-kit:linkAtlasDebugExecutableLinuxX64 && scripts/a11y-check.py   # AT-SPI
 ```
 
-Як писати компоненти й сторіси — [CONTRIBUTING.md](CONTRIBUTING.md).
+How to write components and stories: [CONTRIBUTING.md](CONTRIBUTING.md).
 
-## Перевірка зі скрінрідером (вручну)
+## Checking with a screen reader, by hand
 
-`a11y-check.py` бачить, що ролі, назви й стани доходять до AT-SPI. Як це звучить, перевіряє людина:
-запустіть каталог (`runAtlas`) у своїй сесії, увімкніть Orca (`orca`) і пройдіть:
+`a11y-check.py` sees that roles, names and states reach AT-SPI. How it sounds is checked by a person:
+start the catalog (`runAtlas`) in your session, switch Orca on (`orca`) and go through:
 
-- [ ] `UTabs/Playground`: Orca називає список вкладок, вкладку, «вибрано» й позицію.
-- [ ] `UCheckbox/States`: «прапорець», назва, «відмічено / не відмічено / частково».
-- [ ] `USwitch/Playground`: «перемикач», стан змінюється після Space.
-- [ ] `URadioGroup/Playground`: назва групи, пункт, «вибрано»; стрілки озвучуються.
-- [ ] `USlider/Playground`: значення озвучується під час зміни.
-- [ ] `USelect/Playground`: «комбінований список», поточне значення; пункти у відкритому списку.
-- [ ] `UFormField/States`: назва, підказка або помилка, «обов'язкове», «неправильне значення».
-- [ ] `UDropdownMenu/Playground`: «меню», пункти, позначений пункт.
-- [ ] `UModal/Playground`: після відкриття читаються заголовок і опис; фокус не виходить назовні.
-- [ ] `UToast/Stack`: нове повідомлення озвучується саме, помилка — одразу; F8 переносить фокус.
-- [ ] `UProgress/Playground`: «індикатор поступу» з відсотками.
-- [ ] `UToggle/Playground`, `UToggleGroup/Playground`: «натиснуто»; у групі назва й вибраний сегмент.
-- [ ] `UListbox/Playground`, `UTree/Playground`: список і пункт, у дереві рівень і «розгорнуто».
-- [ ] `UTable/Playground`, `UCalendar/Playground`: рядок і колонка; день називається повною датою.
-- [ ] `UCombobox/Playground`, `UCommandPalette/Open`: пункт, на який вказують стрілки, озвучується.
-- [ ] `UNumberInput/Playground`, `UMeter/Playground`: значення й межі.
-- [ ] `UContextMenu/Playground`, `UDrawer/Playground`: меню з клавіатури; фокус не виходить із панелі.
+- [ ] `UTabs/Playground`: Orca names the tab list, the tab, “selected” and the position.
+- [ ] `UCheckbox/States`: “check box”, the name, “checked / not checked / partially checked”.
+- [ ] `USwitch/Playground`: “switch”, the state changes after Space.
+- [ ] `URadioGroup/Playground`: the name of the group, the item, “selected”; arrows are announced.
+- [ ] `USlider/Playground`: the value is announced while it changes.
+- [ ] `USelect/Playground`: “combo box”, the current value; the items of the open list.
+- [ ] `UFormField/States`: the name, the hint or error, “required”, “invalid entry”.
+- [ ] `UDropdownMenu/Playground`: “menu”, the items, the checked item.
+- [ ] `UModal/Playground`: title and description are read after opening; focus does not leave.
+- [ ] `UToast/Stack`: a new message is announced by itself, an error at once; F8 moves the focus.
+- [ ] `UProgress/Playground`: “progress bar” with percent.
+- [ ] `UToggle/Playground`, `UToggleGroup/Playground`: “pressed”; in a group its name and the chosen segment.
+- [ ] `UListbox/Playground`, `UTree/Playground`: the list and the item, in a tree the level and “expanded”.
+- [ ] `UTable/Playground`, `UCalendar/Playground`: row and column; a day is named by its full date.
+- [ ] `UCombobox/Playground`, `UCommandPalette/Open`: the item the arrows point at is announced.
+- [ ] `UNumberInput/Playground`, `UMeter/Playground`: value and limits.
+- [ ] `UContextMenu/Playground`, `UDrawer/Playground`: the menu from the keyboard; focus stays in the panel.
 
-## Відомі межі
+## Known limits
 
-- Індикатор `loading` у кнопці не обертається; для обертання є `USpinner`.
-- `UAvatar` і картинка тоста беруть лише локальні файли.
-- Вбудовані тексти («Close», «Send») англійські; змінюються через `Defaults` компонента.
-- `UCommandPalette` і `UCombobox` не прокручують список за підсвіченим пунктом: у фреймворку немає
-  прокрутки до віджета.
-- `UTable` без сортування, `UTree` і `UListbox` без вибору кількох.
-- `UDrawer` зʼявляється без анімації й заокруглений з усіх боків.
-- Валідації форм немає.
+- The `loading` indicator of a button does not spin; `USpinner` is there for spinning.
+- `UAvatar` and the picture of a toast take local files only.
+- Built-in texts (“Close”, “Send”) are English; change them through the `Defaults` of a component.
+- `UCommandPalette` and `UCombobox` do not scroll the list to the highlighted item: the framework cannot
+  scroll to a widget.
+- `UTable` has no sorting, `UTree` and `UListbox` no multiple selection.
+- `UDrawer` appears without animation and is rounded on all sides.
+- There is no form validation.

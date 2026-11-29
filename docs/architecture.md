@@ -1,81 +1,84 @@
-# Архітектура
+# Architecture
 
 ```
 ┌──────────────────────────────────────────────────────────────────────┐
-│ ваш шел (приклад: demo/shell-app + demo/shell-ui-kit)                │
+│ your shell (example: demo/shell-app + demo/shell-ui-kit)             │
 └───────────────▲──────────────────────────────────────────────────────┘
                 │
 ┌───────────────┴──────────────────────────────────────────────────────┐
-│ framework (бібліотека Kotlin/Native)                                 │
+│ framework (Kotlin/Native library)                                    │
 │                                                                      │
 │  Compose Runtime              GtkApplier              GTK 4 (cinterop)│
-│  Recomposer, State   ───▶     Applier<GtkNode>  ───▶  віджети        │
-│  анімації                     Modifier → CSS          CSS-провайдери │
+│  Recomposer, State   ───▶     Applier<GtkNode>  ───▶  widgets        │
+│  animations                   Modifier → CSS          CSS providers  │
 │       ▲                                                    │         │
-│       │ GtkFrameClock (vsync, лише коли потрібен кадр)     │         │
+│       │ GtkFrameClock (vsync, only when a frame is needed) │         │
 │       │ GLibDispatcher (g_idle_add)                        ▼         │
 │                                          gtk4-layer-shell ──▶ Wayland│
 └───────────────▲──────────────────────────────────────────────────────┘
                 │ UniFFI (Kotlin/Native ←→ Rust)
 ┌───────────────┴──────────────────────────────────────────────────────┐
 │ rust-core (staticlib)                                                │
-│  вікна · workspaces і submap (Hyprland IPC) · медіа (MPRIS)          │
-│  звук (pactl) · мережа · батарея · CPU і памʼять · спектр (cava)     │
-│  сповіщення (freedesktop)                                            │
+│  windows · workspaces and submap (Hyprland IPC) · media (MPRIS)      │
+│  audio (pactl) · network · battery · CPU and memory · spectrum (cava)│
+│  notifications (freedesktop)                                         │
 └──────────────────────────────────────────────────────────────────────┘
 ```
 
-Один процес має рівно одну ініціалізацію GTK, один цикл GLib, диспетчер, годинник кадрів, Recomposer і
-реєстр сервісів. Вікна лише додають `Composition`.
+One process has exactly one GTK initialisation, one GLib loop, dispatcher, frame clock, Recomposer and
+service registry. Windows only add a `Composition`.
 
-## Як крутиться композиція
+## How the composition is driven
 
-1. **`GLibDispatcher`** — `CoroutineDispatcher`, що ставить роботу через `g_idle_add`, тож
-   перекомпозиція йде в головному потоці GTK.
-2. **`GtkFrameClock`** — `MonotonicFrameClock` поверх `GdkFrameClock`. Один кадр отримують усі, хто
-   чекає `withFrameNanos`; callback кадру встановлено лише тоді, коли кадр комусь потрібен. Нерухомий
-   інтерфейс **не запитує кадрів зовсім**. Зміни стану збираються в одне повідомлення Recomposer-у.
-3. **`GtkApplier`** переносить дерево Compose на віджети GTK: створює, вставляє, переставляє й прибирає
-   їх.
-4. **`Modifier`** перетворюється на виклики GTK (відступи, розмір, вирівнювання) і на CSS окремого
-   віджета. Тема робочого столу нічого не малює: усе, що видно, задано модифікаторами.
-5. **Розкладку** рахує власний `GtkLayoutManager` на C (`rust-core/src/kn_box_layout.c`), правила — у
-   [`layout-model.md`](layout-model.md).
+1. **`GLibDispatcher`** is a `CoroutineDispatcher` that posts work with `g_idle_add`, so recomposition
+   runs on the GTK main thread.
+2. **`GtkFrameClock`** is a `MonotonicFrameClock` on top of `GdkFrameClock`. One frame reaches everyone
+   waiting in `withFrameNanos`; the frame callback is installed only while somebody needs a frame. A
+   still interface **requests no frames at all**. State changes are gathered into one notification of
+   the Recomposer.
+3. **`GtkApplier`** carries the Compose tree over to GTK widgets: it creates, inserts, moves and removes
+   them.
+4. **`Modifier`** turns into GTK calls (margins, size, alignment) and into the CSS of one widget. The
+   desktop theme paints nothing: everything visible comes from modifiers.
+5. **Layout** is done by a `GtkLayoutManager` of our own in C (`rust-core/src/kn_box_layout.c`); the
+   rules are in [`layout-model.md`](layout-model.md).
 
-## Анімації
+## Animations
 
-`animation-core` від Compose не публікується для `linuxX64`, тож у фреймворку своя пружина поверх
-`withFrameNanos` і окремий рушій розміру контейнерів: значення анімації належить Compose, а пасивний
-layout manager лише застосовує його. Кольори анімуються переходами GTK CSS.
+`animation-core` of Compose is not published for `linuxX64`, so the framework has its own spring on top
+of `withFrameNanos` and a separate engine for container sizes: Compose owns the animated value, a
+passive layout manager only applies it. Colours animate through GTK CSS transitions.
 
-## Памʼять
+## Memory
 
-Kotlin/Native має власний збирач сміття, GTK — лічильник посилань. На межі діє одне правило: **усе, що
-віддається в callback GTK, має бути звільнене разом із віджетом.** Для цього є лише `connectSignal`,
-`addTimeout` або пара `pinned` / `releasePinned` (`compose/Pinned.kt`). Прямий `StableRef` без пари
-`dispose` тримає обʼєкт вічно. За цим стежить `NodeReleaseGraphicsTest`.
+Kotlin/Native has its own garbage collector, GTK counts references. One rule holds on the boundary:
+**everything handed to a GTK callback has to be released together with the widget.** The only ways to do
+it are `connectSignal`, `addTimeout` or the pair `pinned` / `releasePinned` (`compose/Pinned.kt`). A
+bare `StableRef` without a matching `dispose` keeps its object forever. `NodeReleaseGraphicsTest`
+watches over this.
 
-## UniFFI і потоки
+## UniFFI and threads
 
-- Стан сервісів Rust живе в глобальних реєстрах; callback-и `Send + Sync`.
-- Rust викликає Kotlin зі своїх потоків. Callback лише пише в `MutableStateFlow` і ніколи не чіпає GTK.
-- Усі виклики GTK — тільки в головному потоці GLib.
+- The state of the Rust services lives in global registries; the callbacks are `Send + Sync`.
+- Rust calls Kotlin from its own threads. A callback only writes to a `MutableStateFlow` and never
+  touches GTK.
+- All GTK calls happen on the GLib main thread.
 
-## Рішення, які відрізняються від очевидних
+## Decisions that differ from the obvious
 
-| Рішення | Чому |
+| Decision | Why |
 |---|---|
-| Власний C interop замість `gtk-kn` | `gtk-kn` заархівований і не опублікований у Maven; модуля для Compose в ньому немає |
-| `pactl` замість libpulse чи pipewire-rs | `pipewire-pulse` говорить протоколом PulseAudio; менше небезпечного коду |
-| `--allow-shlib-undefined` під час лінкування | sysroot Kotlin/Native старіший за glibc, якої потребує системний GTK; символи знаходяться під час запуску |
-| Власний композитор без екрана | KWin, weston чи cage — важкі системні залежності; тут вистачає невеликого коду на Rust |
+| Our own C interop instead of `gtk-kn` | `gtk-kn` is archived and not published to Maven; it has no Compose module |
+| `pactl` instead of libpulse or pipewire-rs | `pipewire-pulse` speaks the PulseAudio protocol; less unsafe code |
+| `--allow-shlib-undefined` when linking | the Kotlin/Native sysroot is older than the glibc the system GTK needs; symbols resolve at run time |
+| Our own headless compositor | KWin, weston or cage are heavy system dependencies; a small piece of Rust is enough here |
 
-Версії всього зібрані в [`gradle/libs.versions.toml`](../gradle/libs.versions.toml) і `Cargo.toml`
-крейтів.
+All versions are collected in [`gradle/libs.versions.toml`](../gradle/libs.versions.toml) and the
+`Cargo.toml` files of the crates.
 
-## Обмеження
+## Limitations
 
-- Сервіс гучності опитує `pactl` раз на 500 мс.
-- MPRIS опитується й бере перший доступний плеєр.
-- Workspaces і submap повʼязані з Hyprland; без сокета подій workspaces опитуються.
-- Рендерер GTK типовий (GL чи Vulkan); без GPU — `GSK_RENDERER=cairo`.
+- The volume service polls `pactl` every 500 ms.
+- MPRIS is polled and the first available player is used.
+- Workspaces and submap are tied to Hyprland; without the event socket workspaces are polled.
+- The GTK renderer is the default one (GL or Vulkan); without a GPU use `GSK_RENDERER=cairo`.

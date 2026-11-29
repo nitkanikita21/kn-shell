@@ -1,146 +1,144 @@
-# Задача: Compose-власна анімація content-size + vsync frame clock
+# Task: Compose-owned content-size animation + vsync frame clock
 
-**Статус:** реалізовано (підхід «Modifier» обрано одразу, без фази `AnimatedBox`)
-**Оцінка:** 3.5–5 людино-днів (4 фази)
-**Модулі:** `framework`, `rust-core`, `shell-app`
+**Status:** implemented (the "Modifier" approach was chosen right away, without an `AnimatedBox` phase)
+**Estimate:** 3.5–5 person-days (4 phases)
+**Modules:** `framework`, `rust-core`, `shell-app`
 
-> **Рішення (реалізація):** замість компонента `AnimatedBox`/`AnimatedWidth`/`AnimatedHeight`
-> зроблено `Modifier.animatedWidth` / `animatedHeight` / `animatedSize(axis, …)` на контейнері
-> (`Row`/`Column`). Compose володіє твінов (spec, retarget, interruption), C-лейаут-менеджер
-> `kn_animated_size_layout.c` — «тупий» (лише застосовує float і віддає натуральний розмір).
-> `GtkAnimatedBoxNode` як `ComposeNode` видалено; стан твіну живе у `AnimatedSizeAnimator`,
-> ключований за вказівником віджета. Див. `docs/framework-api.md` → Animated size.
+> **Decision (implementation):** instead of an `AnimatedBox`/`AnimatedWidth`/`AnimatedHeight` component
+> there are `Modifier.animatedWidth` / `animatedHeight` / `animatedSize(axis, …)` on a container
+> (`Row`/`Column`). Compose owns the tween (spec, retarget, interruption), the C layout manager
+> `kn_animated_size_layout.c` is "dumb" (it only applies a float and reports the natural size).
+> `GtkAnimatedBoxNode` as a `ComposeNode` was removed; the state of the tween lives in
+> `AnimatedSizeAnimator`, keyed by the widget pointer. See `docs/framework-api.md` → Animated size.
 
-## 1. Мотивація
+## 1. Motivation
 
-Зараз «батько анімовано розширюється, коли в дітей змінилась натуральна ширина»
-працює, але анімацію виконує C-код усередині `GtkLayoutManager`, а не Compose.
-Це ламає Compose-ідеологію верстки: Compose не володіє анімованим значенням, не може
-його перервати/перетаргетити, задати spring, скоординувати з іншими анімаціями або
-протестувати. Додатково Compose-годинник — це `g_timeout_add(16)` (62.5 Гц, не vsync),
-тоді як C-анімація тікає від GTK frame clock (vsync). Тобто зараз два незалежні годинники,
-і плавність C-анімацій на 144 Гц краща, ніж будь-якої Compose-анімації.
+Today "the parent expands with an animation when the natural width of its children changes" works, but
+the animation is performed by C code inside a `GtkLayoutManager`, not by Compose. This breaks the Compose
+idea of layout: Compose does not own the animated value, cannot interrupt or retarget it, give it a
+spring, coordinate it with other animations or test it. Besides, the Compose clock is `g_timeout_add(16)`
+(62.5 Hz, not vsync), while the C animation ticks from the GTK frame clock (vsync). So there are two
+independent clocks, and C animations are smoother on 144 Hz than any Compose animation.
 
-**Мета:** зробити так, щоб:
-1. значення розміру належало Compose (spec, стан, переривання, координація);
-2. C-менеджер лише **застосовував** готове float-значення і віддавав натуральний розмір контенту;
-3. був **один** годинник — GTK frame clock, з лінивими тіками (нуль пробуджень у простої);
-4. публічний API лишався Compose-DSL, без жодного CSS у руках користувача.
+**The goal:**
+1. the size value belongs to Compose (spec, state, interruption, coordination);
+2. the C manager only **applies** a ready float value and reports the natural size of the content;
+3. there is **one** clock, the GTK frame clock, with lazy ticks (zero wake-ups when idle);
+4. the public API stays a Compose DSL, with no CSS in the user's hands.
 
-## 2. Поточний стан (факти)
+## 2. Current state (facts)
 
-| Що | Де | Проблема |
+| What | Where | Problem |
 |---|---|---|
-| `AnimatedBox`/`AnimatedWidth`/`AnimatedHeight` + C `GtkLayoutManager` | `framework/src/nativeMain/kotlin/dev/knshell/compose/AnimatedSize.kt`, `rust-core/src/kn_animated_size_layout.c` | анімація в C: `duration_ms`, `easing`, `from/target`, `g_get_monotonic_time`, власний `gtk_widget_add_tick_callback`; spec вшитий при створенні, не змінюється |
-| `widthBehavior()/heightBehavior()/sizeBehavior()` + `AutoSizeAnimator` | `framework/src/nativeMain/kotlin/dev/knshell/compose/Behavior.kt` | твін у Kotlin, але через хак `gtk_widget_set_size_request` і пробу 10 Гц; int-only; може осцилювати |
-| `SizeAnimator` для явних розмірів | той самий файл | третій механізм для тієї ж задачі |
-| `GLibFrameClock` | `framework/src/nativeMain/kotlin/dev/knshell/compose/ComposeWindow.kt` | `g_timeout_add(16)` замість GTK frame clock; `Snapshot.sendApplyNotifications()` опитується щотакту; вічні пробудження 62.5/с |
-| Використання | `PlayerChip.kt`, `CenterIsland.kt`, `Clock.kt`, `Network.kt`, `modules/Workspaces.kt` | після міграції поведінка має лишитися ідентичною |
+| `AnimatedBox`/`AnimatedWidth`/`AnimatedHeight` + a C `GtkLayoutManager` | `framework/src/nativeMain/kotlin/dev/knshell/compose/AnimatedSize.kt`, `rust-core/src/kn_animated_size_layout.c` | animation in C: `duration_ms`, `easing`, `from/target`, `g_get_monotonic_time`, its own `gtk_widget_add_tick_callback`; the spec is baked in at creation and does not change |
+| `widthBehavior()/heightBehavior()/sizeBehavior()` + `AutoSizeAnimator` | `framework/src/nativeMain/kotlin/dev/knshell/compose/Behavior.kt` | a tween in Kotlin, but through the `gtk_widget_set_size_request` hack and a 10 Hz probe; int only; may oscillate |
+| `SizeAnimator` for explicit sizes | the same file | a third mechanism for the same job |
+| `GLibFrameClock` | `framework/src/nativeMain/kotlin/dev/knshell/compose/ComposeWindow.kt` | `g_timeout_add(16)` instead of the GTK frame clock; `Snapshot.sendApplyNotifications()` polled every tick; eternal wake-ups 62.5/s |
+| Usage | `PlayerChip.kt`, `CenterIsland.kt`, `Clock.kt`, `Network.kt`, `modules/Workspaces.kt` | behaviour has to stay identical after the migration |
 
-## 3. Цілі / не-цілі
+## 3. Goals and non-goals
 
 **Goals**
-- G1. Compose володіє анімованим значенням розміру (tween/spring/snap, retarget, interrupt).
-- G2. «Натуральний розмір дітей змінився → контейнер анімовано розширюється/звужується» — першокласна фіча DSL.
-- G3. Один годинник = GTK frame clock; тіки ліниві (є очікувачі/анімації → є тіки).
-- G4. Публічний API — тільки Compose/Kotlin; CSS лишається виключно внутрішнім рендерером статичних стилів.
-- G5. Ніяких регресій у плавності: візуально таймінги мають збігатися з поточною C-версією ±1 кадр.
+- G1. Compose owns the animated size value (tween/spring/snap, retarget, interrupt).
+- G2. "The natural size of the children changed → the container expands or shrinks with an animation" is a
+  first-class feature of the DSL.
+- G3. One clock = the GTK frame clock; ticks are lazy (waiters or animations → ticks).
+- G4. The public API is Compose/Kotlin only; CSS remains purely the internal renderer of static styles.
+- G5. No regression in smoothness: timings visually match the current C version within ±1 frame.
 
-**Non-goals (окремі задачі)**
-- N1. Compose-власний float-лейаут (`MeasurePolicy` + Pango-метрики) — ця задача лише готує ґрунт.
-- N2. Анімація кольорів/фону без CSS (`transitionMs`, `Modifier.transition`) — окрема задача; у цій лишаються як є (див. Q2).
-- N3. Rust-лейаут-движок (taffy).
-- N4. Будь-які зміни візуального вигляду віджетів.
+**Non-goals (separate tasks)**
+- N1. A Compose-owned float layout (`MeasurePolicy` + Pango metrics): this task only prepares the ground.
+- N2. Animating colours and backgrounds without CSS (`transitionMs`, `Modifier.transition`): a separate
+  task; in this one they stay as they are (see Q2).
+- N3. A Rust layout engine (taffy).
+- N4. Any change in the looks of widgets.
 
-## 4. Архітектура
+## 4. Architecture
 
-Поділ відповідальності:
+Division of responsibility:
 
-| Питання | Відповідальний |
+| Question | Responsible |
 |---|---|
-| Який **натуральний** розмір контенту? | GTK: `gtk_widget_measure(child, MAIN, -1)` по дітях (C helper) |
-| Яке **поточне** (анімоване) значення? | Compose: `AnimationSpec` + `SizeTween` + GTK frame clock |
-| Алоцируй рівно стільки | C `GtkLayoutManager`: «тупий», `current`, `fixed`, `spacing`, `axis` |
-| Коли тікати? | GTK frame clock (`GdkFrameClock`) → Compose `withFrameNanos` |
+| What is the **natural** size of the content? | GTK: `gtk_widget_measure(child, MAIN, -1)` over the children (a C helper) |
+| What is the **current** (animated) value? | Compose: `AnimationSpec` + `SizeTween` + the GTK frame clock |
+| Allocate exactly that much | the C `GtkLayoutManager`: "dumb", `current`, `fixed`, `spacing`, `axis` |
+| When to tick? | the GTK frame clock (`GdkFrameClock`) → Compose `withFrameNanos` |
 
-**Інваріант стабільності:** target для content-driven режиму — натуральний розмір при
-`for_size = -1`, тобто він **не залежить** від поточного анімованого значення. Тому немає
-feedback loop і осциляцій; діти аллоцюються в натуральному розмірі, контейнер клипає
-(`GTK_OVERFLOW_HIDDEN`) — контент «відкривається», а не переформатовується щокадру.
+**Stability invariant:** the target in content-driven mode is the natural size at `for_size = -1`, so it
+**does not depend** on the current animated value. Hence no feedback loop and no oscillation; children are
+allocated at their natural size and the container clips (`GTK_OVERFLOW_HIDDEN`): content is "revealed",
+not reformatted every frame.
 
-### 4.1 Фаза 1 — Frame clock на GTK frame clock
+### 4.1 Phase 1: the frame clock on the GTK frame clock
 
-Новий файл `framework/src/nativeMain/kotlin/dev/knshell/compose/GtkFrameClock.kt`
-(або переписати `GLibFrameClock` у `ComposeWindow.kt`).
+A new file `framework/src/nativeMain/kotlin/dev/knshell/compose/GtkFrameClock.kt` (or rewrite
+`GLibFrameClock` in `ComposeWindow.kt`).
 
-- `MonotonicFrameClock` реалізація, що тримає список waiters (broadcast, як зараз).
-- Час кадру: `gdk_frame_clock_get_frame_time(clock)` (мікросекунди) → наносекунди.
-  Джерело — `GdkFrameClock*`, який приходить у тік-колбек; fallback — `TimeSource.Monotonic`.
-- Тік: `gtk_widget_add_tick_callback(rootWidget, cb, ref, destroy)` на кореневий віджет вікна.
-  - **Ліниво**: колбек додається, коли з'являється перший waiter або перший анімований вузол;
-    знімається (`gtk_widget_remove_tick_callback`), коли їх не лишилось. У простої — нуль тіків.
-  - Один екземпляр на вікно (multi-monitor бар → кілька вікон, кожне зі своїм віджетом).
-  - На кожному тіку: `Snapshot.sendApplyNotifications()` → розбудити waiters → `SizeAnimationRegistry.tick(nanos)`
-    → якщо після цього є робота — лишити колбек, інакше зняти.
-- `Snapshot.sendApplyNotifications()` більше не опитується таймером. Замість цього:
-  `Snapshot.registerApplyObserver { _, _ -> scheduleNotify() }`, де `scheduleNotify()` ставить
-  **один** дедуплікований `g_idle_add`, який викликає `sendApplyNotifications()`.
-  Обов'язково перевірити, що записи стану з Rust-колбеків (інші потоки) досі доходять до UI.
-- `dt` між кадрами — клампити 1..50 мс (як у `Spring.kt`); після unmap/remap — resync (не
-  застосовувати гігантський dt).
-- Видалити `g_timeout_add(16)`. `GLibDispatcher` не чіпати.
+- A `MonotonicFrameClock` implementation holding a list of waiters (broadcast, as now).
+- Frame time: `gdk_frame_clock_get_frame_time(clock)` (microseconds) → nanoseconds. The source is the
+  `GdkFrameClock*` that arrives in the tick callback; the fallback is `TimeSource.Monotonic`.
+- Tick: `gtk_widget_add_tick_callback(rootWidget, cb, ref, destroy)` on the root widget of the window.
+  - **Lazy**: the callback is added when the first waiter or the first animated node appears and removed
+    (`gtk_widget_remove_tick_callback`) when none are left. When idle, zero ticks.
+  - One instance per window (a multi-monitor bar → several windows, each with its own widget).
+  - On every tick: `Snapshot.sendApplyNotifications()` → wake the waiters →
+    `SizeAnimationRegistry.tick(nanos)` → if there is work afterwards keep the callback, else remove it.
+- `Snapshot.sendApplyNotifications()` is no longer polled by a timer. Instead:
+  `Snapshot.registerApplyObserver { _, _ -> scheduleNotify() }`, where `scheduleNotify()` posts **one**
+  deduplicated `g_idle_add` that calls `sendApplyNotifications()`. It must be checked that state writes
+  from Rust callbacks (other threads) still reach the UI.
+- Clamp `dt` between frames to 1..50 ms (as in `Spring.kt`); after unmap/remap resync (do not apply a
+  gigantic dt).
+- Remove `g_timeout_add(16)`. Leave `GLibDispatcher` alone.
 
-### 4.2 Фаза 2 — «Тупий» C layout manager
+### 4.2 Phase 2: the "dumb" C layout manager
 
 `rust-core/src/kn_animated_size_layout.c`:
 
-**Прибрати:** `duration_ms`, `easing`, `from`, `target`, `animating`, `start_us`, `kn_ease`,
-`kn_update`, `kn_tick`, `kn_tick_destroy`, `gtk_widget_add_tick_callback`.
+**Remove:** `duration_ms`, `easing`, `from`, `target`, `animating`, `start_us`, `kn_ease`, `kn_update`,
+`kn_tick`, `kn_tick_destroy`, `gtk_widget_add_tick_callback`.
 
-**Лишити:** `current` (double), `fixed_size`, `fixed_cross`, `spacing`, `axis`, `ready` (bool),
-`probe`-стабілізацію першого кадру (див. нижче), `gtk_widget_set_overflow(HIDDEN)`,
-allocate (діти в натуральному розмірі, кліп).
+**Keep:** `current` (double), `fixed_size`, `fixed_cross`, `spacing`, `axis`, `ready` (bool), the `probe`
+stabilisation of the first frame (see below), `gtk_widget_set_overflow(HIDDEN)`, allocate (children at
+natural size, clipped).
 
-**Семантика `measure()`:** головна вісь → `ready ? lround(current) : lround(content())`;
-поперечна → `fixed_cross >= 0 ? fixed_cross : max(children cross)`.
-Тобто до першого `set_current` контейнер поводиться як звичайний контентний, без стрибка.
+**Semantics of `measure()`:** main axis → `ready ? lround(current) : lround(content())`; cross axis →
+`fixed_cross >= 0 ? fixed_cross : max(children cross)`. So before the first `set_current` the container
+behaves like an ordinary content one, without a jump.
 
-**Нові C-функції (extern "C"):**
-- `void kn_animated_size_layout_set_current(GtkWidget *w, double current)` — основна;
-  ставить `current`, `ready = TRUE`, `gtk_widget_queue_resize(w)`; пропускати
-  `queue_resize`, якщо `|new - old| < 0.01`.
-- `double kn_animated_size_layout_content(GtkWidget *w)` — натуральний розмір по головній
-  осі (сума натуральних розмірів дітей + `spacing`); використовується для проби з Kotlin.
-- `gboolean kn_animated_size_layout_is_ready(GtkWidget *w)` — (опційно, для діагностики).
+**New C functions (extern "C"):**
+- `void kn_animated_size_layout_set_current(GtkWidget *w, double current)`: the main one; sets `current`,
+  `ready = TRUE`, `gtk_widget_queue_resize(w)`; skip `queue_resize` if `|new - old| < 0.01`.
+- `double kn_animated_size_layout_content(GtkWidget *w)`: the natural size on the main axis (sum of the
+  natural sizes of the children + `spacing`); used for probing from Kotlin.
+- `gboolean kn_animated_size_layout_is_ready(GtkWidget *w)`: (optional, for diagnostics).
 
-`kn_animated_size_layout_set_fixed()` лишається (явний target: `>= 0` px, `-1` — content-driven);
-`set_cross()` лишається без змін; `kn_attach_animated_size_layout()` більше не приймає
-`duration_ms`/`easing` (лишити `spacing`, `axis` та сумісність сигнатури — за потреби новий
-`kn_attach_animated_size_layout2`).
+`kn_animated_size_layout_set_fixed()` stays (explicit target: `>= 0` px, `-1` content-driven);
+`set_cross()` is unchanged; `kn_attach_animated_size_layout()` no longer takes `duration_ms`/`easing`
+(keep `spacing`, `axis` and signature compatibility, adding `kn_attach_animated_size_layout2` if needed).
 
-> Увага: `set_fixed()` зараз скидає `have_probe` — після рефакторингу переконатися, що
-> перемикання content ↔ explicit не призводить до стрибка (перехід має бути через анімацію
-> з поточного значення).
+> Note: `set_fixed()` currently resets `have_probe`. After the refactoring make sure that switching
+> content ↔ explicit causes no jump (the transition has to animate from the current value).
 
-### 4.3 Фаза 2 — Rust FFI
+### 4.3 Phase 2: Rust FFI
 
-`rust-core/src/animated_layout.rs` — експорти (UniFFI, `u64` = `GtkWidget*`, main thread only):
+`rust-core/src/animated_layout.rs`, exports (UniFFI, `u64` = `GtkWidget*`, main thread only):
 
 ```rust
 #[uniffi::export]
 pub fn set_animated_size_current(widget: u64, current: f64);
 
 #[uniffi::export]
-pub fn animated_size_content(widget: u64) -> f64;   // 0.0 якщо не той тип
+pub fn animated_size_content(widget: u64) -> f64;   // 0.0 if not the right type
 ```
 
-Плюс зберегти `attach_animated_size_layout` / `set_animated_size_fixed` / `set_animated_size_cross`.
-У debug — assert, що виклик на GTK main thread (`g_main_context_is_owner(g_main_context_default())`),
-інакше попередження в лог.
+Plus keep `attach_animated_size_layout` / `set_animated_size_fixed` / `set_animated_size_cross`. In
+debug, assert that the call is on the GTK main thread
+(`g_main_context_is_owner(g_main_context_default())`), otherwise log a warning.
 
-### 4.4 Фаза 2 — Kotlin-движок
+### 4.4 Phase 2: the Kotlin engine
 
-Нові файли в `framework/src/nativeMain/kotlin/dev/knshell/animation/`:
+New files in `framework/src/nativeMain/kotlin/dev/knshell/animation/`:
 
 - `AnimationSpec.kt`
   ```kotlin
@@ -150,32 +148,33 @@ pub fn animated_size_content(widget: u64) -> f64;   // 0.0 якщо не той 
                     val visibilityThreshold: Float = 0.5f) : AnimationSpec
   object Snap : AnimationSpec
   ```
-- `SizeTween.kt` — node-level аніматор (без `mutableStateOf`, без рекомпозиції):
+- `SizeTween.kt`: a node-level animator (no `mutableStateOf`, no recomposition):
   `current: Double`, `velocity: Double`, `target: Double`, `lastNanos: Long`;
-  `fun retarget(t: Double, spec: AnimationSpec)`; `fun advance(nowNanos: Long): Boolean` —
-  рахує нове значення (tween від `current` до `target`; spring зі збереженням velocity),
-  повертає «чи є робота». Перше кадрування після створення — `snap` до target.
-- `SizeAnimationRegistry` — множина активних вузлів; `tick(nanos)` ітерує, для кожного:
-  проба контенту (див. нижче) → retarget → advance → `setAnimatedSizeCurrent`.
-  Реєстр повідомляє frame clock, що потрібні кадри (лінива підписка, §4.1).
+  `fun retarget(t: Double, spec: AnimationSpec)`; `fun advance(nowNanos: Long): Boolean` computes the new
+  value (a tween from `current` to `target`; a spring keeping its velocity) and returns "is there work".
+  The first frame after creation is a `snap` to the target.
+- `SizeAnimationRegistry`: the set of active nodes; `tick(nanos)` iterates and for each: probe the content
+  (below) → retarget → advance → `setAnimatedSizeCurrent`. The registry tells the frame clock that frames
+  are needed (the lazy subscription of §4.1).
 
-`framework/.../compose/AnimatedSize.kt` — переписати `GtkAnimatedBoxNode`:
+`framework/.../compose/AnimatedSize.kt`: rewrite `GtkAnimatedBoxNode`:
 
-- Поля: `spec: AnimationSpec`, `axis`, `spacing`, `mainSize: Int?`, `crossSize: Int?`,
+- Fields: `spec: AnimationSpec`, `axis`, `spacing`, `mainSize: Int?`, `crossSize: Int?`,
   `tween: SizeTween`, `dirty: Boolean`, `initFrames: Int`.
-- `attachAnimatedSizeLayout(widget, spacing, axis)`; `mainSize/crossSize` → `setAnimatedSizeFixed/Cross`.
-- `update {}`: `spec` і `mainSize` можуть змінюватися на кожній композиції → retarget з поточного
-  значення (не «вшивати» spec при створенні, як зараз).
+- `attachAnimatedSizeLayout(widget, spacing, axis)`; `mainSize/crossSize` →
+  `setAnimatedSizeFixed/Cross`.
+- `update {}`: `spec` and `mainSize` may change on every composition → retarget from the current value (do
+  not "bake in" the spec at creation as now).
 - `attachChild/detachChild/moveChild` → `dirty = true`.
-- Проба контенту: `animatedSizeContent(widget)`.
-  - `dirty == true` → проба обов'язково; скинути `dirty`.
-  - інакше — проба раз на кадр (GTK кешує `gtk_widget_measure`, дешево) або раз на 2–3 кадри;
-    заміряти обидва варіанти і лишити дешевший без втрати реакції на зміну тексту.
-  - під час `!ready` — ініціалізація: чекати, поки `widget` mapped і натуральний розмір
-    стабільний 2 кадри поспіль; потім `current = target`, `set_current` → готово.
-- `getPreferredSize()`/`Modifier.size()` не чіпати: явні розміри йдуть через `fixed`, як зараз.
+- Content probe: `animatedSizeContent(widget)`.
+  - `dirty == true` → probe for sure; reset `dirty`.
+  - otherwise probe once a frame (GTK caches `gtk_widget_measure`, cheap) or once in 2–3 frames; measure
+    both and keep the cheaper one that does not lose the reaction to a text change.
+  - while `!ready`, initialisation: wait until the `widget` is mapped and the natural size is stable for 2
+    frames in a row; then `current = target`, `set_current` → done.
+- Leave `getPreferredSize()`/`Modifier.size()` alone: explicit sizes go through `fixed`, as now.
 
-Новий файл `framework/.../compose/Modifier.kt` (або `Sizing.kt`) — публічний API (Фаза 3):
+A new file `framework/.../compose/Modifier.kt` (or `Sizing.kt`), the public API (phase 3):
 
 ```kotlin
 // primary
@@ -183,113 +182,113 @@ AnimatedBox(vertical, spacing, spec = Tween(180, OutCubic), axis, mainSize, cros
 AnimatedWidth(spacing, spec) { }        // = AnimatedBox(vertical = false)
 AnimatedHeight(spacing, spec) { }       // = AnimatedBox(vertical = true)
 
-// зручність
-Modifier.animateContentSize(spec)        // stretch: sugar для Box/Row/Column-вузлів
-Modifier.animateSize(targetPx: Int, spec) // явний target
-AnimatedContentSize(axis, spec) { }       // аліас контейнера, якщо хочемо Compose-неймінг
+// convenience
+Modifier.animateContentSize(spec)        // stretch: sugar for Box/Row/Column nodes
+Modifier.animateSize(targetPx: Int, spec) // explicit target
+AnimatedContentSize(axis, spec) { }       // an alias of the container, if we want Compose naming
 ```
 
-Семантика (задокументувати в KDoc):
-- content-driven target = натуральний розмір; explicit `mainSize` override;
-- **дефолт — монотонний `Tween`**, бо overshoot контейнера = тимчасове обрізання контенту;
-  `Spring` — опт-ін, для листків/індикаторів;
-- retarget посеред анімації — від поточного значення, без стрибка;
-- nested animated-контейнери рухаються до власних натуральних цілей; координація — спільним
-  `spec` (або існуючим `Animate {}` для спільного прогресу);
-- клип, а не reflow; округлення float→int — лише в allocation.
+Semantics (document in KDoc):
+- the content-driven target = the natural size; an explicit `mainSize` overrides it;
+- **the default is a monotonic `Tween`**, because a container overshooting = content clipped for a moment;
+  `Spring` is opt-in, for leaves and indicators;
+- a retarget in the middle of an animation goes from the current value, without a jump;
+- nested animated containers move towards their own natural targets; coordinate them with a shared `spec`
+  (or the existing `Animate {}` for shared progress);
+- clip, not reflow; float→int rounding only in allocation.
 
-### 4.5 Фаза 3 — міграція і видалення старого
+### 4.5 Phase 3: migration and removal of the old code
 
-- `Behavior.kt`: видалити `AutoSizeAnimator`, `SizeAnimator`, `SizeBehaviorRegistry`,
-  `BehaviorElement` і `applyModifiers`-гілку, що їх обслуговує. Лишити deprecated-аліаси:
+- `Behavior.kt`: remove `AutoSizeAnimator`, `SizeAnimator`, `SizeBehaviorRegistry`, `BehaviorElement` and
+  the `applyModifiers` branch that serves them. Keep deprecated aliases:
   ```kotlin
   @Deprecated("Use AnimatedWidth/AnimatedHeight", ReplaceWith("AnimatedWidth(...)"))
-  fun Modifier.widthBehavior(...) // => не робити нічого, лише попередження? 
+  fun Modifier.widthBehavior(...) // => do nothing, only warn?
   ```
-  Рішення: аліаси або прибрати зовсім і оновити call-sites (`Workspaces.kt`), або лишити
-  як `@Deprecated` мапінг на новий API — обрати на ревʼю (рекомендація: прибрати, бо
-  Modifier не може підмінити власника лейауту; замінити call-site на `AnimatedWidth`).
-- `ComposeWindow.kt`: прибрати `g_timeout_add`-годинник і `SizeBehaviorRegistry.tick`.
-- Оновити `docs/framework-api.md` (розділ про анімації/розміри) і README (deviation #2:
-  тепер у фреймворку власний animation-движок на Compose Runtime + GTK frame clock).
-- Перевірити всі call-sites: `PlayerChip.kt`, `CenterIsland.kt`, `Clock.kt`, `Network.kt`,
+  Decision: either remove the aliases altogether and update the call sites (`Workspaces.kt`), or keep them
+  as a `@Deprecated` mapping to the new API; choose at review (recommendation: remove, because a Modifier
+  cannot replace the owner of the layout; replace the call site with `AnimatedWidth`).
+- `ComposeWindow.kt`: remove the `g_timeout_add` clock and `SizeBehaviorRegistry.tick`.
+- Update `docs/framework-api.md` (the section on animations and sizes) and README (deviation #2: the
+  framework now has its own animation engine on Compose Runtime + the GTK frame clock).
+- Check all call sites: `PlayerChip.kt`, `CenterIsland.kt`, `Clock.kt`, `Network.kt`,
   `modules/Workspaces.kt`.
 
-## 5. Критерії приймання
+## 5. Acceptance criteria
 
-**Збірка**
-- `./gradlew :shell-app:linkDebugExecutableLinuxX64` зелений; `./scripts/dev.sh` запускається;
-  `rust-core` збирається без нових попереджень (`-Wall` для C).
-- `./gradlew build` (debug+release+тести) зелений.
+**Build**
+- `./gradlew :shell-app:linkDebugExecutableLinuxX64` is green; `./scripts/dev.sh` starts; `rust-core`
+  builds with no new warnings (`-Wall` for C).
+- `./gradlew build` (debug+release+tests) is green.
 
-**Паритет поведінки (ручні сценарії)**
-1. `PlayerChip`: іконка ↔ еквалайзер — ширина анімується в обидва боки, без стрибка.
-2. `Clock`/`Network`: зміна тексту → ширина анімується; оновлення цифр не дає тремтіння.
-3. `CenterIsland`: розгортання/згортання вниз — як зараз.
-4. `Workspaces`: після заміни `widthBehavior()` результат візуально ідентичний.
-5. Швидке перемикання 5 разів/с: без снапів, фінальний розмір точний.
-6. Вставка/видалення дитини під час анімації: новий target, без осциляцій.
-7. Перший показ вікна/popover: без стрибка на першому кадрі.
+**Parity of behaviour (manual scenarios)**
+1. `PlayerChip`: icon ↔ equalizer, the width animates both ways without a jump.
+2. `Clock`/`Network`: a text change → the width animates; updating digits causes no jitter.
+3. `CenterIsland`: expanding and collapsing downwards, as now.
+4. `Workspaces`: after replacing `widthBehavior()` the result is visually identical.
+5. Fast toggling 5 times a second: no snaps, the final size is exact.
+6. Inserting or removing a child during an animation: a new target, no oscillation.
+7. First show of a window or popover: no jump on the first frame.
 
-**Плавність (вимірювано)**
-- `GDK_DEBUG=frames` під час анімації: інтервал тіків ≈ період монітора (16.7 мс @60 Гц,
-  6.9 мс @144 Гц), std < 1 мс, максимальний розрив ≤ 2 періоди.
-- Серія скріншотів під час анімації (`grim` у циклі) → дельти ширини монотонні (для `OutCubic`),
-  без плато > 1 кадру.
-- Візуальний таймінг збігається з поточною C-версією ±1 кадр (порівняти записані серії).
+**Smoothness (measurable)**
+- `GDK_DEBUG=frames` during an animation: tick interval ≈ the monitor period (16.7 ms @60 Hz, 6.9 ms
+  @144 Hz), std < 1 ms, the largest gap ≤ 2 periods.
+- A series of screenshots during an animation (`grim` in a loop) → width deltas are monotonic (for
+  `OutCubic`), with no plateau longer than 1 frame.
+- The visual timing matches the current C version within ±1 frame (compare recorded series).
 
-**Ефективність**
-- Idle: нуль 16-мс пробуджень (перевірити `voluntary_ctxt_switches` за 10 с у статиці або
-  `perf trace`): очікувано падіння з ~62.5/с до ~0.
-- Під час анімації: CPU ≤ поточної C-версії +10 %.
-- Лічильник рекомпозицій під час анімації == 0 (додати debug-лічильник у `Recomposer`-обсервері).
+**Efficiency**
+- Idle: zero 16 ms wake-ups (check `voluntary_ctxt_switches` over 10 s of stillness, or `perf trace`):
+  expected to drop from about 62.5/s to about 0.
+- During an animation: CPU ≤ the current C version +10 %.
+- The recomposition counter during an animation == 0 (add a debug counter in a `Recomposer` observer).
 
-**Пам'ять**
-- 30 хв безперервних тоглів: дрейф RSS < 5 МБ.
+**Memory**
+- 30 minutes of continuous toggling: RSS drift < 5 MB.
 
-## 6. План по фазах
+## 6. Plan by phases
 
-| Фаза | Зміст | Файли | Оцінка |
+| Phase | Contents | Files | Estimate |
 |---|---|---|---|
-| 1 | Frame clock на GTK tick callback + apply-observer замість опитування | `framework/.../compose/ComposeWindow.kt`, новий `GtkFrameClock.kt` | 1–1.5 дня |
-| 2 | «Тупий» C-менеджер + FFI + Kotlin `AnimationSpec`/`SizeTween`/реєстр + `AnimatedBox` | `rust-core/src/kn_animated_size_layout.c`, `rust-core/src/animated_layout.rs`, `framework/.../compose/AnimatedSize.kt`, нові `animation/AnimationSpec.kt`, `animation/SizeTween.kt`, `animation/SizeAnimationRegistry.kt` | 1.5–2 дні |
-| 3 | Міграція call-sites, видалення `Behavior.kt`-механізмів, docs | `framework/.../compose/Behavior.kt`, `shell-app/...` (5 файлів), `docs/framework-api.md`, `README.md` | 0.5–1 день |
-| 4 | Бенчмарки/візуальна перевірка, 144 Гц, документація семантики | скрипт `scripts/anim-bench.sh` (новий), docs | 1 день |
+| 1 | The frame clock on a GTK tick callback + an apply observer instead of polling | `framework/.../compose/ComposeWindow.kt`, new `GtkFrameClock.kt` | 1–1.5 days |
+| 2 | The "dumb" C manager + FFI + Kotlin `AnimationSpec`/`SizeTween`/registry + `AnimatedBox` | `rust-core/src/kn_animated_size_layout.c`, `rust-core/src/animated_layout.rs`, `framework/.../compose/AnimatedSize.kt`, new `animation/AnimationSpec.kt`, `animation/SizeTween.kt`, `animation/SizeAnimationRegistry.kt` | 1.5–2 days |
+| 3 | Migrating call sites, removing the `Behavior.kt` mechanisms, docs | `framework/.../compose/Behavior.kt`, `shell-app/...` (5 files), `docs/framework-api.md`, `README.md` | 0.5–1 day |
+| 4 | Benchmarks and visual checks, 144 Hz, documenting the semantics | a script `scripts/anim-bench.sh` (new), docs | 1 day |
 
-**Разом: 3.5–5 днів.** Фази 1 і 2 можна робити паралельно (різні файли), але merge — 1 → 2,
-бо тіки реєстру залежать від нового годинника.
+**Total: 3.5–5 days.** Phases 1 and 2 can be done in parallel (different files), but the merge order is
+1 → 2, because the ticks of the registry depend on the new clock.
 
-## 7. Ризики та мітигація
+## 7. Risks and mitigation
 
-| Ризик | Мітигація |
+| Risk | Mitigation |
 |---|---|
-| Реентрантність `gtk_widget_measure` з тіку | викликати пробу лише поза layout-пасом (у тік-колбеку), не в `allocate`; тест «вставити дитину під час анімації» |
-| Тіки не приходять, коли вікно невидиме → анімація «зависає» | на map — resync: `snap` до target або кламп dt; задокументувати |
-| Втрата `sendApplyNotifications` після відмови від таймера | apply-observer + дедуплікований idle; тест: оновлення гучності/медіа з Rust-потоку в простої |
-| Два годинники під час перехідного періоду | у фазі 3 видалити `g_timeout_add` і `SizeBehaviorRegistry` повністю; тимчасово — feature-flag у build |
-| Kotlin/Native `StableRef` для tick `user_data` | тримати ref до зняття тік-колбека; знімати на destroy вікна; тест закриття/відкриття popover |
-| Spring overshoot у контейнері → обрізання | дефолт `Tween`; `Spring` лише листки; задокументувати |
-| Nested animated-контейнери «сперечаються» | target завжди натуральний (`for_size=-1`), кліп; тест вкладеності 2 рівні |
-| Дробове масштабування / RTL | округлення лише в allocation; тест на scale=1.5 (якщо доступно) і RTL-тексті |
-| ABI/сумісність C↔Rust | `f64` через UniFFI, `u64` — хендл; assert main thread; smoke-тест з `Debug` |
+| Reentrancy of `gtk_widget_measure` from a tick | probe only outside a layout pass (in the tick callback), not in `allocate`; a test "insert a child during an animation" |
+| Ticks do not arrive while the window is invisible → the animation "hangs" | on map resync: `snap` to the target or clamp dt; document |
+| Losing `sendApplyNotifications` after dropping the timer | an apply observer + a deduplicated idle; a test: volume and media updates from a Rust thread while idle |
+| Two clocks during the transition | in phase 3 remove `g_timeout_add` and `SizeBehaviorRegistry` completely; for a while a feature flag in the build |
+| A Kotlin/Native `StableRef` for the tick `user_data` | keep the ref until the tick callback is removed; remove on window destroy; a test of closing and opening a popover |
+| Spring overshoot in a container → clipping | default `Tween`; `Spring` only for leaves; document |
+| Nested animated containers "argue" | the target is always natural (`for_size=-1`), clip; a test with 2 levels of nesting |
+| Fractional scaling / RTL | rounding only in allocation; a test at scale=1.5 (if available) and with RTL text |
+| ABI/compatibility C↔Rust | `f64` through UniFFI, `u64` is a handle; assert the main thread; a smoke test with `Debug` |
 
-## 8. Поза скоупом (наступні задачі)
+## 8. Out of scope (next tasks)
 
-- Compose-власний float-лейаут: `MeasurePolicy`, `Constraints`, Pango-метрики тексту
-  (прибирає залежність від GTK-вимірювання і дає anchored/weighted лейаут).
-- Анімація кольорів/фону без CSS: квантовані CSS-класи (Compose обирає крок) або
-  cairo-рендер для гарячих декорацій; видалення `transitionMs`/`Modifier.transition`.
-- Rust/tuffy-лейаут-движок, Qt/QML-порівняння.
+- A Compose-owned float layout: `MeasurePolicy`, `Constraints`, Pango text metrics (removes the
+  dependency on GTK measuring and gives anchored and weighted layouts).
+- Animating colours and backgrounds without CSS: quantised CSS classes (Compose picks the step) or cairo
+  rendering for hot decorations; removing `transitionMs`/`Modifier.transition`.
+- A Rust/taffy layout engine, comparison with Qt/QML.
 
-## 9. Відкриті питання (рішення на ревʼю)
+## 9. Open questions (decided at review)
 
-- **Q1.** `Modifier.animateContentSize(spec)` — робити одразу чи лише контейнер
-  `AnimatedBox`/`AnimatedWidth`? *Рекомендація: контейнер зараз (фаза 2), Modifier — stretch
-  у фазі 3, бо Modifier має підміняти layout manager у `update {}` і тягнути `spacing`.*
-- **Q2.** `Modifier.transition(ms)` / `transitionMs` (CSS-анімації кольорів) — лишити як є
-  до окремої задачі? *Рекомендація: так, але додати `@Deprecated` у KDoc із посиланням на
-  задачу N2.*
-- **Q3.** Чи підтримувати явний `mainSize` (Behavior on explicit width) одразу?
-  *Рекомендація: так — це ~20 рядків, закриває `Behavior on explicit width`.*
-- **Q4.** Перейменувати `AnimatedBox` → `AnimateContentSize`? *Рекомендація: лишити
-  `AnimatedBox`, додати аліас `AnimatedContentSize`.*
+- **Q1.** `Modifier.animateContentSize(spec)`: right away, or only the container
+  `AnimatedBox`/`AnimatedWidth`? *Recommendation: the container now (phase 2), the Modifier as a stretch
+  goal in phase 3, because a Modifier has to replace the layout manager in `update {}` and carry
+  `spacing`.*
+- **Q2.** `Modifier.transition(ms)` / `transitionMs` (CSS colour animations): keep them until a separate
+  task? *Recommendation: yes, but add `@Deprecated` in KDoc referring to task N2.*
+- **Q3.** Support an explicit `mainSize` (Behavior on explicit width) right away?
+  *Recommendation: yes, it is about 20 lines and covers `Behavior on explicit width`.*
+- **Q4.** Rename `AnimatedBox` → `AnimateContentSize`? *Recommendation: keep `AnimatedBox`, add the alias
+  `AnimatedContentSize`.*

@@ -88,12 +88,12 @@ The **visual check** renders every story without a screen, compares it with its 
 by pixel and runs the scripts. A run is split between processes: the 1318 pictures of the kit take
 about 2 minutes with 8 processes (on a 12-thread CPU).
 
-More in [`docs/atlas.md`](docs/atlas.md) (in Ukrainian).
+More in [`docs/atlas.md`](docs/atlas.md).
 
 ## Quick start
 
 You need Linux x86_64, GTK 4.24+, gtk4-layer-shell, librsvg, fontconfig, libepoxy, Rust (rustup) and
-JDK 21. The full list is in [`docs/getting-started.md`](docs/getting-started.md) (in Ukrainian).
+JDK 21. The full list is in [`docs/getting-started.md`](docs/getting-started.md).
 
 ```bash
 git clone https://github.com/nitkanikita21/kn-shell.git
@@ -127,7 +127,7 @@ Tests and the visual check:
  rust-core          windows · workspaces · media · audio · network · battery · notifications
 ```
 
-Details in [`docs/architecture.md`](docs/architecture.md) (in Ukrainian).
+Details in [`docs/architecture.md`](docs/architecture.md).
 
 ## Modules
 
@@ -143,14 +143,14 @@ Details in [`docs/architecture.md`](docs/architecture.md) (in Ukrainian).
 
 ## Documentation
 
-| In English | In Ukrainian |
+| Using | Writing an interface |
 |---|---|
-| [Shell API](docs/shell-api.md) | [Getting started](docs/getting-started.md) |
-| [Writing a bar](docs/bar-api.md) | [Architecture](docs/architecture.md) |
-| [Framework API contract](docs/framework-api.md) | [Using Atlas](docs/atlas.md) |
-| [Layout model](docs/layout-model.md) | [UI kit](demo/shell-ui-kit/README.md) |
-| [Icons](docs/icons.md) | [Colour tokens](docs/color-tokens.md) |
-| [Theme](docs/theme.md) | [Full documentation index](docs/README.md) |
+| [Getting started](docs/getting-started.md) | [Shell API](docs/shell-api.md) |
+| [Architecture](docs/architecture.md) | [Writing a bar](docs/bar-api.md) |
+| [Using Atlas](docs/atlas.md) | [Framework API contract](docs/framework-api.md) |
+| [UI kit](demo/shell-ui-kit/README.md) | [Layout model](docs/layout-model.md) |
+| [Colour tokens](docs/color-tokens.md) | [Icons](docs/icons.md) |
+| [Full documentation index](docs/README.md) | [Theme](docs/theme.md) |
 
 ## Status
 

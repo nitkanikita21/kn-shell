@@ -1,31 +1,31 @@
-# Як писати компоненти `shell-ui-kit`
+# Writing `shell-ui-kit` components
 
-Еталони, з яких копіювати: [`UButton`](src/commonMain/kotlin/dev/knshell/uikit/components/element/UButton.kt)
-(простий), [`UTabs`](src/commonMain/kotlin/dev/knshell/uikit/components/navigation/UTabs.kt)
-(клавіатура з roving-фокусом), [`UModal`](src/commonMain/kotlin/dev/knshell/uikit/components/overlays/UModal.kt)
-(шар поверх вікна й фокус). Їхні сторіси лежать у `src/linuxX64Atlas/kotlin/stories/`.
+References to copy from: [`UButton`](src/commonMain/kotlin/dev/knshell/uikit/components/element/UButton.kt)
+(simple), [`UTabs`](src/commonMain/kotlin/dev/knshell/uikit/components/navigation/UTabs.kt)
+(keyboard with roving focus), [`UModal`](src/commonMain/kotlin/dev/knshell/uikit/components/overlays/UModal.kt)
+(a layer over the window and focus). Their stories are in `src/linuxX64Atlas/kotlin/stories/`.
 
-Вигляд, сигнатура API, ARIA-роль і таблиця клавіш кожного компонента — у
-[`mockup/index.html`](mockup/index.html) (масив `C` у `<script>`). Це специфікація перших компонентів; додані пізніше описують
-їхні KDoc і сторіси.
+The looks, API signature, ARIA role and key table of each component are in
+[`mockup/index.html`](mockup/index.html) (the array `C` in `<script>`; the page is in Ukrainian). It
+specifies the first components; those added later are described by their KDoc and stories.
 
-## Де що лежить
+## Where things are
 
 ```
 src/commonMain/kotlin/dev/knshell/uikit/
-├── theme/        токени, UTheme, UThemeConfig, USurface
-├── core/         UColor, UVariant, USize, UAction; кольори варіантів, розміри, uFill/uFont/…
+├── theme/        tokens, UTheme, UThemeConfig, USurface
+├── core/         UColor, UVariant, USize, UAction; variant colours, sizes, uFill/uFont/…
 ├── a11y/         uRovingItem, UTypeahead, uFieldControl
 ├── overlay/      UPopupSurface, toPopupSide/toPopupAlign
 └── components/<element|feedback|form|navigation|overlays>/U<Name>.kt
-src/linuxX64Atlas/kotlin/stories/<та сама категорія>/U<Name>Stories.kt
+src/linuxX64Atlas/kotlin/stories/<the same category>/U<Name>Stories.kt
 ```
 
-Один компонент — один файл разом зі своїми `U<Name>Ui` і `U<Name>Defaults`. Залежності йдуть лише
-в один бік: `theme → core → a11y / overlay → components`. Компоненти використовують один одного
-тільки через публічний API.
+One component is one file, together with its `U<Name>Ui` and `U<Name>Defaults`. Dependencies go one
+way only: `theme → core → a11y / overlay → components`. Components use each other only through their
+public API.
 
-## Правила API
+## API rules
 
 ```kotlin
 data class UBadgeUi(val base: Modifier = Modifier, val label: Modifier = Modifier)
@@ -50,115 +50,118 @@ fun UBadge(
 )
 ```
 
-- Порядок параметрів: обов'язкові дані, `modifier`, вигляд (`color`, `variant`, `size`), поведінка,
-  `accessibleLabel`, `ui`, слот вмісту останнім.
-- Стан контрольований: `value` + `onValueChange`, `open` + `onOpenChange`, `selected` + `onSelect`.
-- Списки — даними (`items: List<U…Item>`) плюс слот вмісту.
-- Слоти зливаються в порядку «тема → варіант → `defaults.ui` → `ui` екземпляра → `modifier`»; пізніший
-  модифікатор перемагає: `.….then(themed.base).then(ui.base).then(modifier)`.
-- `accessibleLabel` обов'язковий там, де немає видимого тексту (`require` із поясненням).
-- Тексти, які чує скрінрідер і яких не передає викликач (наприклад «Close»), лежать у `Defaults`.
-- Публічні лише компоненти, їхні типи й тема. Решта `private` або `internal`.
-- KDoc на компоненті: що робить, які клавіші, коли потрібен `accessibleLabel`.
+- Parameter order: required data, `modifier`, looks (`color`, `variant`, `size`), behaviour,
+  `accessibleLabel`, `ui`, the content slot last.
+- State is controlled: `value` + `onValueChange`, `open` + `onOpenChange`, `selected` + `onSelect`.
+- Lists are data (`items: List<U…Item>`) plus a content slot.
+- Slots merge in the order “theme → variant → `defaults.ui` → the instance's `ui` → `modifier`”; the
+  later modifier wins: `.….then(themed.base).then(ui.base).then(modifier)`.
+- `accessibleLabel` is required where there is no visible text (`require` with an explanation).
+- Texts a screen reader hears that the caller does not pass (“Close”, for example) live in `Defaults`.
+- Only components, their types and the theme are public. Everything else is `private` or `internal`.
+- KDoc on a component: what it does, which keys it takes, when `accessibleLabel` is needed.
 
-## Тема
+## Theme
 
-- Кольори, радіуси, відступи, шрифти — лише з `UTheme.tokens`. Жодних захардкоджених кольорів і
-  жодного `remember` з кольором без ключа.
-- Фарбувати через `uFill`, `uTextColor`, `uVariant`, `uFont`: вони плавно переходять при зміні теми.
-  Власні `border`/`textColor` передають `transitionMs = tokens.motion.themeMs`.
-- `(color, variant)` → кольори: `UTheme.tokens.colors.variantStyle(color, variant)`; три кольори
-  значення — `colors.colorSet(color)`. Для тексту на фоні вікна беруть `…Text` (`colorSet(c).text`),
-  а не заливку.
-- Розміри: `size.metrics` (висота, шрифт, горизонтальний padding, іконка, проміжок).
-- Мапи й обчислення кольорів не кешувати: тема змінюється, поки компонент відкритий.
+- Colours, radii, spacing and fonts come only from `UTheme.tokens`. No hard-coded colours and no
+  `remember` holding a colour without a key.
+- Paint with `uFill`, `uTextColor`, `uVariant`, `uFont`: they move smoothly when the theme changes. Your
+  own `border`/`textColor` pass `transitionMs = tokens.motion.themeMs`.
+- `(color, variant)` → colours: `UTheme.tokens.colors.variantStyle(color, variant)`; the three colours
+  of a value are `colors.colorSet(color)`. For text on the window background take the `…Text` one
+  (`colorSet(c).text`), not the fill.
+- Sizes: `size.metrics` (height, font, horizontal padding, icon, gap).
+- Do not cache maps or colour computations: the theme changes while a component is open.
 
-## Доступність і клавіатура
+## Accessibility and keyboard
 
-- Роль, назву й стани задає `Modifier.semantics(Semantics(role = Role.…, label = …, checked = …))`.
-  Поле, лишене `null`, не заявляється. Зв'язки: `SemanticsRef` + `Modifier.semanticsRef(ref)`,
-  далі `labelledBy = ref`, `describedBy`, `controls`, `activeDescendant`. Повідомлення:
+- Role, name and states are set by `Modifier.semantics(Semantics(role = Role.…, label = …, checked = …))`.
+  A field left `null` is not claimed. Relations: `SemanticsRef` + `Modifier.semanticsRef(ref)`, then
+  `labelledBy = ref`, `describedBy`, `controls`, `activeDescendant`. Announcements:
   `ref.announce("…", assertive = false)`.
-- Те, на що можна натиснути, — `Button(modifier, onClick) { … }` (Enter, Space і клік уже є) з
-  потрібною роллю, або `Modifier.focusable()` + `onKey` + `onClick`.
-- Складений віджет (вкладки, радіогрупа, меню) — одна зупинка Tab: `rememberURoving()` +
+- Something that can be pressed is a `Button(modifier, onClick) { … }` (Enter, Space and click come with
+  it) with the right role, or `Modifier.focusable()` + `onKey` + `onClick`.
+- A composite widget (tabs, radio group, menu) is one Tab stop: `rememberURoving()` +
   `Modifier.uRovingItem(state, key, keys, selected, orientation, onMove = …)`.
-- `Modifier.onKey { event -> … }` повертає `true`, лише якщо клавішу використано.
-- Недоступний контрол: `Modifier.enabled(false)` + `uDimmed(true)` + `disabled = true` у semantics.
-- Коли фокус іде з roving-групи, зупинкою Tab знову стає `selected` або перший пункт. Якщо фокус має
-  повернутися саме на покинутий пункт (так робить підменю), передайте його як `selected`.
-- Рамка фокуса: `Modifier.uFocusRing()` на кожному фокусовному. Пункти меню й списку додатково
-  заливаються `Modifier.uFocusFill(color)`: у popover-і рамки `:focus-visible` GTK не малює.
-- Поле форми: контрол застосовує `Modifier.uFieldControl(Semantics(…))` замість `semantics` і
-  `uInvalid(invalid)` для вигляду; тоді `UFormField` сам зв'язує назву, опис і помилку.
+- `Modifier.onKey { event -> … }` returns `true` only when it used the key.
+- A disabled control: `Modifier.enabled(false)` + `uDimmed(true)` + `disabled = true` in semantics.
+- When the focus leaves a roving group, its Tab stop is `selected` or the first item again. If the focus
+  has to come back to the very item it left (as a submenu does), pass that item as `selected`.
+- The focus ring: `Modifier.uFocusRing()` on everything focusable. Menu and list items are filled too,
+  with `Modifier.uFocusFill(color)`: GTK draws no `:focus-visible` ring inside a popover.
+- A form field: the control applies `Modifier.uFieldControl(Semantics(…))` instead of `semantics`, and
+  `uInvalid(invalid)` for the looks; then `UFormField` ties name, description and error by itself.
 
-## Поверх вмісту
+## Over the content
 
-- Меню, список, popover, tooltip: `dev.knshell.shell.Popup(open, onDismiss, side = side.toPopupSide(),
-  align = align.toPopupAlign(), content = { UPopupSurface { … } }) { trigger() }`. Escape і клік
-  зовні викликають `onDismiss`; фокус повертається сам.
-- Тригер меню, popover чи tooltip — слот `trigger: @Composable (UTrigger) -> Unit`. Компонент віддає в
-  `UTrigger.modifier` ARIA-стан, клавіші й фокус, а в `UTrigger.onClick` — дію; викликач застосовує
-  обидва до фокусовного віджета.
-- Tab у меню чи списку: закрити й `triggerRequester.moveFocus(backwards = event.shift)`. У popover-і:
+- A menu, list, popover, tooltip: `dev.knshell.shell.Popup(open, onDismiss, side = side.toPopupSide(),
+  align = align.toPopupAlign(), content = { UPopupSurface { … } }) { trigger() }`. Escape and a click
+  outside call `onDismiss`; the focus returns by itself.
+- The trigger of a menu, popover or tooltip is a slot `trigger: @Composable (UTrigger) -> Unit`. The
+  component puts ARIA state, keys and focus into `UTrigger.modifier` and the action into
+  `UTrigger.onClick`; the caller applies both to a focusable widget.
+- Tab in a menu or list: close and `triggerRequester.moveFocus(backwards = event.shift)`. In a popover:
   `FocusScope(autoFocus = false, restoreFocus = false, onTabOut = { backwards -> … })`.
-- Діалог і тости: `Portal { … }` (потрібен `OverlayHost` вище; атлас його дає).
-- Вміст popover-а й порталу бачить тему місця, де його оголошено.
+- Dialogs and toasts: `Portal { … }` (needs an `OverlayHost` above; the atlas provides one).
+- The content of a popover or portal sees the theme of the place it is declared in.
 
-## Особливості фреймворку
+## Peculiarities of the framework
 
-- `minWidth`/`minHeight` — CSS-розміри вмісту, **без** padding і рамки.
-- `Label` успадковує колір і шрифт від предків; `align = 0f` притискає текст ліворуч.
-- `Row`, `Column`, `Box` — `GtkBox`: щоб дитина зайняла весь залишок, `Modifier.weight()` або
-  `hExpand()`; вирівнювання — `Modifier.align(h = …, v = …)`.
-- Модифікатори: `framework/src/nativeMain/kotlin/dev/knshell/compose/Modifier*.kt`. Іконки:
-  `Icon(Lucide.Name, size = …, color = …)`; потрібні іконки пакуються з джерел самі.
-- `Entry` (`GtkEntry`) сам обробляє Enter і Escape: щоб почути їх, `onKey(capture = true)`.
-  `password = true` ховає символи.
-- Усе, що рухається саме (пульс, відлік, невизначений прогрес), перевіряє
-  `UTheme.tokens.motion.animate` і при `false` стоїть: у сторісах він `false`, бо кадр golden має
-  заспокоїтися. Кадри анімації: `LaunchedEffect(key) { while (true) withFrameNanos { … } }`.
+- `minWidth`/`minHeight` are CSS sizes of the content, **without** padding and border.
+- `Label` inherits colour and font from its ancestors; `align = 0f` pushes the text to the left.
+- `Row`, `Column`, `Box` are a `GtkBox`: for a child to take all the room left use `Modifier.weight()`
+  or `hExpand()`; alignment is `Modifier.align(h = …, v = …)`. Along the box's own axis a child has only
+  its natural size, so centring there needs `weight()` as well.
+- Modifiers: `framework/src/nativeMain/kotlin/dev/knshell/compose/Modifier*.kt`. Icons:
+  `Icon(Lucide.Name, size = …, color = …)`; the icons used are packed from the sources automatically.
+- `Entry` (`GtkEntry`) handles Enter and Escape itself: to hear them use `onKey(capture = true)`.
+  `password = true` hides the characters.
+- Anything that moves by itself (pulse, countdown, indeterminate progress) checks
+  `UTheme.tokens.motion.animate` and stands still when it is `false`: stories have it `false`, because a
+  golden picture has to come to rest. Animation frames:
+  `LaunchedEffect(key) { while (true) withFrameNanos { … } }`.
 
-## Стандарт сторісів
+## The standard of stories
 
-Файл `U<Name>Stories.kt`, значення `u<Name>Stories`, група
+The file `U<Name>Stories.kt`, the value `u<Name>Stories`, the group
 `group("U<Name>", category = "Element" | "Feedback" | "Form" | "Navigation" | "Overlays")`.
 
-| Story | Що показує |
+| Story | What it shows |
 |---|---|
-| `Playground` | компонент з args (`string`, `boolean`, `enum`); `render` групи малює саме його |
-| `Variants` | матриця `color × variant` (`view = MatrixView.Table`), якщо вони є |
-| `Sizes` | матриця за `size`, якщо він є |
-| `States` | усі стани поруч; `states = listOf(InteractionState.Hover, InteractionState.Focus)` на віджеті з `testTag("target")` (або `stateTarget`) |
-| `Keyboard` | `play { }`: кожен рядок таблиці клавіш і перевірка стану після нього |
-| `Accessibility` | `play { }`: `role`, `name`, стани кожної частини |
-| `Examples` | типові сценарії: дані ззовні, `ui`-слоти, стандарти з теми |
+| `Playground` | the component with args (`string`, `boolean`, `enum`); the group's `render` draws exactly it |
+| `Variants` | a `color × variant` matrix (`view = MatrixView.Table`), if the component has them |
+| `Sizes` | a matrix over `size`, if there is one |
+| `States` | all states side by side; `states = listOf(InteractionState.Hover, InteractionState.Focus)` on the widget with `testTag("target")` (or `stateTarget`) |
+| `Keyboard` | `play { }`: every row of the key table and a check of the state after it |
+| `Accessibility` | `play { }`: `role`, `name`, the states of every part |
+| `Examples` | typical uses: data from outside, `ui` slots, defaults from the theme |
 
-- `docs("…")` одним абзацом: призначення, роль, клавіші.
-- Сторіс зі станом тримає його в `remember { mutableStateOf(…) }`. Результат дії показано текстом
-  (`Label` з tag), щоб `play` міг його перевірити.
-- Кадр не залежить від часу: таймери в сторісах зупинені.
-- Overlay-сторіс бере місце заздалегідь: `OverlayStage { … }`. Вміст popover-а знімає
+- `docs("…")` in one paragraph: purpose, role, keys.
+- A story with state keeps it in `remember { mutableStateOf(…) }`. The result of an action is shown as
+  text (a `Label` with a tag), so that `play` can check it.
+- A frame does not depend on time: timers in stories are stopped.
+- An overlay story takes its room up front: `OverlayStage { … }`. The content of a popover is captured by
   `snapshot("open", "<tag>")`.
-- Компонент сам тегів не вигадує: частина, на яку посилається `play`, отримує їх від викликача,
-  полем елемента (`U…Item.testTag`) чи параметром (`rowTag`, `dayTag`).
-- `testTag` унікальні в межах story. `type(…)` друкує лише латиницю, цифри, пробіл і `- . , /`.
-- Дії й перевірки `play`: `focus`, `click`, `hover`, `press(Key.…, shift = true)`, `type`,
+- A component invents no tags itself: a part that `play` refers to gets its tag from the caller, as a
+  field of the item (`U…Item.testTag`) or a parameter (`rowTag`, `dayTag`).
+- `testTag`s are unique within a story. `type(…)` types only latin letters, digits, space and `- . , /`.
+- Actions and checks of `play`: `focus`, `click`, `hover`, `press(Key.…, shift = true)`, `type`,
   `setText`, `snapshot`, `expectAbsent`, `expect(tag).role() .name() .description() .text()
   .focused() .enabled() .selected() .expanded() .checked("mixed") .state("valuenow", "5.0")`.
 
-Реєструвати групу ніде не треба: атлас бере кожен не`private` top-level `val` з `group(…)` чи
-`canvas(…)` у `src/linuxX64Atlas`. Місце в сайдбарі задають `category` і назва.
+A group needs no registration: the atlas takes every top level `val` that is not `private` and holds a
+`group(…)` or `canvas(…)` in `src/linuxX64Atlas`. Its place in the sidebar comes from `category` and the
+name.
 
-## Перевірка
+## Checking
 
 ```bash
-./gradlew :demo:shell-ui-kit:linuxX64Test          # логіка й контраст
-./gradlew :demo:shell-ui-kit:runAtlas              # каталог у вікні (-Pstory=UButton/Keyboard)
-./gradlew :demo:shell-ui-kit:atlasGoldenCheck      # вигляд і play, Dark і Light
-./gradlew :demo:shell-ui-kit:atlasGoldenRecord     # оновити еталони
+./gradlew :demo:shell-ui-kit:linuxX64Test          # logic and contrast
+./gradlew :demo:shell-ui-kit:runAtlas              # the catalog in a window (-Pstory=UButton/Keyboard)
+./gradlew :demo:shell-ui-kit:atlasGoldenCheck      # looks and play, Dark and Light
+./gradlew :demo:shell-ui-kit:atlasGoldenRecord     # update the reference pictures
 ```
 
-Еталони не в git, кожна машина записує свої: **спершу `atlasGoldenRecord` на коді без ваших змін**,
-потім правки й `atlasGoldenCheck`. Після запису еталони треба переглянути очима: запис приймає
-будь-який вигляд.
+Reference pictures are not in git, each machine records its own: **first `atlasGoldenRecord` on code
+without your changes**, then the changes and `atlasGoldenCheck`. After recording, look the pictures
+over with your own eyes: recording accepts any looks.
