@@ -1,9 +1,9 @@
 // ---------------------------------------------------------------------------
 // The composable DSL — `Column` / `Row` / `Box` / `Stack` / `Overlay` /
 // `CenterBox` and the content widgets (`Label`, `Markup`, `Button`, `Canvas`,
-// `Slider`). Every call emits a node through `ComposeNode`, and `GtkApplier`
-// turns nodes into GTK widgets. Node classes live in ComposeNodes.kt and
-// ComposeBasicNodes.kt.
+// `Slider`) and the input widgets (`Entry`, `Switch`, `DropDown`). Every call emits
+// a node through `ComposeNode`, and `GtkApplier` turns nodes into GTK widgets.
+// Node classes live in ComposeNodes.kt, ComposeBasicNodes.kt and ComposeInputNodes.kt.
 // ---------------------------------------------------------------------------
 
 @file:OptIn(ExperimentalForeignApi::class)
@@ -59,7 +59,7 @@ private fun gtkBox(
  */
 @Composable
 fun Column(
-    spacing: Int = 8,
+    spacing: Int = 0,
     homogeneous: Boolean = false,
     modifier: Modifier = Modifier,
     content: @Composable () -> Unit,
@@ -77,7 +77,7 @@ fun Column(
  */
 @Composable
 fun Row(
-    spacing: Int = 8,
+    spacing: Int = 0,
     homogeneous: Boolean = false,
     modifier: Modifier = Modifier,
     content: @Composable () -> Unit,
@@ -315,4 +315,156 @@ fun Slider(
             set(modifier) { m -> applyModifier(m) }
         },
     )
+}
+
+/**
+ * Single-line text field (`GtkEntry`) showing [value]; [onValueChange] receives the full text after
+ * every user edit. [value] is written back only when it differs from the field's text, so typing does
+ * not move the cursor. [placeholder] is shown while the field is empty.
+ *
+ * ```kotlin
+ * Entry(value = query, placeholder = "Search", onValueChange = { query = it },
+ *     modifier = Modifier.width(200))
+ * ```
+ */
+@Composable
+fun Entry(
+    value: String,
+    modifier: Modifier = Modifier,
+    placeholder: String = "",
+    onValueChange: (String) -> Unit,
+) {
+    ComposeNode<GtkEntryNode, GtkApplier>(
+        factory = { GtkEntryNode().plain() },
+        update = {
+            set(value) { text -> setText(text) }
+            set(placeholder) { hint -> setPlaceholder(hint) }
+            set(onValueChange) { fn -> onChange = fn }
+            set(modifier) { m -> applyModifier(m) }
+        },
+    )
+}
+
+/**
+ * On/off switch (`GtkSwitch`) showing [checked]; [onCheckedChange] fires on user toggles only
+ * (programmatic updates from [checked] do not loop back).
+ *
+ * ```kotlin
+ * Switch(checked = enabled, onCheckedChange = { enabled = it })
+ * ```
+ */
+@Composable
+fun Switch(
+    checked: Boolean,
+    modifier: Modifier = Modifier,
+    onCheckedChange: (Boolean) -> Unit,
+) {
+    ComposeNode<GtkSwitchNode, GtkApplier>(
+        factory = { GtkSwitchNode().plain() },
+        update = {
+            set(checked) { value -> setChecked(value) }
+            set(onCheckedChange) { fn -> onChange = fn }
+            set(modifier) { m -> applyModifier(m) }
+        },
+    )
+}
+
+/**
+ * Drop-down selector (`GtkDropDown`) over [items], with the item at index [selected] shown.
+ * [onSelect] receives the index of the item the user picked; programmatic updates do not fire it.
+ * Changing [items] keeps the selection given by [selected].
+ *
+ * ```kotlin
+ * DropDown(items = listOf("Dark", "Light"), selected = mode, onSelect = { mode = it })
+ * ```
+ */
+@Composable
+fun DropDown(
+    items: List<String>,
+    selected: Int,
+    modifier: Modifier = Modifier,
+    onSelect: (Int) -> Unit,
+) {
+    ComposeNode<GtkDropDownNode, GtkApplier>(
+        factory = { GtkDropDownNode().plain() },
+        update = {
+            // Items first: replacing the list resets the selection, so `selected` is applied after it.
+            set(items) { list -> setItems(list) }
+            set(selected) { index -> setSelected(index) }
+            set(onSelect) { fn -> onChange = fn }
+            set(modifier) { m -> applyModifier(m) }
+        },
+    )
+}
+
+/**
+ * Scrollable viewport over [content] (`GtkScrolledWindow`). Vertical scroll is on by default,
+ * horizontal is off. It only scrolls when constrained: give it `Modifier.weight(1f)` inside a
+ * [Column]/[Row], or a fixed size; otherwise the window just grows to fit the content.
+ */
+@Composable
+fun Scroll(
+    modifier: Modifier = Modifier,
+    horizontal: Boolean = false,
+    vertical: Boolean = true,
+    content: @Composable () -> Unit,
+) {
+    ComposeNode<GtkScrollNode, GtkApplier>(
+        factory = { GtkScrollNode().plain().also { it.configurePolicy(horizontal, vertical) } },
+        update = {
+            set(horizontal) { value -> configurePolicy(value, vertical) }
+            set(vertical) { value -> configurePolicy(horizontal, value) }
+            set(modifier) { value -> applyModifier(value) }
+        },
+    ) {
+        content()
+    }
+}
+
+/**
+ * Table of [columns] columns (`GtkGrid`): children fill it row by row, so a header row is simply the
+ * first [columns] children. Columns are as wide as their widest cell, which is what [Row]s stacked
+ * in a [Column] cannot guarantee.
+ *
+ * ```kotlin
+ * Grid(columns = 2, spacing = 8) { Label("cpu"); Label("42%"); Label("memory"); Label("7.1 GB") }
+ * ```
+ */
+@Composable
+fun Grid(
+    columns: Int,
+    spacing: Int = 8,
+    modifier: Modifier = Modifier,
+    content: @Composable () -> Unit,
+) {
+    ComposeNode<GtkGridNode, GtkApplier>(
+        factory = { GtkGridNode().plain().also { it.configure(columns, spacing) } },
+        update = {
+            set(columns) { value -> configure(value, spacing) }
+            set(spacing) { value -> configure(columns, value) }
+            set(modifier) { value -> applyModifier(value) }
+        },
+    ) {
+        content()
+    }
+}
+
+/** Wrapping flow container (`GtkFlowBox`): children keep their natural size and wrap by width. */
+@Composable
+fun Flow(
+    spacing: Int = 8,
+    maxPerLine: Int = 100,
+    modifier: Modifier = Modifier,
+    content: @Composable () -> Unit,
+) {
+    ComposeNode<GtkFlowNode, GtkApplier>(
+        factory = { GtkFlowNode().plain().also { it.configure(spacing, maxPerLine) } },
+        update = {
+            set(spacing) { value -> configure(value, maxPerLine) }
+            set(maxPerLine) { value -> configure(spacing, value) }
+            set(modifier) { value -> applyModifier(value) }
+        },
+    ) {
+        content()
+    }
 }

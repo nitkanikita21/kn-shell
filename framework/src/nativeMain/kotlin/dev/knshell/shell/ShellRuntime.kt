@@ -9,6 +9,7 @@ package dev.knshell.shell
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Composition
 import androidx.compose.runtime.Recomposer
+import androidx.compose.runtime.snapshots.Snapshot
 import dev.knshell.compose.Color
 import dev.knshell.compose.DEFAULT_CSS
 import dev.knshell.compose.GLibDispatcher
@@ -25,9 +26,12 @@ import kotlinx.cinterop.StableRef
 import kotlinx.cinterop.asStableRef
 import kotlinx.cinterop.reinterpret
 import kotlinx.cinterop.staticCFunction
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
 import kn.gtk.gtk_widget_queue_resize
 import kn.gtk.GMainLoop
 import kn.gtk.GdkDisplay
@@ -89,6 +93,9 @@ internal class ShellRuntime private constructor() {
     private var nextCssClass = 0
     private var gtkReady = false
 
+    /** What stopped the recomposer. Nothing composed after that reaches the screen. */
+    private var compositionFailure: Throwable? = null
+
     init {
         ensureGtk()
     }
@@ -120,7 +127,10 @@ internal class ShellRuntime private constructor() {
         scope.launch {
             try {
                 recomposer.runRecomposeAndApplyChanges()
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Throwable) {
+                compositionFailure = e
                 println("[shell-runtime] Recomposer FAILED: ${e.message}")
             }
         }
@@ -190,13 +200,15 @@ internal class ShellRuntime private constructor() {
         }
         gtk_window_set_child(window, rootWidget)
 
-        val composition = Composition(applier = GtkApplier(GtkBoxNode(rootWidget)), parent = recomposer)
+        val rootNode = GtkBoxNode(rootWidget)
+        val composition = Composition(applier = GtkApplier(rootNode), parent = recomposer)
         val record = RuntimeWindow(
             runtime = this,
             id = nextWindowId++,
             window = window,
             title = title,
             composition = composition,
+            root = rootNode,
         )
         // The close-request handler receives this StableRef as user_data; it is kept in the
         // record so the pointer stays valid until the window is destroyed.
@@ -225,7 +237,12 @@ internal class ShellRuntime private constructor() {
             // Apply the bar size as late as possible: layer-shell computes the surface size
             // when the window is mapped.
         }
-        gtk_window_present(window)
+        if (bar != null) {
+        // Shape the pointer input to the islands: a bar is a full-width transparent surface, and
+        // without this every gap between islands would eat clicks meant for the windows below.
+        record.inputRegion = InputRegion(window).also { it.start() }
+    }
+    gtk_window_present(window)
         println(
             "[shell-runtime] window #${record.id} \"$title\" " +
                 (if (bar != null) "(layer-shell bar, namespace=${bar.namespace})" else "(plain)") +
@@ -239,6 +256,39 @@ internal class ShellRuntime private constructor() {
             resizeAction = { w, h -> resizeWindow(window, w, h) },
             marginAction = { left, top -> setLayerMargin(window, left, top) },
         )
+    }
+
+    /** Root node of the first mounted window, or `null` while no window is mounted (inspector entry point). */
+    internal fun firstWindowRoot(): GtkNode? = windows.firstOrNull()?.root
+
+    /**
+     * Waits until the runtime has settled after a change: pending snapshot writes are applied, the
+     * [recomposer] has no work left, and GTK has had a few frames to lay out and paint the result.
+     *
+     * Bounded by [IDLE_TIMEOUT_MS]: an endless animation keeps the recomposer busy, and the caller
+     * then gets the state as it is rather than waiting forever. Runs on the GLib dispatcher.
+     *
+     * Throws [CompositionFailedException] once the composition has failed: the widgets then show
+     * what was there before the failure, which must not pass for the result of the last change.
+     */
+    internal suspend fun awaitIdle() {
+        val settled = withTimeoutOrNull(IDLE_TIMEOUT_MS) {
+            while (compositionFailure == null) {
+                Snapshot.sendApplyNotifications()
+                val state = recomposer.currentState.value
+                if (state != Recomposer.State.PendingWork && state != Recomposer.State.InactivePendingWork) break
+                delay(IDLE_STEP_MS)
+            }
+            repeat(IDLE_FRAMES) {
+                delay(IDLE_STEP_MS)
+                Snapshot.sendApplyNotifications()
+            }
+            true
+        }
+        compositionFailure?.let { throw CompositionFailedException(it) }
+        if (settled == null) {
+            println("[shell-runtime] awaitIdle: still busy after $IDLE_TIMEOUT_MS ms, returning anyway")
+        }
     }
 
     /** Blocks in the GLib main loop until the last window is closed. */
@@ -268,6 +318,8 @@ internal class ShellRuntime private constructor() {
         record.closed = true
         val root = gtk_window_get_child(record.window)
         if (root != null) frameClock.unregisterRoot(root.reinterpret())
+        record.inputRegion?.stop()
+        record.inputRegion = null
         record.composition.dispose()
         windows.remove(record)
         println(
@@ -308,6 +360,15 @@ internal class ShellRuntime private constructor() {
 
         /** The process-wide runtime; created lazily on first use. */
         fun instance(): ShellRuntime = instance ?: ShellRuntime().also { instance = it }
+
+        /** Upper bound of [awaitIdle] in milliseconds. */
+        private const val IDLE_TIMEOUT_MS = 2000L
+
+        /** Pause between idle checks, and between the frames given to GTK after the recomposer settled. */
+        private const val IDLE_STEP_MS = 20L
+
+        /** Frames granted to GTK after the recomposer settled (about 60 ms in total). */
+        private const val IDLE_FRAMES = 3
     }
 
     /**

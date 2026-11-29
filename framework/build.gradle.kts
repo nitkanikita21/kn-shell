@@ -8,12 +8,16 @@ plugins {
 // archived `gtk-kn` project (see README "Deviations"): include paths come from
 // pkg-config, linker options live in the .def file.
 val gtkCflags: List<String> = providers.exec {
-    commandLine("pkg-config", "--cflags", "gtk4", "gtk4-layer-shell-0")
+    commandLine("pkg-config", "--cflags", "gtk4", "gtk4-layer-shell-0", "gio-unix-2.0")
 }.standardOutput.asText.get().trim().split(Regex("\\s+")).filter { it.isNotBlank() }
 
 val epoxyCflags: List<String> = providers.exec {
     commandLine("pkg-config", "--cflags", "epoxy")
 }.standardOutput.asText.get().trim().split(Regex("\\s+")).filter { it.isNotBlank() }
+
+val fontconfigCflags: List<String> =
+    providers.exec { commandLine("pkg-config", "--cflags", "fontconfig") }
+        .standardOutput.asText.get().trim().split(" ").filter { it.isNotBlank() }
 
 kotlin {
     linuxX64 {
@@ -29,6 +33,11 @@ kotlin {
         compilations.getByName("main").cinterops.create("gl") {
             defFile(project.file("src/nativeInterop/cinterop/gl.def"))
             compilerOpts(epoxyCflags)
+        }
+
+        compilations.getByName("main").cinterops.create("fontconfig") {
+            defFile(project.file("src/nativeInterop/cinterop/fontconfig.def"))
+            compilerOpts(fontconfigCflags)
         }
     }
 
@@ -47,3 +56,6 @@ kotlin {
         }
     }
 }
+
+// `linuxX64Test` without a display, `linuxX64GraphicsTest` with one.
+apply(from = rootProject.file("gradle/graphics-tests.gradle.kts"))
