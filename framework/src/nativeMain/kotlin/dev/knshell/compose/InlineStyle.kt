@@ -118,7 +118,18 @@ internal class InlineStyle(private val widget: CPointer<GtkWidget>) {
         val cssProvider = gtk_css_provider_new() ?: return null
         val context = gtk_widget_get_style_context(widget)
         if (context != null) {
+            g_object_weak_ref(
+                cssProvider.reinterpret<GObject>(),
+                staticCFunction { _: COpaquePointer?, _: CPointer<GObject>? ->
+                    InlineStyle.ownProviderCount--
+                    Unit
+                },
+                null,
+            )
+            ownProviderCount++
             gtk_style_context_add_provider(context, cssProvider.reinterpret(), INLINE_PRIORITY)
+            // The widget's reference is the one left, so the provider goes when the widget does.
+            g_object_unref(cssProvider)
         }
         provider = cssProvider
         return cssProvider
@@ -144,6 +155,9 @@ internal class InlineStyle(private val widget: CPointer<GtkWidget>) {
     internal companion object {
         /** Display-wide providers currently installed; lets tests see that none leak. */
         var sharedProviderCount: Int = 0
+
+        /** Providers of single widgets that still exist; for the same purpose. */
+        var ownProviderCount: Int = 0
     }
 }
 

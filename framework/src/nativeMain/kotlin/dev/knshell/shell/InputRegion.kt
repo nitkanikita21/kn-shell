@@ -16,11 +16,11 @@
 
 package dev.knshell.shell
 
+import dev.knshell.compose.addTimeout
 import dev.knshell.compose.INPUT_REGION_CLASS
 import kotlinx.cinterop.CPointer
 import kotlinx.cinterop.COpaquePointer
 import kotlinx.cinterop.ExperimentalForeignApi
-import kotlinx.cinterop.StableRef
 import kotlinx.cinterop.alloc
 import kotlinx.cinterop.asStableRef
 import kotlinx.cinterop.memScoped
@@ -40,7 +40,6 @@ import kn.gtk.WL_SURFACE_COMMIT
 import kn.gtk.WL_SURFACE_SET_INPUT_REGION
 import kn.gtk.wl_interface
 import kn.gtk.g_source_remove
-import kn.gtk.g_timeout_add
 import kn.gtk.gdk_display_get_name
 import kn.gtk.gdk_surface_get_scale_factor
 import kn.gtk.gdk_wayland_display_get_wl_compositor
@@ -73,19 +72,14 @@ internal class InputRegion(private val window: CPointer<GtkWindow>) {
     /** `guint` of the repeating check; `0u` when stopped. */
     private var sourceId: UInt = 0u
 
-    private val selfRef = StableRef.create(this)
-
     /** Starts the periodic geometry check (idempotent). */
     fun start() {
         if (sourceId != 0u) return
-        sourceId = g_timeout_add(
-            interval = POLL_MS,
-            function = staticCFunction { data: COpaquePointer? ->
-                data?.asStableRef<InputRegion>()?.get()?.sync()
-                G_SOURCE_CONTINUE
-            },
-            data = selfRef.asCPointer(),
-        )
+        val check = staticCFunction { data: COpaquePointer? ->
+            data?.asStableRef<InputRegion>()?.get()?.sync()
+            G_SOURCE_CONTINUE
+        }
+        sourceId = addTimeout(POLL_MS, this, check)
     }
 
     /** Stops the check and drops the timer source. The region itself is left as it is. */

@@ -49,8 +49,8 @@ plugins {
     id("dev.knshell.atlas")
 }
 
-atlas {                                  // оба поля необязательны
-    entryPoint = "atlas.main"            // по умолчанию
+atlas {                                  // всё здесь необязательно
+    // entryPoint — только для своего main; каталог и main генерируются из объявлений (README.uk.md)
     core = project(":atlas:core")        // по умолчанию, если такой проект есть
 }
 ```

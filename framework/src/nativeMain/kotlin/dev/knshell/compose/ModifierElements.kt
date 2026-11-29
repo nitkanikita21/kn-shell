@@ -7,7 +7,7 @@
 package dev.knshell.compose
 
 internal data class PaddingElement(val horizontal: Int, val vertical: Int) : ModifierElement
-internal data class MarginElement(val horizontal: Int, val vertical: Int) : ModifierElement
+internal data class MarginElement(val start: Int, val top: Int, val end: Int, val bottom: Int) : ModifierElement
 internal data class BackgroundElement(
     val color: Color,
     val radius: Int,
@@ -152,8 +152,13 @@ internal data class TestTagElement(val name: String) : ModifierElement
 internal data object StyleResetElement : ModifierElement
 
 /** Border on some or all sides (`Modifier.border`). */
-internal data class BorderElement(val color: Color, val width: Int, val sides: Set<BorderSide>, val transitionMs: Int) :
-    ModifierElement
+internal data class BorderElement(
+    val color: Color,
+    val width: Int,
+    val sides: Set<BorderSide>,
+    val transitionMs: Int,
+    val dashed: Boolean = false,
+) : ModifierElement
 
 /** Colour and font of the label nodes inside the widget (`Modifier.labelStyle`). */
 internal data class LabelStyleElement(

@@ -10,7 +10,6 @@ package dev.knshell.compose
 
 import kotlinx.cinterop.COpaquePointer
 import kotlinx.cinterop.ExperimentalForeignApi
-import kotlinx.cinterop.StableRef
 import kotlinx.cinterop.asStableRef
 import kotlinx.cinterop.reinterpret
 import kotlinx.cinterop.staticCFunction
@@ -20,7 +19,6 @@ import kn.gtk.GtkEditable
 import kn.gtk.GtkEntry
 import kn.gtk.GtkSwitch
 import kn.gtk.g_object_unref
-import kn.gtk.g_signal_connect_data
 import kn.gtk.gtk_drop_down_get_selected
 import kn.gtk.gtk_drop_down_new
 import kn.gtk.gtk_drop_down_set_model
@@ -49,11 +47,7 @@ internal class GtkEntryNode : GtkNode(gtk_entry_new()!!) {
 
     private var programmaticUpdate = false
 
-    @Suppress("unused")
-    private val selfRef = StableRef.create(this)
-
     init {
-        val self = selfRef
         val handler = staticCFunction { _: COpaquePointer?, data: COpaquePointer? ->
             val node = data?.asStableRef<GtkEntryNode>()?.get()
             if (node != null && !node.programmaticUpdate) {
@@ -62,14 +56,7 @@ internal class GtkEntryNode : GtkNode(gtk_entry_new()!!) {
             }
             Unit
         }
-        g_signal_connect_data(
-            instance = widget,
-            detailed_signal = "changed",
-            c_handler = handler.reinterpret(),
-            data = self.asCPointer(),
-            destroy_data = null,
-            connect_flags = 0u,
-        )
+        connectSignal(widget, "changed", this, handler)
     }
 
     /**
@@ -105,11 +92,7 @@ internal class GtkSwitchNode : GtkNode(gtk_switch_new()!!) {
 
     private var programmaticUpdate = false
 
-    @Suppress("unused")
-    private val selfRef = StableRef.create(this)
-
     init {
-        val self = selfRef
         // notify:: handlers receive (instance, GParamSpec*, user_data): three arguments.
         val handler = staticCFunction { _: COpaquePointer?, _: COpaquePointer?, data: COpaquePointer? ->
             val node = data?.asStableRef<GtkSwitchNode>()?.get()
@@ -119,14 +102,7 @@ internal class GtkSwitchNode : GtkNode(gtk_switch_new()!!) {
             }
             Unit
         }
-        g_signal_connect_data(
-            instance = widget,
-            detailed_signal = "notify::active",
-            c_handler = handler.reinterpret(),
-            data = self.asCPointer(),
-            destroy_data = null,
-            connect_flags = 0u,
-        )
+        connectSignal(widget, "notify::active", this, handler)
     }
 
     fun setChecked(checked: Boolean) {
@@ -156,11 +132,7 @@ internal class GtkDropDownNode : GtkNode(gtk_drop_down_new(null, null)!!) {
     /** The last index requested by the composition; re-applied after [setItems]. */
     private var requestedSelected = 0
 
-    @Suppress("unused")
-    private val selfRef = StableRef.create(this)
-
     init {
-        val self = selfRef
         // notify:: handlers receive (instance, GParamSpec*, user_data): three arguments.
         val handler = staticCFunction { _: COpaquePointer?, _: COpaquePointer?, data: COpaquePointer? ->
             val node = data?.asStableRef<GtkDropDownNode>()?.get()
@@ -172,14 +144,7 @@ internal class GtkDropDownNode : GtkNode(gtk_drop_down_new(null, null)!!) {
             }
             Unit
         }
-        g_signal_connect_data(
-            instance = widget,
-            detailed_signal = "notify::selected",
-            c_handler = handler.reinterpret(),
-            data = self.asCPointer(),
-            destroy_data = null,
-            connect_flags = 0u,
-        )
+        connectSignal(widget, "notify::selected", this, handler)
     }
 
     fun setItems(items: List<String>) {

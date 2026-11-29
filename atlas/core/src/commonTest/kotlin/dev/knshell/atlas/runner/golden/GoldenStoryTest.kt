@@ -1,8 +1,11 @@
 package dev.knshell.atlas.runner.golden
 
+import dev.knshell.atlas.play.PlayStep
+import dev.knshell.inspect.NodeBounds
 import dev.knshell.atlas.dsl.group
 import dev.knshell.atlas.play.Play
-import dev.knshell.atlas.runner.AtlasEnvironment
+import dev.knshell.atlas.core.GoldenSet
+import dev.knshell.atlas.dsl.controls
 import dev.knshell.inspect.InteractionState
 import kotlin.test.Test
 import kotlin.test.assertContentEquals
@@ -10,10 +13,14 @@ import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 
-/** Cases per environment, and what states and play scripts add to a run. */
+/** Cases per golden set, and what states and play scripts add to a run. */
 class GoldenStoryTest {
 
-    private val environments = listOf(AtlasEnvironment("Dark") { it() }, AtlasEnvironment("Light") { it() })
+    private val sets = controls {
+        golden("Dark")
+        golden("Light")
+        wrap { _, story -> story() }
+    }.sets
 
     private val catalog = listOf(
         group("Menu", category = "Overlays") {
@@ -37,14 +44,14 @@ class GoldenStoryTest {
     }
 
     @Test
-    fun `every environment gives its own cases and files`() {
-        val cases = goldenCases(catalog, environments = environments)
+    fun `every golden set gives its own cases and files`() {
+        val cases = goldenCases(catalog, sets = sets)
 
         assertEquals(listOf("Dark/Menu/Basic", "Light/Menu/Basic"), cases.map { it.id })
         assertEquals(listOf("Dark/Menu/Basic.png", "Light/Menu/Basic.png"), cases.map { it.path })
         assertEquals(listOf("Menu/Basic", "Menu/Basic"), cases.map { it.story })
-        assertEquals(2, goldenCases(catalog, "menu/basic", environments).size)
-        assertEquals(listOf("Light/Menu/Basic"), goldenCases(catalog, "light/menu/basic", environments).map { it.id })
+        assertEquals(2, goldenCases(catalog, "menu/basic", sets).size)
+        assertEquals(listOf("Light/Menu/Basic"), goldenCases(catalog, "light/menu/basic", sets).map { it.id })
     }
 
     @Test
@@ -85,9 +92,9 @@ class GoldenStoryTest {
     @Test
     fun `a golden no state or snapshot produces any more is an orphan of its story`() {
         val work = Workspace()
-        work.session(record = true, environments = environments) { CaseShots(redPng, listOf("hover" to redPng)) }
+        work.session(record = true, sets = sets) { CaseShots(redPng, listOf("hover" to redPng)) }
 
-        val report = work.session(environments = environments) { CaseShots(redPng) }
+        val report = work.session(sets = sets) { CaseShots(redPng) }
 
         val orphans = report.cases.filter { it.status == CaseStatus.Orphan }
         assertEquals(listOf("Menu/Basic", "Menu/Basic"), orphans.map { it.story })
@@ -96,7 +103,37 @@ class GoldenStoryTest {
 
     private fun Workspace.session(
         record: Boolean = false,
-        environments: List<AtlasEnvironment> = emptyList(),
+        sets: List<GoldenSet> = emptyList(),
         capture: (GoldenCase) -> CaseShots,
-    ): GoldenReport = runSession(goldenCases(catalog, environments = environments), record, capture)
+    ): GoldenReport = runSession(goldenCases(catalog, sets = sets), record, capture)
+
+    @Test
+    fun `frames go to the output beside the report and never to the goldens`() {
+        val workspace = Workspace()
+        val case = workspace.cases.first()
+        val frame = ShotFrame(
+            1,
+            listOf(
+                ShotLayer(redPng, NodeBounds(0, 0, 2, 2)),
+                ShotLayer(bluePng, NodeBounds(-3, 4, 2, 2)),
+            ),
+            target = NodeBounds(1, 1, 1, 1),
+        )
+        fun run(frames: List<ShotFrame>) = workspace.runSession(listOf(case), record = true) {
+            CaseShots(redPng, steps = listOf(PlayStep("press Enter", action = true, target = "a")), frames = frames)
+        }
+
+        val report = run(listOf(frame))
+
+        val kept = report.cases.single().frames.single()
+        assertEquals(listOf("steps/${case.path.removeSuffix(".png")}/1-0.png", "steps/${case.path.removeSuffix(".png")}/1-1.png"), kept.layers.map { it.path })
+        assertContentEquals(bluePng, readBytes("${workspace.output}/${kept.layers[1].path}"))
+        assertEquals(listOf(case.path, ENVIRONMENT_FILE).sorted(), listFiles(workspace.goldens, "").sorted())
+        val read = GoldenReport.parse(readText("${workspace.output}/$REPORT_FILE")!!)!!
+        assertEquals(report.cases, read.cases)
+
+        // The next run starts without the frames of this one.
+        run(emptyList())
+        assertNull(readBytes("${workspace.output}/${kept.layers[0].path}"))
+    }
 }

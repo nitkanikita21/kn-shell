@@ -31,7 +31,6 @@ import kn.gl.epoxy_glUniform2f
 import kn.gl.epoxy_glUseProgram
 import kn.gl.epoxy_glViewport
 import kn.gtk.GtkGLArea
-import kn.gtk.g_signal_connect_data
 import kn.gtk.gtk_gl_area_get_error
 import kn.gtk.gtk_gl_area_make_current
 import kn.gtk.gtk_gl_area_new
@@ -138,9 +137,6 @@ class GtkShaderCanvasNode(
     private var timeSeconds = 0f
     private var radius = 0f
 
-    @Suppress("unused")
-    private val selfRef = StableRef.create(this)
-
     /** The caller's chain, kept so a dropped `size()` falls back to the canvas' own size. */
     private var userModifier: Modifier = Modifier
 
@@ -161,7 +157,6 @@ class GtkShaderCanvasNode(
         val area = widget.reinterpret<GtkGLArea>()
         gtk_gl_area_set_required_version(area, 3, 3)
 
-        val self = selfRef
         val realize = staticCFunction { _: COpaquePointer?, data: COpaquePointer? ->
             data?.asStableRef<GtkShaderCanvasNode>()?.get()?.onRealize()
             Unit
@@ -174,9 +169,9 @@ class GtkShaderCanvasNode(
             data?.asStableRef<GtkShaderCanvasNode>()?.get()?.onUnrealize()
             Unit
         }
-        g_signal_connect_data(widget, "realize", realize.reinterpret(), self.asCPointer(), null, 0u)
-        g_signal_connect_data(widget, "render", render.reinterpret(), self.asCPointer(), null, 0u)
-        g_signal_connect_data(widget, "unrealize", unrealize.reinterpret(), self.asCPointer(), null, 0u)
+        connectSignal(widget, "realize", this, realize)
+        connectSignal(widget, "render", this, render)
+        connectSignal(widget, "unrealize", this, unrealize)
     }
 
     fun setRadius(radiusPx: Int) {

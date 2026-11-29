@@ -52,7 +52,8 @@ impl Reply {
     }
 }
 
-/// What the user had open in the atlas: the story, its matrix view and the arg values. It is read from
+/// What the user had open in the atlas: the story, its matrix view, the arg values and the controls of
+/// the surroundings. It is read from
 /// the old atlas before that one is replaced, and put back into the new one, so a rebuild or a window
 /// change does not lose the place the user was looking at.
 #[derive(Debug, Default, PartialEq)]
@@ -61,10 +62,19 @@ struct Session {
     story: Option<String>,
     /// The matrix view, when the story is a matrix.
     view: Option<String>,
-    /// The environment of the preview, when the catalog has environments.
-    environment: Option<String>,
+    /// Control values of the surroundings by name, as the atlas reports them.
+    controls: serde_json::Map<String, Value>,
     /// Arg values by name, as the atlas reports them.
     args: serde_json::Map<String, Value>,
+}
+
+/// The `name` and `value` of every entry of a `get_args` or `get_controls` list.
+fn named_values(list: &Value) -> serde_json::Map<String, Value> {
+    list.as_array()
+        .into_iter()
+        .flatten()
+        .filter_map(|entry| Some((entry["name"].as_str()?.to_owned(), entry.get("value")?.clone())))
+        .collect()
 }
 
 /// The result of putting a [`Session`] back: whether the story reopened, and what did not come back.
@@ -650,12 +660,15 @@ impl Supervisor {
             .ok_or_else(|| "response has neither result nor error".to_owned())
     }
 
-    /// Reads the story, matrix view, environment and arg values of the running atlas. Empty when no atlas runs, when
-    /// nothing is selected, or when the atlas does not answer: then there is nothing to put back.
+    /// Reads the controls, story, matrix view and arg values of the running atlas. Empty when no atlas runs or
+    /// when the atlas does not answer: then there is nothing to put back.
     async fn snapshot(&self, state: &mut State) -> Session {
         let mut session = Session::default();
         if !state.atlas.as_mut().is_some_and(|atlas| atlas.is_alive()) {
             return session;
+        }
+        if let Ok(answer) = self.atlas_call(state, "get_controls", json!({})).await {
+            session.controls = named_values(&answer["controls"]);
         }
         let Ok(stories) = self.atlas_call(state, "list_stories", json!({})).await else {
             return session;
@@ -668,22 +681,24 @@ impl Supervisor {
         };
         session.story = selected["name"].as_str().map(str::to_owned);
         session.view = selected["view"].as_str().map(str::to_owned);
-        session.environment = selected["environment"].as_str().map(str::to_owned);
         if let Ok(answer) = self.atlas_call(state, "get_args", json!({})).await {
-            for arg in answer["args"].as_array().into_iter().flatten() {
-                if let (Some(name), Some(value)) = (arg["name"].as_str(), arg.get("value")) {
-                    session.args.insert(name.to_owned(), value.clone());
-                }
-            }
+            session.args = named_values(&answer["args"]);
         }
         session
     }
 
-    /// Opens the story of `session` in the running atlas, with its view and arg values. Each part is
+    /// Puts the controls of `session` back and opens its story, with its view and arg values. Each part is
     /// tried on its own: a story that no longer exists, or an arg that was renamed, is reported and
     /// the rest still comes back.
     async fn restore(&self, state: &mut State, session: Session) -> Restored {
         let mut restored = Restored::default();
+        for (name, value) in session.controls {
+            let mut values = serde_json::Map::new();
+            values.insert(name.clone(), value);
+            if let Err(error) = self.atlas_call(state, "set_controls", json!({ "values": values })).await {
+                restored.notes.push(format!("control {name} was not restored: {error}"));
+            }
+        }
         let Some(story) = session.story else {
             return restored;
         };
@@ -692,11 +707,6 @@ impl Supervisor {
             return restored;
         }
         restored.story = Some(story);
-        if let Some(name) = session.environment {
-            if let Err(error) = self.atlas_call(state, "set_environment", json!({ "name": name })).await {
-                restored.notes.push(format!("could not set the environment {name}: {error}"));
-            }
-        }
         if let Some(view) = session.view {
             if let Err(error) = self.atlas_call(state, "set_view", json!({ "view": view })).await {
                 restored.notes.push(format!("could not set the view {view}: {error}"));

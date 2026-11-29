@@ -69,7 +69,9 @@ fn tools() -> Value {
         { "name": "list_stories", "description": "Stories of the fake catalog.", "inputSchema": empty },
         { "name": "select_story", "description": "Selects a story.", "inputSchema": empty },
         { "name": "set_view", "description": "Sets the matrix view.", "inputSchema": empty },
-        { "name": "set_environment", "description": "Sets the environment.", "inputSchema": empty },
+        { "name": "set_environment", "description": "Applies a set of control values.", "inputSchema": empty },
+        { "name": "get_controls", "description": "Controls of the surroundings.", "inputSchema": empty },
+        { "name": "set_controls", "description": "Sets control values.", "inputSchema": empty },
         { "name": "get_args", "description": "Args of the selected story.", "inputSchema": empty },
         { "name": "set_args", "description": "Sets arg values.", "inputSchema": empty },
     ])
@@ -84,7 +86,8 @@ const ENVIRONMENTS: [&str; 2] = ["Dark", "Light"];
 struct Session {
     story: Option<&'static str>,
     view: &'static str,
-    environment: &'static str,
+    mode: &'static str,
+    corners: i64,
     text: String,
     radius: i64,
 }
@@ -96,7 +99,8 @@ fn with_session<R>(f: impl FnOnce(&mut Session) -> R) -> R {
     let session = guard.get_or_insert_with(|| Session {
         story: None,
         view: VIEWS[0],
-        environment: ENVIRONMENTS[0],
+        mode: ENVIRONMENTS[0],
+        corners: 8,
         text: "Save".to_owned(),
         radius: 8,
     });
@@ -105,6 +109,17 @@ fn with_session<R>(f: impl FnOnce(&mut Session) -> R) -> R {
 
 fn kind_of(story: &str) -> &'static str {
     STORIES.iter().find(|(name, _)| *name == story).map_or("story", |(_, kind)| *kind)
+}
+
+/// The same shape as the real atlas's `get_controls` answer.
+fn controls_report(session: &Session) -> Value {
+    json!({
+        "environments": ENVIRONMENTS,
+        "controls": [
+            { "name": "mode", "type": "enum", "value": session.mode },
+            { "name": "corners", "type": "int", "value": session.corners },
+        ],
+    })
 }
 
 /// The same shape as the real atlas's `get_args` answer.
@@ -129,9 +144,6 @@ fn stateful(name: &str, arguments: &Value) -> Result<Value, String> {
                         "kind": kind,
                         "selected": session.story == Some(*story),
                     });
-                    if session.story == Some(*story) {
-                        entry["environment"] = json!(session.environment);
-                    }
                     if *kind == "variants" {
                         entry["view"] = json!(session.view);
                         entry["views"] = json!(VIEWS);
@@ -172,8 +184,30 @@ fn stateful(name: &str, arguments: &Value) -> Result<Value, String> {
                 return Err(format!("unknown environment \"{wanted}\""));
             };
             with_session(|session| {
-                session.environment = *environment;
+                session.mode = *environment;
+                session.corners = 8;
                 Ok(json!({ "environment": environment }))
+            })
+        }
+        "get_controls" => with_session(|session| Ok(controls_report(session))),
+        "set_controls" => {
+            let values = arguments["values"].as_object().cloned().unwrap_or_default();
+            with_session(|session| {
+                for (key, value) in &values {
+                    match key.as_str() {
+                        "mode" => {
+                            session.mode = ENVIRONMENTS
+                                .iter()
+                                .find(|name| value.as_str() == Some(**name))
+                                .ok_or("control \"mode\" expects Dark or Light")?;
+                        }
+                        "corners" => {
+                            session.corners = value.as_i64().ok_or("control \"corners\" expects an integer")?;
+                        }
+                        other => return Err(format!("unknown control \"{other}\"")),
+                    }
+                }
+                Ok(controls_report(session))
             })
         }
         "get_args" => with_session(|session| match session.story {
@@ -243,7 +277,8 @@ fn call(request: &Value, id: Value) -> Option<Value> {
             thread::sleep(Duration::from_secs(10));
             return None;
         }
-        "list_stories" | "select_story" | "set_view" | "set_environment" | "get_args" | "set_args" => {
+        "list_stories" | "select_story" | "set_view" | "set_environment" | "get_controls" | "set_controls"
+        | "get_args" | "set_args" => {
             match stateful(name, arguments) {
                 Ok(value) => json!({ "content": [{ "type": "text", "text": value.to_string() }], "isError": false }),
                 Err(message) => json!({ "content": [{ "type": "text", "text": message }], "isError": true }),

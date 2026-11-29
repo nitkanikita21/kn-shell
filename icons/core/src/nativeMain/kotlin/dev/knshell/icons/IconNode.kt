@@ -2,6 +2,8 @@
 
 package dev.knshell.icons
 
+import dev.knshell.compose.releasePinned
+import dev.knshell.compose.pinned
 import dev.knshell.compose.Color
 import dev.knshell.compose.GtkNode
 import dev.knshell.compose.Modifier
@@ -9,7 +11,6 @@ import dev.knshell.compose.applyModifierFromModule
 import kotlinx.cinterop.COpaquePointer
 import kotlinx.cinterop.CPointer
 import kotlinx.cinterop.ExperimentalForeignApi
-import kotlinx.cinterop.StableRef
 import kotlinx.cinterop.asStableRef
 import kotlinx.cinterop.staticCFunction
 import kotlinx.cinterop.reinterpret
@@ -60,20 +61,15 @@ internal class IconNode(var ref: IconRef, size: Int) : GtkNode(gtk_drawing_area_
 
     private var sizePx: Int = size
 
-    // The draw func receives this as user_data; the widget keeps the node alive.
-    @Suppress("unused")
-    private val selfRef = StableRef.create(this)
-
     init {
         val area = widget.reinterpret<GtkDrawingArea>()
         pinSize(area, size)
-        val self = selfRef
         val draw = staticCFunction { _: CPointer<GtkDrawingArea>?, cr: CPointer<cairo_t>?, w: Int, h: Int, data: COpaquePointer? ->
             val node = data?.asStableRef<IconNode>()?.get()
             if (cr != null && node != null) node.drawNow(cr, w, h)
             Unit
         }
-        gtk_drawing_area_set_draw_func(area, draw.reinterpret(), self.asCPointer(), null)
+        gtk_drawing_area_set_draw_func(area, draw.reinterpret(), pinned(this), releasePinned.reinterpret())
     }
 
     /**

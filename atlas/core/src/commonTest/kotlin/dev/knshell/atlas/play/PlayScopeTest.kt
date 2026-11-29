@@ -35,6 +35,9 @@ class PlayScopeTest {
         }
         override fun type(text: String) { log += "type $text" }
         override suspend fun snapshot(name: String, id: Int?) { log += "snapshot $name ${id ?: "stage"}" }
+
+        val frames = mutableListOf<Pair<Int, Int?>>()
+        override suspend fun frame(moment: Int, highlight: Int?) { frames += moment to highlight }
     }
 
     private val driver = FakeDriver()
@@ -69,6 +72,93 @@ class PlayScopeTest {
         }
 
         assertEquals("after step 1 (press Left): b: expected selected true, got false", message)
+    }
+
+    @Test
+    fun `the log keeps what was done and expected and ends at the failure`() {
+        val scope = PlayScope(driver)
+
+        assertFailsWith<PlayFailure> {
+            runBlocking {
+                scope.click("a")
+                scope.expect("a").role("tab").selected()
+                scope.snapshot("shown")
+                scope.expect("b").selected()
+                scope.press(Key.Right)
+            }
+        }
+
+        assertEquals(
+            listOf("click a", "expect a: role tab", "expect a: selected true", "snapshot «shown»", "expect b: selected true"),
+            scope.log.map { it.text },
+        )
+        assertEquals("shown", scope.log[3].snapshot)
+        assertEquals(listOf(null, null, null, null, "b: expected selected true, got false"), scope.log.map { it.error })
+    }
+
+    @Test
+    fun `a step on a missing widget is logged as the step that failed`() {
+        val scope = PlayScope(driver)
+
+        assertFailsWith<PlayFailure> { runBlocking { scope.click("nope") } }
+
+        assertEquals("click nope", scope.log.single().text)
+        assertContains(scope.log.single().error!!, "nothing is tagged nope")
+    }
+
+    @Test
+    fun `a frame is taken once at the end of every moment`() {
+        val scope = PlayScope(driver)
+
+        runBlocking<Unit> {
+            scope.expect("a").role("tab")
+            scope.click("b")
+            scope.expect("a").selected()
+            scope.press(Key.Right)
+            scope.finish()
+            scope.finish()
+        }
+
+        // The start, the click on b (id 3), then a key, which leaves the highlight to the focus.
+        assertEquals(listOf(0 to null, 1 to 3, 2 to null), driver.frames)
+        assertEquals(listOf(false, true, false, true), scope.log.map { it.action })
+        assertEquals(listOf("a", "b", "a", null), scope.log.map { it.target })
+    }
+
+    @Test
+    fun `the frame of a failure shows the widget that was expected otherwise`() {
+        val scope = PlayScope(driver)
+
+        assertFailsWith<PlayFailure> {
+            runBlocking<Unit> {
+                scope.click("a")
+                try {
+                    scope.expect("b").selected()
+                } finally {
+                    scope.finish()
+                }
+            }
+        }
+
+        assertEquals(listOf(0 to null, 1 to 3), driver.frames)
+    }
+
+    @Test
+    fun `a step that cannot act still ends with a frame`() {
+        val scope = PlayScope(driver)
+
+        assertFailsWith<PlayFailure> {
+            runBlocking<Unit> {
+                try {
+                    scope.click("nope")
+                } finally {
+                    scope.finish()
+                }
+            }
+        }
+
+        assertEquals(listOf<Pair<Int, Int?>>(0 to null, 1 to null), driver.frames)
+        assertEquals(true, scope.log.single().action)
     }
 
     @Test

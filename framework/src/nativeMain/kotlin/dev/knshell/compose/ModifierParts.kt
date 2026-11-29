@@ -20,7 +20,7 @@ enum class BorderSide {
 }
 
 /**
- * A solid border of [width] CSS pixels on [sides] (all four by default). Unlike the `borderWidth`
+ * A border of [width] CSS pixels on [sides] (all four by default), solid unless [dashed]. Unlike the `borderWidth`
  * of [background] it paints no fill, so it works alone:
  * `Modifier.border(color, sides = setOf(BorderSide.Bottom))` is a hairline under a row.
  */
@@ -29,7 +29,8 @@ fun Modifier.border(
     width: Int = 1,
     sides: Set<BorderSide> = BorderSide.ALL,
     transitionMs: Int = 0,
-): Modifier = with(BorderElement(color, width, sides, transitionMs))
+    dashed: Boolean = false,
+): Modifier = with(BorderElement(color, width, sides, transitionMs, dashed))
 
 /**
  * Colour and font of the `label` nodes inside the widget. The application stylesheet sizes bare

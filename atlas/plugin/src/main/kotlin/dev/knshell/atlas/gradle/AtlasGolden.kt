@@ -1,99 +1,56 @@
 package dev.knshell.atlas.gradle
 
 import org.gradle.api.DefaultTask
+import org.gradle.api.GradleException
 import org.gradle.api.Project
-import org.gradle.api.file.ConfigurableFileCollection
 import org.gradle.api.file.RegularFileProperty
 import org.gradle.api.provider.MapProperty
-import org.gradle.api.provider.Property
 import org.gradle.api.tasks.Exec
 import org.gradle.api.tasks.Input
-import org.gradle.api.tasks.InputFiles
-import org.gradle.api.tasks.Optional
+import org.gradle.api.tasks.InputFile
+import org.gradle.api.tasks.TaskProvider
 import org.gradle.api.tasks.OutputFile
 import org.gradle.api.tasks.PathSensitive
 import org.gradle.api.tasks.PathSensitivity
 import org.gradle.api.tasks.TaskAction
 import org.jetbrains.kotlin.gradle.plugin.mpp.Executable
 import java.io.File
-import java.security.MessageDigest
+import java.util.Properties
 
 /** Name of the file beside the executable that tells the running atlas how to do a golden run. */
 private const val CONFIG_FILE = "atlas-golden.properties"
 private const val COMPOSITOR_PROJECT = ":headless-compositor"
-private const val FONTS_PROPERTY = "atlas.goldenFonts"
-private val FONT_EXTENSIONS = setOf("ttf", "otf", "ttc")
 
 /**
- * Writes the `key=value` file the atlas reads from beside its executable and, when the project pins
- * its fonts, the fontconfig file that shows a golden run those fonts only.
+ * Writes the `key=value` file the atlas reads from beside its executable.
  *
- * `env.KN_ATLAS_GOLDEN_FONTS` records which fonts that is: a digest of the files, or `system`.
+ * `env.KN_ATLAS_GOLDEN_FONTS` records which fonts a run draws with: a digest of the declared
+ * files, or `system`. With fonts missing, `fontsProblem` says so instead and nothing may be drawn.
  */
 abstract class WriteGoldenConfig : DefaultTask() {
     @get:Input
     abstract val entries: MapProperty<String, String>
 
-    @get:Input
-    @get:Optional
-    abstract val fontsDirectory: Property<String>
-
-    @get:InputFiles
-    @get:PathSensitive(PathSensitivity.RELATIVE)
-    abstract val fontFiles: ConfigurableFileCollection
+    /** What the fonts task found. */
+    @get:InputFile
+    @get:PathSensitive(PathSensitivity.NONE)
+    abstract val fonts: RegularFileProperty
 
     @get:OutputFile
     abstract val file: RegularFileProperty
 
-    @get:OutputFile
-    abstract val fontsConfig: RegularFileProperty
-
     @TaskAction
     fun write() {
         val lines = LinkedHashMap(entries.get())
-        val directory = fontsDirectory.orNull?.let(::File)
-        val config = fontsConfig.get().asFile
-        if (directory == null) {
-            config.writeText("<!-- no fonts directory: golden runs use the system fonts -->\n")
-            lines["env.KN_ATLAS_GOLDEN_FONTS"] = "system"
+        val found = FontsResult.read(fonts.get().asFile)
+        val problem = found.problem
+        if (problem != null) {
+            lines["fontsProblem"] = problem.replace('\n', ' ')
         } else {
-            val fonts = directory.walkTopDown()
-                .filter { it.isFile && it.extension.lowercase() in FONT_EXTENSIONS }
-                .sortedBy { it.relativeTo(directory).path }
-                .toList()
-            check(fonts.isNotEmpty()) { "no font files (${FONT_EXTENSIONS.joinToString()}) in $directory" }
-            val digest = MessageDigest.getInstance("SHA-256")
-            fonts.forEach { font ->
-                digest.update(font.relativeTo(directory).path.toByteArray())
-                digest.update(font.readBytes())
-            }
-            config.writeText(fontsConf(directory))
-            lines["env.FONTCONFIG_FILE"] = config.absolutePath
-            lines["env.KN_ATLAS_GOLDEN_FONTS"] = digest.digest().take(8).joinToString("") { "%02x".format(it) }
+            found.golden?.let { lines["env.FONTCONFIG_FILE"] = it }
+            lines["env.KN_ATLAS_GOLDEN_FONTS"] = found.digest
         }
         file.get().asFile.writeText(lines.entries.joinToString("") { "${it.key}=${it.value}\n" })
-    }
-
-    // Only the directory and how glyphs are rasterised: which family stands in for which is left to
-    // fontconfig, so that the pictures are not styled by the tool.
-    private fun fontsConf(directory: File): String {
-        val path = directory.absolutePath.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
-        return """
-            |<?xml version="1.0"?>
-            |<!DOCTYPE fontconfig SYSTEM "urn:fontconfig:fonts.dtd">
-            |<fontconfig>
-            |  <dir>$path</dir>
-            |  <cachedir prefix="xdg">fontconfig</cachedir>
-            |  <match target="font">
-            |    <edit name="antialias" mode="assign"><bool>true</bool></edit>
-            |    <edit name="hinting" mode="assign"><bool>true</bool></edit>
-            |    <edit name="hintstyle" mode="assign"><const>hintslight</const></edit>
-            |    <edit name="rgba" mode="assign"><const>none</const></edit>
-            |    <edit name="embeddedbitmap" mode="assign"><bool>false</bool></edit>
-            |  </match>
-            |</fontconfig>
-            |
-        """.trimMargin()
     }
 }
 
@@ -102,15 +59,21 @@ abstract class WriteGoldenConfig : DefaultTask() {
  *
  *  - `atlasGoldenCheck` renders every story without a screen and compares it with its golden;
  *  - `atlasGoldenRecord` updates the goldens;
- *  - `-Pstory=Group/Entry` narrows either to one story, `-Pgoldens=<dir>` uses other goldens.
+ *  - `-Pstory=Group/Entry` narrows either to one story, `-Pgoldens=<dir>` uses other goldens;
+ *  - `-Patlas.goldenWorkers=N`, or that line in `local.properties`, says how many processes share a
+ *    run on this machine, see [goldenWorkers].
  *
- * The fonts are the project's: `atlas { goldenFonts = … }` or the Gradle property `atlas.goldenFonts`
- * (relative to the root) shows a run those fonts only; without either it sees the system fonts.
+ * A run has the fonts declared in `atlas { fonts … }` and no others; without any, the system fonts.
  *
  * The environment the pictures are drawn in is defined here only. It is written beside the
  * executable, where both these tasks and the check the atlas window starts itself read it.
  */
-internal fun addGoldenTasks(project: Project, binary: Executable, extension: AtlasExtension) {
+internal fun addGoldenTasks(
+    project: Project,
+    binary: Executable,
+    extension: AtlasExtension,
+    fonts: TaskProvider<AtlasFonts>,
+) {
     val root = project.rootProject
     val ownCompositor = extension.compositor
     if (ownCompositor == null && root.findProject(COMPOSITOR_PROJECT) == null) {
@@ -122,8 +85,6 @@ internal fun addGoldenTasks(project: Project, binary: Executable, extension: Atl
     val goldens = project.providers.gradleProperty("goldens").orNull?.let { root.file(it) }
         ?: extension.goldenDir
         ?: project.file("atlas-goldens")
-    val fonts = extension.goldenFonts
-        ?: project.providers.gradleProperty(FONTS_PROPERTY).orNull?.let { root.file(it) }
     val build = project.layout.buildDirectory.get().asFile
     val output = File(build, "atlas-golden")
     val sandbox = File(build, "atlas-golden-env")
@@ -132,7 +93,8 @@ internal fun addGoldenTasks(project: Project, binary: Executable, extension: Atl
     val environment = linkedMapOf(
         // Software rendering: the GPU and its driver play no part.
         "GSK_RENDERER" to "cairo",
-        "GDK_SCALE" to "1",
+        // The compositor's output has this many pixels for each logical one.
+        "HEADLESS_COMPOSITOR_SCALE" to extension.goldenScale.toString(),
         "GDK_DPI_SCALE" to "1",
         "GTK_THEME" to "Default",
         // No desktop settings: not through the portal, not from dconf, not from settings.ini.
@@ -145,18 +107,23 @@ internal fun addGoldenTasks(project: Project, binary: Executable, extension: Atl
         "XDG_CACHE_HOME" to File(sandbox, "cache").absolutePath,
     )
 
+    val local = project.providers.fileContents(root.layout.projectDirectory.file("local.properties")).asText.orNull
+    val workers = goldenWorkers(
+        project.providers.gradleProperty(WORKERS_PROPERTY).orNull,
+        local?.let { text -> Properties().apply { load(text.reader()) }.getProperty(WORKERS_PROPERTY) },
+        extension.goldenWorkers,
+        Runtime.getRuntime().availableProcessors(),
+    )
+
     val configFile = File(binary.outputDirectory, CONFIG_FILE)
     val config = project.tasks.register("atlasGoldenConfig", WriteGoldenConfig::class.java) { task ->
         task.description = "Tells the atlas executable how to run its golden check."
         task.file.set(configFile)
-        task.fontsConfig.set(File(sandbox, "fonts.conf"))
-        if (fonts != null) {
-            task.fontsDirectory.set(fonts.absolutePath)
-            task.fontFiles.from(project.fileTree(fonts))
-        }
+        task.fonts.set(fonts.flatMap { it.result })
         task.entries.put("compositor", compositor.absolutePath)
         task.entries.put("goldens", goldens.absolutePath)
         task.entries.put("output", output.absolutePath)
+        task.entries.put("workers", workers.toString())
         environment.forEach { (key, value) -> task.entries.put("env.$key", value) }
     }
     // Whoever builds the atlas (an IDE, `atlas-mcp` calling the link task) gets the file too.
@@ -173,18 +140,26 @@ internal fun addGoldenTasks(project: Project, binary: Executable, extension: Atl
             task.dependsOn(binary.linkTaskProvider, config)
             task.workingDir = project.projectDir
             val command = mutableListOf(
-                compositor.absolutePath,
-                "--",
                 binary.outputFile.absolutePath,
                 "--golden=${goldens.absolutePath}",
                 "--golden-out=${output.absolutePath}",
             )
+            if (workers > 1) {
+                // That process draws nothing; it starts the compositors of its workers.
+                command += listOf("--workers=$workers", "--compositor=${compositor.absolutePath}")
+            } else {
+                command.addAll(0, listOf(compositor.absolutePath, "--"))
+            }
             if (record) command += "--record"
             if (story != null) command += "--story=$story"
             task.commandLine(command)
             task.doFirst {
-                configFile.readLines()
-                    .filter { it.startsWith("env.") }
+                val lines = configFile.readLines()
+                lines.firstOrNull { it.startsWith("fontsProblem=") }?.let {
+                    // Pictures in other fonts would all differ, or worse, be recorded.
+                    throw GradleException(it.substringAfter('='))
+                }
+                lines.filter { it.startsWith("env.") }
                     .forEach { line ->
                         task.environment(line.removePrefix("env.").substringBefore('='), line.substringAfter('='))
                     }

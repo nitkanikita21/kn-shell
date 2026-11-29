@@ -20,12 +20,14 @@ internal val AtlasTools: JsonArray = JsonArray(
     listOf(
         tool(
             "list_stories",
-            "List every story as \"Group/Entry\" with its kind (story or variants) and whether it is selected.",
+            "List every story as \"Group/Entry\" with its kind (story or variants) and whether it is selected, " +
+                "and every canvas (kind canvas) by its title.",
         ),
         tool(
             "select_story",
-            "Select a story by its \"Group/Entry\" name (case-insensitive). The preview and the args panel switch to it.",
-            mapOf("story" to field("string", "\"Group/Entry\" name of the story")),
+            "Select a story by its \"Group/Entry\" name, or open a canvas by its title (case-insensitive). " +
+                "The window switches to it.",
+            mapOf("story" to field("string", "\"Group/Entry\" name of a story, or the title of a canvas")),
             listOf("story"),
         ),
         tool(
@@ -49,10 +51,51 @@ internal val AtlasTools: JsonArray = JsonArray(
             required = listOf("view"),
         ),
         tool(
+            "search_stories",
+            "Find stories and canvases by words that occur in their category, group or name, ignoring case.",
+            mapOf("query" to field("string", "Words, such as \"button key\"")),
+            listOf("query"),
+        ),
+        tool(
+            "check_story",
+            "Compare one story or a whole group with its golden pictures and run its play script, on a " +
+                "private display. Without arguments, the selected story. Answers when done, or after 45 s " +
+                "with running=true: then call check_status.",
+            mapOf(
+                "story" to field("string", "\"Group/Entry\" name of the story"),
+                "group" to field("string", "Group title, to check all its stories"),
+            ),
+        ),
+        tool(
+            "check_status",
+            "The result of the latest check, waiting up to 45 s while it still runs.",
+        ),
+        tool(
+            "set_width",
+            "Hold the preview to a width, to see how a story takes a narrow place.",
+            mapOf("width" to field("integer", "320, 640, or 0 for the free width")),
+            listOf("width"),
+        ),
+        tool(
             "set_environment",
-            "Show the stories in another environment of the catalog, such as its light theme.",
-            mapOf("name" to field("string", "Environment name, as the sidebar shows it")),
+            "Put the controls of the surroundings to a named golden set of the catalog, such as its light theme.",
+            mapOf("name" to field("string", "Name of the set, as get_controls lists it")),
             listOf("name"),
+        ),
+        tool(
+            "get_controls",
+            "The controls of what surrounds every story and canvas (theme, corners and whatever the catalog " +
+                "declares): values, types, options or ranges, the named sets and the one in effect.",
+        ),
+        tool(
+            "set_controls",
+            "Set several controls of the surroundings at once. All-or-nothing: if any value is invalid, nothing is set.",
+            mapOf("values" to field("object", "Map of control name to new value; a colour is \"#RRGGBB\"")),
+            listOf("values"),
+        ),
+        tool(
+            "reset_controls",
+            "Restore every control of the surroundings to its default value.",
         ),
         tool(
             "focus",

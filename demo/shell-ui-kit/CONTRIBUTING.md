@@ -142,7 +142,8 @@ fun UBadge(
   `setText`, `snapshot`, `expectAbsent`, `expect(tag).role() .name() .description() .text()
   .focused() .enabled() .selected() .expanded() .checked("mixed") .state("valuenow", "5.0")`.
 
-Нову групу додають у `src/linuxX64Atlas/kotlin/atlas/catalog.kt` за категоріями.
+Реєструвати групу ніде не треба: атлас бере кожен не`private` top-level `val` з `group(…)` чи
+`canvas(…)` у `src/linuxX64Atlas`. Місце в сайдбарі задають `category` і назва.
 
 ## Перевірка
 
@@ -153,4 +154,6 @@ fun UBadge(
 ./gradlew :demo:shell-ui-kit:atlasGoldenRecord     # оновити еталони
 ```
 
-Після запису еталони треба переглянути очима: запис приймає будь-який вигляд.
+Еталони не в git, кожна машина записує свої: **спершу `atlasGoldenRecord` на коді без ваших змін**,
+потім правки й `atlasGoldenCheck`. Після запису еталони треба переглянути очима: запис приймає
+будь-який вигляд.

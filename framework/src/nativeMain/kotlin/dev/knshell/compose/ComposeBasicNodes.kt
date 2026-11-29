@@ -11,7 +11,6 @@ package dev.knshell.compose
 import kotlinx.cinterop.CPointer
 import kotlinx.cinterop.COpaquePointer
 import kotlinx.cinterop.ExperimentalForeignApi
-import kotlinx.cinterop.StableRef
 import kotlinx.cinterop.asStableRef
 import kotlinx.cinterop.reinterpret
 import kotlinx.cinterop.staticCFunction
@@ -28,7 +27,6 @@ import kn.gtk.GtkSelectionMode
 import kn.gtk.GtkWidget
 import kn.gtk.PangoEllipsizeMode
 import kn.gtk.cairo_t
-import kn.gtk.g_signal_connect_data
 import kn.gtk.gtk_box_append
 import kn.gtk.gtk_box_insert_child_after
 import kn.gtk.gtk_box_new
@@ -142,25 +140,12 @@ internal class GtkLabelNode : GtkNode(gtk_label_new("")!!) {
 internal class GtkButtonNode(text: String) : GtkNode(gtk_button_new_with_label(text)!!) {
     var onClick: (() -> Unit)? = null
 
-    // Kept alive for the lifetime of the GTK widget: without this the StableRef created
-    // below may be garbage-collected and the handler would receive a dangling pointer.
-    @Suppress("unused")
-    private val selfRef = StableRef.create(this)
-
     init {
-        val ref = selfRef
         val handler = staticCFunction { _: COpaquePointer?, data: COpaquePointer? ->
             data?.asStableRef<GtkButtonNode>()?.get()?.onClick?.invoke()
             Unit
         }
-        g_signal_connect_data(
-            instance = widget,
-            detailed_signal = "clicked",
-            c_handler = handler.reinterpret(),
-            data = ref.asCPointer(),
-            destroy_data = null,
-            connect_flags = 0u,
-        )
+        connectSignal(widget, "clicked", this, handler)
     }
 
     fun setText(text: String) {
@@ -179,25 +164,14 @@ internal class GtkButtonContainerNode : GtkNode(gtk_button_new()!!) {
 
     private val contentBox = gtk_box_new(GtkOrientation.GTK_ORIENTATION_HORIZONTAL, 0)!!
 
-    @Suppress("unused")
-    private val selfRef = StableRef.create(this)
-
     init {
         gtk_button_set_child(widget.reinterpret<GtkButton>(), contentBox)
 
-        val ref = selfRef
         val handler = staticCFunction { _: COpaquePointer?, data: COpaquePointer? ->
             data?.asStableRef<GtkButtonContainerNode>()?.get()?.onClick?.invoke()
             Unit
         }
-        g_signal_connect_data(
-            instance = widget,
-            detailed_signal = "clicked",
-            c_handler = handler.reinterpret(),
-            data = ref.asCPointer(),
-            destroy_data = null,
-            connect_flags = 0u,
-        )
+        connectSignal(widget, "clicked", this, handler)
     }
 
     override fun attachChildAt(index: Int, child: CPointer<GtkWidget>) {
@@ -234,11 +208,7 @@ internal class GtkSliderNode(min: Float, max: Float, step: Float) :
 
     private var programmaticUpdate = false
 
-    @Suppress("unused")
-    private val selfRef = StableRef.create(this)
-
     init {
-        val self = selfRef
         val handler = staticCFunction { _: COpaquePointer?, data: COpaquePointer? ->
             val node = data?.asStableRef<GtkSliderNode>()?.get()
             if (node != null && !node.programmaticUpdate) {
@@ -247,14 +217,7 @@ internal class GtkSliderNode(min: Float, max: Float, step: Float) :
             }
             Unit
         }
-        g_signal_connect_data(
-            instance = widget,
-            detailed_signal = "value-changed",
-            c_handler = handler.reinterpret(),
-            data = self.asCPointer(),
-            destroy_data = null,
-            connect_flags = 0u,
-        )
+        connectSignal(widget, "value-changed", this, handler)
     }
 
     fun setValue(value: Float) {
@@ -270,16 +233,10 @@ internal class GtkCanvasNode(width: Int, height: Int) : GtkNode(gtk_drawing_area
     /** Draw callback supplied by the composable; re-read on every GTK frame. */
     var drawFn: ((CPointer<cairo_t>, Int, Int) -> Unit)? = null
 
-    // Retained for the lifetime of the widget: the draw function receives this
-    // StableRef as user_data, so it must never be collected.
-    @Suppress("unused")
-    private val selfRef = StableRef.create(this)
-
     init {
         gtk_drawing_area_set_content_width(widget.reinterpret<GtkDrawingArea>(), width)
         gtk_drawing_area_set_content_height(widget.reinterpret<GtkDrawingArea>(), height)
 
-        val self = selfRef
         val draw = staticCFunction { _: CPointer<GtkDrawingArea>?, cr: CPointer<cairo_t>?, w: Int, h: Int, data: COpaquePointer? ->
             val node = data?.asStableRef<GtkCanvasNode>()?.get()
             if (cr != null && node != null) {
@@ -287,7 +244,7 @@ internal class GtkCanvasNode(width: Int, height: Int) : GtkNode(gtk_drawing_area
             }
             Unit
         }
-        gtk_drawing_area_set_draw_func(widget.reinterpret(), draw.reinterpret(), self.asCPointer(), null)
+        gtk_drawing_area_set_draw_func(widget.reinterpret(), draw.reinterpret(), pinned(this), releasePinned.reinterpret())
     }
 
     fun requestRedraw() {

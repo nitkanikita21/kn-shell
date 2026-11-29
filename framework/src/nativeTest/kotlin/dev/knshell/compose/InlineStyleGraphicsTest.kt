@@ -22,6 +22,7 @@ import kotlinx.cinterop.reinterpret
 import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 
 /**
  * `InlineStyle` against a real GTK style cascade, with the plain reset installed as in a running
@@ -85,6 +86,23 @@ class InlineStyleGraphicsTest {
         style.setRules(listOf(" trough" to "min-height: 90px;"))
 
         assertEquals(unstyled, height(other))
+    }
+
+    @Test
+    fun `destroying the widget releases its own provider`() {
+        val parent = gtk_box_new(GtkOrientation.GTK_ORIENTATION_VERTICAL, 0)!!
+        val scale = newScale().also { gtk_box_append(parent.reinterpret<GtkBox>(), it) }
+        val before = InlineStyle.ownProviderCount
+        val style = InlineStyle(scale)
+        style.setRules(listOf("" to "min-height: 80px;"))
+        // The same provider, still there, takes the rules that come later.
+        style.setRules(listOf("" to "min-height: 90px;"))
+        assertEquals(before + 1, InlineStyle.ownProviderCount)
+        assertTrue(height(scale) >= 90)
+
+        gtk_box_remove(parent.reinterpret<GtkBox>(), scale)
+
+        assertEquals(before, InlineStyle.ownProviderCount)
     }
 
     @Test

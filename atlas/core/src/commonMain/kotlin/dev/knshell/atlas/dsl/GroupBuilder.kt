@@ -4,55 +4,26 @@ import dev.knshell.atlas.core.entry.DEFAULT_STATE_TARGET
 import dev.knshell.atlas.play.Play
 import dev.knshell.inspect.InteractionState
 import dev.knshell.atlas.core.StoryGroup
-import dev.knshell.atlas.core.arg.Arg
+import dev.knshell.atlas.core.arg.ArgItem
 import dev.knshell.atlas.core.entry.MatrixView
 import dev.knshell.atlas.core.entry.Render
 import dev.knshell.atlas.core.entry.Story
 import dev.knshell.atlas.core.entry.StoryEntry
 import dev.knshell.atlas.core.entry.Variants
-import kotlin.enums.enumEntries
-import kotlin.properties.PropertyDelegateProvider
-import kotlin.properties.ReadOnlyProperty
 
 
 fun group(title: String, category: String? = null, build: GroupBuilder.() -> Unit): StoryGroup =
     GroupBuilder(title, category).apply(build).build()
 
-@AtlasDsl
-class GroupBuilder internal constructor(private val title: String, private val category: String?) {
-    private var docs: String? = null
-
-    private val args = mutableListOf<Arg<*>>()
+class GroupBuilder internal constructor(
+    private val title: String,
+    private val category: String?,
+) : ArgsBuilder(title) {
     private val pending = mutableListOf<() -> StoryEntry>()   // збираємо відкладено
     private var defaultRender: Render? = null
 
-    // --- оголошення аргументів: val size by enum(ButtonSize.Medium) ---
-    private fun <T, A : Arg<T>> declare(make: (String) -> A) =
-        PropertyDelegateProvider<Any?, ReadOnlyProperty<Any?, A>> { _, prop ->
-            val arg = make(prop.name)
-            check(args.none { it.name == arg.name }) { "[$title] duplicate arg '${arg.name}'" }
-            args += arg
-            ReadOnlyProperty { _, _ -> arg }
-        }
-
-    fun string(default: String) = declare { Arg.Text(it, default) }
-    fun boolean(default: Boolean) = declare { Arg.Flag(it, default) }
-    fun <E> choice(options: List<E>, default: E) = declare { Arg.Choice(it, options, default) }
-    inline fun <reified E : Enum<E>> enum(default: E) = choice(enumEntries<E>(), default)
-    fun int(default: Int, range: IntRange) = declare {
-        require(default in range) { "[$title] '$it' default $default is outside $range" }
-        Arg.IntNum(it, default, range)
-    }
-    fun float(default: Float, range: ClosedFloatingPointRange<Float>) = declare {
-        require(default in range) { "[$title] '$it' default $default is outside $range" }
-        Arg.FloatNum(it, default, range)
-    }
-
     // --- рендер ---
     fun render(block: Render) { defaultRender = block }
-
-    /** What the component is for, shown beside its stories. */
-    fun docs(text: String) { docs = text.trimIndent().trim() }
 
     /** A story with its own render, passed as a value. */
     fun story(name: String, render: Render) = story(name, render = render, play = null)
@@ -98,6 +69,15 @@ class GroupBuilder internal constructor(private val title: String, private val c
         entries.groupBy { it.name.lowercase() }.values.forEach { dups ->
             check(dups.size == 1) { "[$title] duplicate story '${dups[0].name}' (names are case-insensitive)" }
         }
-        return StoryGroup(title, args.toList(), entries, category, docs)
+        // What is said before the first control or heading is about the component as a whole.
+        val about = items.takeWhile { it is ArgItem.Docs }.map { (it as ArgItem.Docs).text }
+        return StoryGroup(
+            title,
+            args.toList(),
+            entries,
+            category,
+            docs = about.joinToString("\n\n").ifEmpty { null },
+            layout = items.drop(about.size),
+        )
     }
 }

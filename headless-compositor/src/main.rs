@@ -6,6 +6,8 @@
 //!   private display and exits with the command's status. `HEADLESS_COMPOSITOR_KEYS` names the
 //!   control socket through which it can press keys.
 //!
+//! `HEADLESS_COMPOSITOR_SCALE` (a whole number, default 1) is the scale of the output.
+//!
 //! Without `XDG_RUNTIME_DIR` (a CI container, a bare shell) a private one is made and removed again.
 
 use std::env;
@@ -17,6 +19,9 @@ use std::path::PathBuf;
 use std::process::{Command, ExitCode};
 
 use headless_compositor::Compositor;
+
+/// The variable that gives the output more than one pixel per logical one.
+const SCALE_ENV: &str = "HEADLESS_COMPOSITOR_SCALE";
 
 const USAGE: &str = "usage: headless-compositor [<socket-name>] [-- <command> [<args>...]]";
 
@@ -60,7 +65,8 @@ fn main() -> ExitCode {
 }
 
 fn serve(name: &str, command: Option<Vec<OsString>>) -> ExitCode {
-    let compositor = match Compositor::start(name) {
+    let scale = env::var(SCALE_ENV).ok().and_then(|value| value.parse().ok()).unwrap_or(1);
+    let compositor = match Compositor::start_scaled(name, scale) {
         Ok(compositor) => compositor,
         Err(error) => {
             eprintln!("headless-compositor: cannot start: {error}");

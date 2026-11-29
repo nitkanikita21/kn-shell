@@ -5,6 +5,9 @@
 
 package dev.knshell.shell
 
+import kn.gtk.gtk_widget_unparent
+import dev.knshell.compose.addTimeout
+import dev.knshell.compose.connectSignal
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Composition
 import androidx.compose.runtime.CompositionContext
@@ -15,7 +18,6 @@ import dev.knshell.compose.PLAIN_CLASS
 import kotlinx.cinterop.CPointer
 import kotlinx.cinterop.COpaquePointer
 import kotlinx.cinterop.ExperimentalForeignApi
-import kotlinx.cinterop.StableRef
 import kotlinx.cinterop.asStableRef
 import kotlinx.cinterop.reinterpret
 import kotlinx.cinterop.staticCFunction
@@ -27,8 +29,6 @@ import kn.gtk.GtkOrientation
 import kn.gtk.GtkPopover
 import kn.gtk.GtkWidget
 import kn.gtk.g_source_remove
-import kn.gtk.g_signal_connect_data
-import kn.gtk.g_timeout_add
 import kn.gtk.gtk_box_append
 import kn.gtk.gtk_box_insert_child_after
 import kn.gtk.gtk_box_new
@@ -83,9 +83,7 @@ internal class GtkHoverPopoverNode(
     private var popupSource = 0u
     private var pendingPopup = false
     private var closedByUser = false
-
-    @Suppress("unused")
-    private val selfRef = StableRef.create(this)
+    private var released = false
 
     private val showCallback = staticCFunction { data: COpaquePointer? ->
         data?.asStableRef<GtkHoverPopoverNode>()?.get()?.showNow()
@@ -127,14 +125,7 @@ internal class GtkHoverPopoverNode(
                 data?.asStableRef<GtkHoverPopoverNode>()?.get()?.onClosedByUser()
                 Unit
             }
-            g_signal_connect_data(
-                instance = popupWidget,
-                detailed_signal = "closed",
-                c_handler = closed.reinterpret(),
-                data = selfRef.asCPointer(),
-                destroy_data = null,
-                connect_flags = 0u,
-            )
+            connectSignal(popupWidget, "closed", this, closed)
         }
 
         if (openOnHover) {
@@ -146,7 +137,7 @@ internal class GtkHoverPopoverNode(
         // Development aid: KN_POPOVER_DEBUG=1 pops every popover once, so layout and
         // styling can be checked without moving the pointer.
         if (getenv("KN_POPOVER_DEBUG")?.toKString() == "1") {
-            showSource = g_timeout_add(2000u, showCallback, selfRef.asCPointer())
+            showSource = addTimeout(2000u, this, showCallback)
         }
     }
 
@@ -184,19 +175,11 @@ internal class GtkHoverPopoverNode(
 
     private fun attachClick(target: CPointer<GtkWidget>) {
         val gesture = gtk_gesture_click_new() ?: return
-        val ref = selfRef
         val pressed = staticCFunction { _: COpaquePointer?, _: Int, _: Double, _: Double, data: COpaquePointer? ->
             data?.asStableRef<GtkHoverPopoverNode>()?.get()?.onTriggerClicked()
             Unit
         }
-        g_signal_connect_data(
-            instance = gesture.reinterpret(),
-            detailed_signal = "pressed",
-            c_handler = pressed.reinterpret(),
-            data = ref.asCPointer(),
-            destroy_data = null,
-            connect_flags = 0u,
-        )
+        connectSignal(gesture, "pressed", this, pressed)
         gtk_widget_add_controller(target, gesture.reinterpret<GtkEventController>())
     }
 
@@ -207,6 +190,15 @@ internal class GtkHoverPopoverNode(
     }
 
     override fun cancelAnimations() {
+        if (!released) {
+            released = true
+            cancelledShow()
+            cancelledHide()
+            hideNow()
+            disposeContent()
+            // GTK does not destroy a widget that still has a child of this kind.
+            popover?.let { gtk_widget_unparent(it) }
+        }
         super.cancelAnimations()
         controller?.detach()
         controller = null
@@ -214,7 +206,6 @@ internal class GtkHoverPopoverNode(
 
     private fun attachHover(target: CPointer<GtkWidget>) {
         val motion = gtk_event_controller_motion_new() ?: return
-        val ref = selfRef
         val enter = staticCFunction { _: COpaquePointer?, _: Double, _: Double, data: COpaquePointer? ->
             data?.asStableRef<GtkHoverPopoverNode>()?.get()?.onHoverEnter()
             Unit
@@ -223,22 +214,8 @@ internal class GtkHoverPopoverNode(
             data?.asStableRef<GtkHoverPopoverNode>()?.get()?.onHoverLeave()
             Unit
         }
-        g_signal_connect_data(
-            instance = motion.reinterpret(),
-            detailed_signal = "enter",
-            c_handler = enter.reinterpret(),
-            data = ref.asCPointer(),
-            destroy_data = null,
-            connect_flags = 0u,
-        )
-        g_signal_connect_data(
-            instance = motion.reinterpret(),
-            detailed_signal = "leave",
-            c_handler = leave.reinterpret(),
-            data = ref.asCPointer(),
-            destroy_data = null,
-            connect_flags = 0u,
-        )
+        connectSignal(motion, "enter", this, enter)
+        connectSignal(motion, "leave", this, leave)
         gtk_widget_add_controller(target, motion)
     }
 
@@ -247,7 +224,7 @@ internal class GtkHoverPopoverNode(
         cancelledHide()
         closedByUser = false
         if (shown) return
-        showSource = g_timeout_add(delayMs.toUInt().coerceAtLeast(1u), showCallback, selfRef.asCPointer())
+        showSource = addTimeout(delayMs.toUInt().coerceAtLeast(1u), this, showCallback)
     }
 
     private fun onHoverLeave() {
@@ -259,7 +236,7 @@ internal class GtkHoverPopoverNode(
 
     private fun scheduleHide() {
         cancelledHide()
-        hideSource = g_timeout_add(hideDelayMs.toUInt().coerceAtLeast(1u), hideCallback, selfRef.asCPointer())
+        hideSource = addTimeout(hideDelayMs.toUInt().coerceAtLeast(1u), this, hideCallback)
     }
 
     private fun cancelledShow() {
@@ -278,13 +255,13 @@ internal class GtkHoverPopoverNode(
 
     internal fun showNow() {
         showSource = 0u
-        if (popover == null || shown || pendingPopup) return
+        if (popover == null || shown || pendingPopup || released) return
         ensureComposition()
         // The popover negotiates its size from the child during popup(); mounting the
         // composition and popping in the same call measures a not-yet-laid-out tree (tiny
         // popover) and can trip GTK's ancestor check. Wait one frame instead.
         pendingPopup = true
-        popupSource = g_timeout_add(16u, popupCallback, selfRef.asCPointer())
+        popupSource = addTimeout(16u, this, popupCallback)
     }
 
     internal fun popupNow() {
@@ -311,9 +288,7 @@ internal class GtkHoverPopoverNode(
         shown = false
         // Drop the content composition: the popover surface caches the size it negotiated
         // on the first presentation, so a later show with fresh data must mount anew.
-        composition?.dispose()
-        composition = null
-        contentRoot = null
+        disposeContent()
     }
 
     private fun onClosedByUser() {
@@ -321,9 +296,13 @@ internal class GtkHoverPopoverNode(
         cancelledShow()
         // The surface was dismissed by GTK (outside click); drop the composition so the next
         // open negotiates its size from scratch.
-        composition?.dispose()
-        composition = null
-        contentRoot = null
+        disposeContent()
     }
 
+    private fun disposeContent() {
+        contentRoot?.cancelAnimations()
+        contentRoot = null
+        composition?.dispose()
+        composition = null
+    }
 }

@@ -1,0 +1,324 @@
+<!doctype html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Мокапи: сценарій і полотно атласу</title>
+<style>
+:root{color-scheme:dark;--bg:#0d0f10;--panel:#121516;--panel2:#181c1d;--line:#242a2b;--line2:#333b3c;--fg:#c8d2ce;--dim:#6d7a76;--input:#0b0e0f;--stage:#090b0c;--accent:#7fd6a2;--accent2:#233029;--changed:#e5c07b;--failed:#e06c75;
+ --kbg:#001503;--kcard:#08240f;--kfg:#eaf6ec;--kdim:#8fae96;--kp:#2abd60;--kpf:#00210a;--ksec:#163f21;--kline:#2c5236;--kerr:#e96f67;--kwarn:#ecb244;--kinfo:#5cabe8}
+*{box-sizing:border-box}
+body{margin:0;background:#050606;color:var(--fg);font:12px/1.45 "JetBrains Mono","JetBrainsMono Nerd Font",ui-monospace,monospace;padding:20px}
+h1{font-size:17px;margin:0 0 4px} h2{font-size:15px;margin:30px 0 6px}
+p{margin:0 0 10px;color:var(--dim);max-width:92ch}
+button{font:inherit;color:inherit;background:none;border:0;border-radius:2px;padding:3px 8px;cursor:pointer;white-space:nowrap}
+button:hover{background:var(--panel2)} button.on{background:var(--accent2);color:var(--accent)}
+button:focus-visible,.u:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.seg{display:inline-flex;gap:2px;background:var(--input);padding:2px;border-radius:2px;flex-wrap:wrap}
+.seg button{color:var(--dim)} .seg button.on{color:var(--accent)}
+.pick{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin:8px 0}
+.note{border:1px solid var(--line);background:var(--panel);padding:8px 12px;margin:0 0 8px;max-width:1200px}
+.note b{color:var(--accent);font-weight:600} .note span{color:var(--dim)}
+.scroll{overflow-x:auto}
+.win{width:1200px;height:660px;display:flex;border:1px solid var(--line2);background:var(--bg)}
+.side{width:220px;flex:none;background:var(--panel);border-right:1px solid var(--line);padding:8px;overflow:auto;scrollbar-width:thin;scrollbar-color:var(--line2) var(--panel)}
+.side .s{display:flex;align-items:center;gap:6px;background:var(--input);border:1px solid var(--line2);padding:3px 6px;color:var(--dim);margin-bottom:8px}
+.side .cat{color:var(--dim);margin:6px 0 2px} .side .g{font-weight:700;padding:2px 0;cursor:pointer;display:block;width:100%;text-align:left}
+.side .i{padding:2px 0 2px 16px;color:var(--fg)} .side .i.sel{color:var(--accent);background:var(--accent2)}
+.main{flex:1;display:flex;flex-direction:column;min-width:0}
+.bar{display:flex;gap:8px;align-items:center;padding:5px 8px;border-bottom:1px solid var(--line);background:var(--panel)}
+.grow{flex:1} .cap{color:var(--dim)}
+.body{flex:1;min-height:0;position:relative;overflow:auto;background:var(--stage);scrollbar-width:thin;scrollbar-color:var(--line2) var(--stage)}
+.hidden{display:none!important}
+/* ---- imitation of the kit ---- */
+.k{font-family:"Adwaita Sans",Inter,system-ui,sans-serif;font-size:13px;color:var(--kfg);line-height:1.35}
+.k.light{--kbg:#d2eed8;--kcard:#f8fff8;--kfg:#0f1c12;--kdim:#3f5a46;--kp:#007130;--kpf:#d2eed8;--ksec:#b5e4be;--kline:#a9d2b3;--kerr:#b3261e;--kwarn:#8a5a00;--kinfo:#0c61a6}
+.frame{background:var(--kbg);padding:12px;border-radius:2px}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap} .col{display:flex;flex-direction:column;gap:8px;align-items:flex-start}
+.u{display:inline-flex;align-items:center;justify-content:center;gap:6px;height:32px;padding:0 12px;border-radius:8px;font:600 13px "Adwaita Sans",Inter,sans-serif;border:1px solid transparent;background:var(--kp);color:var(--kpf);cursor:pointer;white-space:nowrap}
+.u:hover{background:var(--kp);filter:brightness(1.12)}
+.u.outline{background:transparent;color:var(--kfg);border-color:var(--kline)} .u.soft{background:color-mix(in srgb,var(--c,var(--kp)) 16%,transparent);color:var(--c,var(--kp))}
+.u.subtle{background:color-mix(in srgb,var(--c,var(--kp)) 10%,transparent);color:var(--c,var(--kp));border-color:color-mix(in srgb,var(--c,var(--kp)) 35%,transparent)}
+.u.ghost{background:transparent;color:var(--c,var(--kp))} .u.link{background:transparent;color:var(--c,var(--kp));text-decoration:underline}
+.u.solid{background:var(--c,var(--kp))} .u.sm{height:26px;font-size:12px;padding:0 9px} .u.lg{height:40px;font-size:14px;padding:0 16px} .u.xs{height:22px;font-size:11px;padding:0 7px}
+.is-hover{filter:brightness(1.18)} .is-focus{outline:2px solid var(--kp);outline-offset:2px} .is-press{filter:brightness(.85)} .is-off{opacity:.45;pointer-events:none}
+.badge{display:inline-block;padding:1px 8px;border-radius:6px;font-weight:600;font-size:12px;background:color-mix(in srgb,var(--c,var(--kp)) 16%,transparent);color:var(--c,var(--kp))}
+.tabs{display:inline-flex;gap:2px;background:var(--ksec);padding:3px;border-radius:8px}
+.tabs span{white-space:nowrap;padding:4px 12px;border-radius:6px;color:var(--kdim);cursor:pointer} .tabs span.on{background:var(--kp);color:var(--kpf);font-weight:600} .tabs span.off{opacity:.45;cursor:default}
+.tabs span.f{outline:2px solid var(--kp);outline-offset:1px} .panel{padding:6px 10px;border-radius:6px} .panel.f{outline:2px solid var(--kp)}
+.input{display:inline-flex;align-items:center;height:32px;width:200px;padding:0 10px;border:1px solid var(--kline);border-radius:8px;background:var(--kcard);color:var(--kfg);font:inherit}
+.chk{display:inline-flex;gap:8px;align-items:center;cursor:pointer} .box{width:18px;height:18px;border-radius:5px;border:1px solid var(--kline);background:var(--kcard);display:grid;place-items:center;font-size:12px;color:var(--kpf)}
+.box.on{background:var(--kp);border-color:var(--kp)} .box.radio{border-radius:50%}
+.sw{width:36px;height:20px;border-radius:10px;background:var(--ksec);padding:2px;display:flex} .sw i{width:16px;height:16px;border-radius:50%;background:var(--kfg)} .sw.on{background:var(--kp);justify-content:flex-end} .sw.on i{background:var(--kpf)}
+.bar2{width:200px;height:8px;border-radius:4px;background:var(--ksec);overflow:hidden} .bar2 i{display:block;height:100%;width:62%;background:var(--kp)}
+.card{border:1px solid var(--kline);background:var(--kcard);border-radius:12px;padding:10px 14px}
+.alert{display:flex;gap:8px;padding:10px 12px;border-radius:8px;background:color-mix(in srgb,var(--c) 14%,transparent);color:var(--c);width:300px}
+.menu{border:1px solid var(--kline);background:var(--kcard);border-radius:8px;padding:4px;width:180px} .menu div{padding:4px 8px;border-radius:5px} .menu div.a{background:var(--ksec)}
+.kbd{display:inline-block;border:1px solid var(--kline);border-bottom-width:2px;background:var(--kcard);border-radius:6px;padding:0 6px;font:12px "JetBrains Mono",monospace}
+.av{width:32px;height:32px;border-radius:50%;background:var(--ksec);display:grid;place-items:center;font-weight:700}
+.dlg{border:1px solid var(--kline);background:var(--kcard);border-radius:12px;width:300px;box-shadow:0 12px 30px #0007} .dlg>div{padding:10px 14px} .dlg>div+div{border-top:1px solid var(--kline)}
+.acc{width:280px;border:1px solid var(--kline);border-radius:10px;background:var(--kcard)} .acc div{padding:7px 12px;cursor:pointer} .acc div+div{border-top:1px solid var(--kline)}
+.c-secondary{--c:var(--kdim)} .c-success{--c:#53bd70} .c-info{--c:var(--kinfo)} .c-warning{--c:var(--kwarn)} .c-error{--c:var(--kerr)} .c-neutral{--c:var(--kfg)}
+.light .c-success{--c:#106b2d}
+.keycap{display:inline-block;min-width:22px;text-align:center;border:1px solid var(--line2);border-bottom-width:3px;background:var(--panel2);border-radius:4px;padding:1px 7px;color:var(--fg);font-weight:600}
+/* ---- A: filmstrip ---- */
+.film{display:flex;flex-wrap:wrap;gap:6px 0;padding:14px;align-items:stretch}
+.shot{border:1px solid var(--line);background:var(--panel);width:282px;display:flex;flex-direction:column}
+.shot.bad{border:2px solid var(--failed)}
+.shot header{display:flex;gap:8px;align-items:center;padding:5px 8px;border-bottom:1px solid var(--line)}
+.shot .frame{transform-origin:left top;min-height:92px;overflow:hidden}
+.shot .frame .tabs span{padding:3px 5px;font-size:11.5px}
+.checks{padding:6px 8px;display:flex;flex-direction:column;gap:2px;color:var(--dim)} .checks .ok{color:var(--accent)} .checks .no{color:var(--failed)}
+.arrow{align-self:center;color:var(--dim);padding:0 4px;text-align:center;width:40px}
+/* ---- B: player ---- */
+.player{display:flex;height:100%}
+.steps{width:300px;flex:none;border-right:1px solid var(--line);overflow:auto;background:var(--panel)}
+.steps button{display:flex;gap:8px;width:100%;text-align:left;border-radius:0;padding:4px 10px;align-items:center}
+.steps .n{color:var(--dim);width:20px;text-align:right}
+.stagebig{flex:1;display:flex;flex-direction:column;min-width:0}
+.screen{flex:1;display:grid;place-items:center;position:relative}
+.screen .frame{transform:scale(1.5);padding:18px}
+.over{position:absolute;top:14px;left:50%;transform:translateX(-50%);display:flex;gap:8px;align-items:center;background:var(--panel2);border:1px solid var(--line2);padding:6px 12px}
+.timeline{display:flex;gap:3px;align-items:center;padding:8px 12px;border-top:1px solid var(--line);background:var(--panel)}
+.tick{flex:1;height:20px;border:1px solid var(--line2);cursor:pointer;display:grid;place-items:center;font-size:10px;color:var(--dim);padding:0}
+.tick.ok{background:var(--accent2)} .tick.no{background:#3a1c20;color:var(--failed)} .tick.on{outline:2px solid var(--accent);color:var(--fg)}
+.explain{padding:8px 14px;border-top:1px solid var(--line);min-height:56px}
+.target{outline:2px dashed var(--changed)!important;outline-offset:3px}
+/* ---- C: graph ---- */
+.graph{position:relative;width:978px;height:560px;margin:0 auto}
+.graph svg{position:absolute;inset:0}
+.node{position:absolute;width:250px;border:1px solid var(--line2);background:var(--panel)}
+.node header{padding:3px 8px;color:var(--dim);border-bottom:1px solid var(--line);display:flex;justify-content:space-between}
+.node .frame .tabs span{padding:2px 4px;font-size:10.5px} .node .frame{padding:8px} .node .panel{font-size:11px;padding:3px 6px}
+.node.on{border-color:var(--accent)}
+.edge{position:absolute;transform:translate(-50%,-50%);background:var(--stage);padding:1px 2px}
+/* ---- canvas ---- */
+.canvas{position:absolute;inset:0;overflow:hidden;cursor:grab;background-image:radial-gradient(#1d2324 1px,transparent 1px);background-size:24px 24px}
+.canvas.drag{cursor:grabbing}
+.world{position:absolute;left:0;top:0;transform-origin:0 0}
+.board{position:absolute;border:1px solid var(--line2);background:var(--panel)}
+.board>header{padding:5px 10px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;gap:14px;white-space:nowrap}
+.board>header b{font-weight:700} .board>header span{color:var(--dim)}
+.board .frame{border-radius:0}
+.board.sel{outline:2px solid var(--accent)}
+.heading{position:absolute;font:700 34px "JetBrains Mono",monospace;color:var(--dim);white-space:nowrap}
+.far{position:absolute;inset:0;display:none;place-items:center;background:var(--panel);font:700 38px "JetBrains Mono",monospace;color:var(--fg);text-align:center;border:1px solid var(--line2)}
+.world.faraway .far{display:grid} .world.faraway .heading{font-size:64px}
+.zoom{position:absolute;right:10px;bottom:10px;display:flex;gap:2px;background:var(--panel);border:1px solid var(--line2);padding:2px;z-index:2}
+.mini{position:absolute;left:10px;bottom:10px;width:180px;height:110px;background:var(--panel);border:1px solid var(--line2);z-index:2;overflow:hidden;cursor:pointer}
+.mini i{position:absolute;background:var(--line2)} .mini b{position:absolute;border:1px solid var(--accent)}
+.tip{position:absolute;left:10px;top:10px;color:var(--dim);background:var(--panel);border:1px solid var(--line);padding:4px 10px;z-index:2;pointer-events:none}
+.args{scrollbar-width:thin;scrollbar-color:var(--line2) var(--panel);width:250px;flex:none;background:var(--panel);border-left:1px solid var(--line);padding:10px;overflow:auto}
+.args label{display:block;color:var(--dim);margin:8px 0 3px} .args .ctl{background:var(--input);border:1px solid var(--line2);padding:3px 8px}
+table.m{border-collapse:collapse} table.m td,table.m th{border:1px solid var(--line);padding:8px 10px;text-align:left;vertical-align:middle;background:var(--kbg)} table.m th{background:var(--panel);font-weight:400;color:var(--dim);font-family:"JetBrains Mono",monospace;font-size:12px}
+pre{max-width:1200px;overflow:auto;background:var(--panel);border:1px solid var(--line);padding:10px 14px;margin:0;color:var(--fg)}
+</style>
+</head>
+<body>
+<h1>Мокапи: сценарій і полотно атласу</h1>
+<p>Клікабельні імітації в HTML. Перемикайте варіанти кнопками; можна обрати по одному з кожного розділу або поєднати.</p>
+
+<h2>1. Сценарій play — обрано «Плеєр»</h2>
+<div class="pick">
+  <span class="seg" id="sPick"><button data-v="film">А · Кіноплівка</button><button data-v="player" class="on">Б · Плеєр ✓</button><button data-v="graph">В · Схема переходів</button></span>
+  <span class="seg" id="sState"><button data-v="ok" class="on">пройшов</button><button data-v="fail">упав</button></span>
+</div>
+<div class="note" id="sNote"></div>
+<div class="scroll"><div class="win">
+  <div class="side"><div class="s">⌕ пошук stories</div><div class="cat">Navigation</div><span class="g">⌄ UTabs</span><div class="i">Playground</div><div class="i">States</div><div class="i sel">Keyboard <span id="sBadge"></span></div><div class="i">Manual activation</div><div class="i">Accessibility</div></div>
+  <div class="main">
+    <div class="bar"><span class="seg"><button>Preview</button><button class="on">Сценарій</button></span><span class="grow"></span><span class="cap" id="sSum"></span><button>▷ Прогнати ще раз</button></div>
+    <div class="body k" id="sBody"></div>
+  </div>
+</div></div>
+
+<h2>2. Канвас: окрема сторінка поруч із групами</h2>
+<p>Канвас стоїть у дереві поруч із групами. У ньому ви самі складаєте блоки: приклади, цілі екрани чи мокапи, а також готові stories й матриці. Усе живе: можна натискати.</p>
+<div class="pick">
+  <span class="cap">Тема:</span><span class="seg" id="cTheme"><button data-v="dark" class="on">Dark</button><button data-v="light">Light</button></span>
+  <span class="cap">Розкладка блоків:</span><span class="seg" id="cLayout"><button data-v="auto" class="on">секції та ряди (з порядку в коді)</button><button data-v="free">вільна (перетягувати мишею)</button></span>
+</div>
+<div class="note" id="cNote"></div>
+<div class="scroll"><div class="win" style="height:720px">
+  <div class="side" id="cSide"></div>
+  <div class="main">
+    <div class="bar"><b id="cTitle"></b><span class="grow"></span><span class="cap" id="cCount"></span><button id="cOne">▷ Перевірити канвас</button></div>
+    <div class="body" id="cBody"></div>
+  </div>
+</div></div>
+<h2>Як це описується в коді</h2>
+<pre>val kitCanvas = canvas("UI-кіт", category = "Showcase") {
+    section("Кнопки") {
+        block("Дії") { UButton("Зберегти", onClick = {}); UButton("Скасувати", onClick = {}, variant = Outline) }
+        include(uButtonStories, "Variants")          // готова матриця з групи
+        include(uButtonStories, "States")            // готова story
+    }
+    section("Екрани") {
+        block("Налаштування мережі", width = 420) { NetworkScreen() }
+        block("Панель і сповіщення", width = 640) { ShellMockup() }
+    }
+}</pre>
+
+<script>
+"use strict";
+const $=id=>document.getElementById(id), $$=(q,el=document)=>[...el.querySelectorAll(q)];
+const seg=(id,fn)=>$(id).onclick=e=>{const b=e.target.closest("button"); if(!b) return; for(const x of $(id).children) x.classList.toggle("on",x===b); fn(b.dataset.v);};
+
+/* ================= scenario ================= */
+const names={general:"Загальні",sound:"Звук",network:"Мережа",about:"Про систему"};
+const tabsHtml=(sel,focus,target)=>`<div class="col" style="gap:4px"><div class="tabs">${Object.entries(names).map(([id,n])=>`<span class="${id===sel?"on":""} ${id==="network"?"off":""} ${focus===id?"f":""} ${target===id?"target":""}">${n}</span>`).join("")}</div><div class="panel ${focus==="panel"?"f":""} ${target==="panel"?"target":""}">Розділ «${names[sel]}»</div></div>`;
+const base=[
+ {act:"focus general",key:"фокус",sel:"general",focus:"general",target:"general",checks:["general у фокусі"]},
+ {act:"press Right",key:"→",sel:"sound",focus:"sound",target:"sound",checks:["sound у фокусі","sound вибрана","панель: «Розділ Звук»"]},
+ {act:"press Right",key:"→",sel:"about",focus:"about",target:"about",checks:["about у фокусі","вимкнену «Мережа» пропущено"]},
+ {act:"press Right",key:"→",sel:"general",focus:"general",target:"general",checks:["general у фокусі","коло замкнулося"]},
+ {act:"press Left",key:"←",sel:"about",focus:"about",target:"about",checks:["about вибрана"]},
+ {act:"press Home",key:"Home",sel:"general",focus:"general",target:"general",checks:["general вибрана"]},
+ {act:"press End",key:"End",sel:"about",focus:"about",target:"about",checks:["about вибрана"]},
+ {act:"press Tab",key:"Tab",sel:"about",focus:"panel",target:"panel",checks:["панель у фокусі"]},
+ {act:"press Shift+Tab",key:"⇧ Tab",sel:"about",focus:"about",target:"about",checks:["about у фокусі"],snap:"keyboard"}];
+let sv="player", failing=false, cur=1, playing=null;
+const steps=()=>base.map((s,i)=>({...s,checks:[...s.checks],error:failing&&i===6?"about: очікувалось «вибрана», є «не вибрана»":null,skipped:failing&&i>6,
+  sel:failing&&i===6?"general":s.sel,focus:failing&&i===6?"general":s.focus})).filter(s=>!s.skipped);
+function film(){
+  return `<div class="film">`+steps().map((s,i,all)=>`<div class="shot ${s.error?"bad":""}"><header><span class="cap">${i+1}</span><span class="keycap">${s.key}</span><span class="cap">${s.act}</span></header>
+   <div class="frame">${tabsHtml(s.sel,s.focus)}</div><div class="checks">${s.checks.map((c,j)=>s.error&&j===0?`<span class="no">✕ ${s.error}</span>`:`<span class="ok">✓ <span class="cap">${c}</span></span>`).join("")}${s.snap?`<span class="cap">▣ snapshot «${s.snap}»</span>`:""}</div></div>`+(i<all.length-1?`<div class="arrow">→<br><small>${all[i+1].key}</small></div>`:"")).join("")+`</div>`;
+}
+function player(){
+  const all=steps(); cur=Math.min(cur,all.length-1); const s=all[cur];
+  return `<div class="player"><div class="steps">${all.map((x,i)=>`<button data-step="${i}" class="${i===cur?"on":""}"><span style="color:${x.error?"var(--failed)":"var(--accent)"}">${x.error?"✕":"✓"}</span><span class="n">${i+1}</span><span class="keycap">${x.key}</span><span class="cap">${x.act}</span></button>`).join("")}</div>
+  <div class="stagebig"><div class="screen"><div class="over"><span class="cap">крок ${cur+1} з ${all.length}</span><span class="keycap">${s.key}</span></div><div class="frame">${tabsHtml(s.sel,s.focus,s.target)}</div></div>
+  <div class="explain">${s.checks.map((c,j)=>s.error&&j===0?`<div style="color:var(--failed)">✕ ${s.error}</div>`:`<div><span style="color:var(--accent)">✓</span> ${c}</div>`).join("")}<div class="cap">жовтий пунктир: віджет, якого стосується крок</div></div>
+  <div class="timeline"><button data-go="-1" aria-label="Попередній крок">⏮</button><button data-play aria-label="Програти">${playing?"⏸":"▶"}</button><button data-go="1" aria-label="Наступний крок">⏭</button>${all.map((x,i)=>`<button class="tick ${x.error?"no":"ok"} ${i===cur?"on":""}" data-step="${i}">${x.key}</button>`).join("")}</div></div></div>`;
+}
+function graph(){
+  const at={general:[364,24],sound:[690,200],about:[364,380],panel:[20,200]};
+  const node=(id,sel,focus,label,count)=>`<div class="node ${id==="general"?"on":""}" style="left:${at[id][0]}px;top:${at[id][1]}px${failing&&id==="about"?";border:2px solid var(--failed)":""}"><header><span>${label}</span><span>×${count}</span></header><div class="frame">${tabsHtml(sel,focus)}</div></div>`;
+  const edges=[["M 614 80 C 720 80 790 110 800 195",[740,98],"→",1],["M 790 305 C 780 400 720 430 620 435",[742,404],"→",2],["M 440 378 C 390 300 390 200 440 140",[396,262],"Home",3],["M 545 140 C 610 210 610 300 545 375",[594,262],"End",3],["M 364 450 C 260 450 160 400 140 308",[220,425],"Tab",1],["M 272 262 C 330 280 380 320 410 376",[340,296],"⇧ Tab",1]];
+  return `<div class="graph"><svg viewBox="0 0 978 560" width="978" height="560"><defs><marker id="ah" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path d="M0 0L6 3L0 6z" fill="#6d7a76"/></marker></defs>${edges.map((e,i)=>`<path d="${e[0]}" fill="none" stroke="${failing&&i===3?"#e06c75":"#4a5555"}" stroke-width="1.5" marker-end="url(#ah)"/>`).join("")}</svg>
+  ${node("general","general","general","старт: «Загальні» у фокусі",3)}${node("sound","sound","sound","«Звук» у фокусі",1)}${node("about","about","about","«Про систему» у фокусі",4)}${node("panel","about","panel","панель у фокусі",1)}
+  ${edges.map((e,i)=>`<div class="edge" style="left:${e[1][0]}px;top:${e[1][1]}px"><span class="keycap" style="${failing&&i===3?"border-color:var(--failed);color:var(--failed)":""}">${e[2]}</span></div>`).join("")}
+  ${failing?'<div style="position:absolute;left:20px;top:500px;color:var(--failed)">✕ крок 7 (End): about очікувалась вибраною, а вибраною лишилась general</div>':""}</div>`;
+}
+const sNotes={film:'<b>Кіноплівка.</b> Кожна дія — окремий кадр, між кадрами натиснута клавіша, під кадром перевірки. <span>Увесь сценарій видно одразу; добре, щоб переглянути поведінку. Довгі сценарії займають багато місця.</span>',
+ player:'<b>Плеєр.</b> Один великий кадр, шкала кроків, ▶ програє сценарій, ← → гортають; пунктир показує, якого віджета стосується крок. <span>Найкраще, щоб розбиратися, чому крок упав. Одночасно видно лише один стан.</span>',
+ graph:'<b>Схема переходів.</b> Однакові стани зведені в один вузол, клавіші стали стрілками. <span>Видно саму логіку клавіатури, як у таблиці WAI-ARIA. Для сценаріїв, де кожен крок дає новий стан (набір тексту), схема перетворюється на ланцюжок.</span>'};
+function scenario(){
+  $("sBody").innerHTML={film,player,graph}[sv](); $("sNote").innerHTML=sNotes[sv];
+  $("sSum").innerHTML=failing?'<span style="color:var(--failed)">упав на кроці 7</span>':'<span style="color:var(--accent)">9 кроків, усе пройшло</span>';
+  $("sBadge").innerHTML=failing?'<span style="color:var(--failed)">▷</span>':"";
+}
+function stop(){clearInterval(playing); playing=null;}
+seg("sPick",v=>{stop(); sv=v; scenario();}); seg("sState",v=>{stop(); failing=v==="fail"; cur=failing?6:1; scenario();});
+$("sBody").onclick=e=>{const b=e.target.closest("button"); if(!b||sv!=="player") return;
+  if(b.dataset.step!==undefined){stop(); cur=+b.dataset.step;}
+  else if(b.dataset.go){stop(); cur=(cur+ +b.dataset.go+steps().length)%steps().length;}
+  else if(b.hasAttribute("data-play")){ if(playing) stop(); else playing=setInterval(()=>{cur=(cur+1)%steps().length; scenario(); if(cur===steps().length-1) stop(), scenario();},900);}
+  scenario();};
+addEventListener("keydown",e=>{if(sv!=="player"||!["ArrowLeft","ArrowRight"].includes(e.key)) return; const r=$("sBody").getBoundingClientRect(); if(r.bottom<0||r.top>innerHeight) return; e.preventDefault(); stop(); cur=(cur+(e.key==="ArrowRight"?1:-1)+steps().length)%steps().length; scenario();});
+
+/* ================= canvas ================= */
+const colors=["primary","secondary","success","info","warning","error","neutral"], variants=["solid","outline","soft","subtle","ghost","link"];
+const btn=(t="Зберегти",c="",extra="")=>`<button class="u ${c} ${extra}" data-live="count">${t}</button>`;
+const matrix=()=>`<table class="m"><tr><th></th>${variants.map(v=>`<th>${v}</th>`).join("")}</tr>${colors.map(c=>`<tr><th>${c}</th>${variants.map(v=>`<td>${btn("Зберегти",c==="primary"?"":"c-"+c,v+" sm")}</td>`).join("")}</tr>`).join("")}</table>`;
+const tabsLive=`<div class="col"><div class="tabs" data-live="tabs"><span class="on">Загальні</span><span>Звук</span><span class="off">Мережа</span><span>Про систему</span></div></div>`;
+const check=(t,on)=>`<span class="chk" data-live="check"><span class="box ${on?"on":""}">${on?"✓":""}</span>${t}</span>`;
+const swtch=(t,on)=>`<span class="chk" data-live="switch"><span class="sw ${on?"on":""}"><i></i></span>${t}</span>`;
+const demo={
+ UButton:`<div class="row">${btn()}${btn("Скасувати","","outline")}${btn("Видалити","c-error","solid")}${btn("Недоступна","","is-off")}</div>`,
+ UBadge:`<div class="row"><span class="badge">Нове</span><span class="badge c-warning">Увага</span><span class="badge c-error">12</span></div>`,
+ UCard:`<div class="card">Підключено до «home-5G».</div>`, USeparator:`<div style="width:220px;border-top:1px solid var(--kline)"></div>`,
+ UKbd:`<div class="row"><span class="kbd">Ctrl</span><span class="kbd">K</span></div>`, UAvatar:`<div class="row"><span class="av">АБ</span><span class="av">ОП</span></div>`,
+ UProgress:`<div class="bar2"><i></i></div>`, USkeleton:`<div class="col"><div class="bar2"></div><div class="bar2" style="width:130px"></div></div>`,
+ UAlert:`<div class="alert c-warning"><b>⚠</b><span><b>Мало місця</b><br>Лишилось 2 ГБ.</span></div>`,
+ UToast:`<div class="card" style="width:260px"><b>Збережено</b><br><span style="color:var(--kdim)">~/Pictures/shot.png</span></div>`,
+ UInput:`<input class="input" placeholder="Пошук…" aria-label="Пошук">`, UFormField:`<div class="col"><b>Ім'я хоста</b><input class="input" value="workstation" aria-label="Ім'я хоста"><span style="color:var(--kdim)">Лише латиниця.</span></div>`,
+ UCheckbox:`<div class="col">${check("Увімкнено",true)}${check("Вимкнено",false)}</div>`, USwitch:`<div class="col">${swtch("Wi-Fi",true)}${swtch("Bluetooth",false)}</div>`,
+ URadioGroup:`<div class="col" data-live="radio"><span class="chk"><span class="box radio on">●</span>Згори</span><span class="chk"><span class="box radio"></span>Знизу</span></div>`,
+ USlider:`<input type="range" value="40" style="width:200px;accent-color:var(--kp)" aria-label="Гучність">`, USelect:`<div class="input" style="justify-content:space-between">Adwaita Sans <span>⌄</span></div>`,
+ UTabs:tabsLive, UAccordion:`<div class="acc" data-live="acc"><div>⌄ Мережа<br><small style="color:var(--kdim)">Підключено.</small></div><div>› Звук</div></div>`,
+ UTooltip:`<div class="col"><span class="card" style="padding:4px 10px">Копіювати <span class="kbd">Ctrl</span></span>${btn("⧉","","outline")}</div>`,
+ UPopover:`<div class="col">${btn("Гучність ⌄","","outline")}<div class="card">Вимкнути звук</div></div>`,
+ UDropdownMenu:`<div class="col">${btn("Меню ⌄","","outline")}<div class="menu"><div class="a">Редагувати</div><div>Копіювати</div><div style="color:var(--kerr)">Вийти</div></div></div>`,
+ UModal:`<div class="dlg"><div><b>Видалити простір?</b><br><span style="color:var(--kdim)">Вікна переїдуть у перший.</span></div><div class="row" style="justify-content:flex-end">${btn("Скасувати","","outline sm")}${btn("Видалити","c-error","solid sm")}</div></div>`};
+let light=false, layout="auto", page="kit", view={x:24,y:52,z:.72}, clicks=0, chosen="";
+const moved={};
+const network=`<div class="col" style="gap:10px;width:100%"><b style="font-size:15px">Мережа</b>${swtch("Wi-Fi",true)}
+ <div class="acc" style="width:100%" data-live="acc"><div>⌄ home-5G<br><small style="color:var(--kdim)">Підключено · 5 ГГц</small></div><div>› office</div><div>› guest</div></div>
+ <div class="col" style="width:100%"><b>Пароль</b><input class="input" type="password" value="secret123" style="width:100%" aria-label="Пароль"></div>${check("Підключатися автоматично",true)}
+ <div class="row" style="justify-content:flex-end;width:100%">${btn("Забути","c-error","ghost sm")}${btn("Підключити","","sm")}</div></div>`;
+const shell=`<div class="col" style="gap:12px;width:100%"><div class="row" style="justify-content:space-between;width:100%;background:var(--kcard);border-radius:12px;padding:6px 10px">
+ <div class="tabs" data-live="tabs"><span class="on">1</span><span>2</span><span>3</span></div><b>13:48</b><div class="row"><span class="badge">Wi-Fi</span><span class="badge c-warning">42%</span><span class="av" style="width:26px;height:26px;font-size:11px">АБ</span></div></div>
+ <div class="row" style="align-items:flex-start;justify-content:flex-end;width:100%"><div class="col" style="gap:6px"><div class="card" style="width:280px"><b>Чат · Дизайн</b><br><span style="color:var(--kdim)">Подивись на новий фон</span><div class="row" style="margin-top:8px"><input class="input" placeholder="Відповісти…" style="width:150px" aria-label="Відповідь">${btn("→","","sm")}</div></div><div class="card" style="width:280px"><b>Збережено</b><br><span style="color:var(--kdim)">~/Pictures/shot.png</span></div></div></div></div>`;
+const pages={
+ kit:{title:"UI-кіт",sections:[
+  ["Кнопки",[["acts","Дії",330,`<div class="row">${btn()}${btn("Скасувати","","outline")}${btn("Видалити","c-error","solid")}</div>`],
+    ["states","UButton / States",480,`<div class="row">${btn("hover","","is-hover")}${btn("focus","","is-focus")}${btn("pressed","","is-press")}${btn("disabled","","is-off")}</div>`,"include"],
+    ["matrix","UButton / Variants",760,matrix(),"include"]]],
+  ["Форма",[["form","Поля",360,`<div class="col"><b>Ім'я хоста</b><input class="input" value="workstation" style="width:100%" aria-label="Ім'я хоста">${check("Усі сповіщення",true)}${swtch("Bluetooth",false)}<input type="range" value="60" style="width:100%;accent-color:var(--kp)" aria-label="Гучність"></div>`],
+    ["status","Стани й повідомлення",400,`<div class="col"><div class="row"><span class="badge">Нове</span><span class="badge c-warning">Увага</span><span class="badge c-error">12</span></div><div class="alert c-warning" style="width:100%"><b>⚠</b><span><b>Мало місця</b><br>Лишилось 2 ГБ.</span></div><div class="bar2" style="width:100%"><i></i></div></div>`]]],
+  ["Екрани",[["net","Налаштування мережі",420,network],["shell","Панель і сповіщення",640,shell]]]]},
+ shell:{title:"Мокап панелі",sections:[["Панель шелу",[["bar","Панель і сповіщення",640,shell],["net","Налаштування мережі",420,network]]]]}};
+function world(){
+  const data=pages[page]; let html="", y=0;
+  const heights={acts:90,states:90,matrix:372,form:230,status:200,net:420,shell:330,bar:330};
+  for(const [name,blocks] of data.sections){
+    html+=`<div class="heading" style="left:0;top:${y}px;font-size:24px">${name}</div>`; y+=44;
+    let x=0,row=0;
+    for(const [id,title,w,body,kind] of blocks){
+      if(x>0&&x+w>1180){y+=row+24;x=0;row=0;}
+      const at=layout==="free"&&moved[page+id]||[x,y];
+      html+=`<div class="board ${id===chosen?"sel":""}" data-id="${id}" style="left:${at[0]}px;top:${at[1]}px;width:${w}px"><header><b>${title}</b><span>${kind?"зі stories ↗":""}</span></header><div class="frame k ${light?"light":""}">${body}</div></div>`;
+      x+=w+24; row=Math.max(row,heights[id]);
+    }
+    y+=row+48;
+  }
+  return html;
+}
+function apply(){const w=$("world"); w.style.transform=`translate(${view.x}px,${view.y}px) scale(${view.z})`; $("zval").textContent=Math.round(view.z*100)+"%";}
+function zoomAt(f,px,py){const z=Math.min(2,Math.max(.2,view.z*f)); view.x=px-(px-view.x)*z/view.z; view.y=py-(py-view.y)*z/view.z; view.z=z; apply();}
+function fit(){const c=$("cv"), bs=$$(".board",$("world")); const W=Math.max(...bs.map(b=>b.offsetLeft+b.offsetWidth)), H=Math.max(...bs.map(b=>b.offsetTop+b.offsetHeight)); view.z=Math.min(1,(c.clientWidth-48)/W,(c.clientHeight-110)/H); view.x=24; view.y=52; apply();}
+function side(){
+  const item=(id,t)=>`<button class="g ${page===id?"on":""}" data-page="${id}" style="font-weight:400">▣ ${t}</button>`;
+  $("cSide").innerHTML=`<div class="s">⌕ пошук stories</div><div class="cat">Showcase</div>${item("kit","UI-кіт")}${item("shell","Мокап панелі")}<div class="cat">Element</div><span class="g">⌄ UButton</span><div class="i">Playground</div><div class="i">States</div><div class="i">Variants</div><span class="g">› UBadge</span><div class="cat">Form</div><span class="g">› UInput</span><span class="g">› UCheckbox</span><div class="cat">Overlays</div><span class="g">› UModal</span>`;
+}
+function canvas(){
+  $("cTitle").textContent="▣ "+pages[page].title;
+  $("cCount").textContent=pages[page].sections.reduce((n,s)=>n+s[1].length,0)+" блоків";
+  $("cNote").innerHTML=layout==="auto"?'<b>Секції та ряди.</b> Порядок і ширину задає код, блоки самі переносяться в ряди. <span>Нічого не треба розставляти, сторінка однакова в усіх.</span>'
+   :'<b>Вільна розкладка.</b> Блоки перетягуються за заголовок, атлас запамʼятовує місця. <span>Гнучкіше, але місця живуть у файлі памʼяті на вашій машині, а не в коді.</span>';
+  $("cBody").innerHTML=`<div class="canvas" id="cv"><div class="tip">тягніть тло · Ctrl + коліщатко — масштаб${layout==="free"?" · блок — за заголовок":""}</div><div class="world" id="world">${world()}</div><div class="zoom"><button data-z="0.8" aria-label="Зменшити">−</button><button id="zval" data-z="1to1">100%</button><button data-z="1.25" aria-label="Збільшити">+</button><button data-z="fit">вмістити все</button></div></div>`;
+  wire(); apply(); side();
+}
+function wire(){
+  const c=$("cv"); let from=null, dragged=null;
+  c.onpointerdown=e=>{
+    const head=e.target.closest(".board>header"), b=e.target.closest(".board");
+    if(b){chosen=b.dataset.id; $$(".board",c).forEach(x=>x.classList.toggle("sel",x===b));}
+    if(layout==="free"&&head){dragged={el:b,x:e.clientX/view.z-b.offsetLeft,y:e.clientY/view.z-b.offsetTop}; c.setPointerCapture(e.pointerId); return;}
+    if(e.target.closest("button,input,.zoom,[data-live],.frame")) return;
+    from={x:e.clientX-view.x,y:e.clientY-view.y}; c.classList.add("drag"); c.setPointerCapture(e.pointerId);};
+  c.onpointermove=e=>{if(dragged){const x=e.clientX/view.z-dragged.x, y=e.clientY/view.z-dragged.y; dragged.el.style.left=x+"px"; dragged.el.style.top=y+"px"; moved[page+dragged.el.dataset.id]=[x,y]; return;} if(!from) return; view.x=e.clientX-from.x; view.y=e.clientY-from.y; apply();};
+  c.onpointerup=()=>{from=null; dragged=null; c.classList.remove("drag");};
+  c.onwheel=e=>{e.preventDefault(); const r=c.getBoundingClientRect(); if(e.ctrlKey||e.metaKey) zoomAt(e.deltaY<0?1.12:1/1.12,e.clientX-r.left,e.clientY-r.top); else{view.x-=e.deltaX; view.y-=e.deltaY; apply();}};
+  c.querySelector(".zoom").onclick=e=>{const z=e.target.dataset.z; if(!z) return; if(z==="fit") fit(); else if(z==="1to1") zoomAt(1/view.z,c.clientWidth/2,c.clientHeight/2); else zoomAt(+z,c.clientWidth/2,c.clientHeight/2);};
+}
+$("cBody").addEventListener("click",e=>{
+  const l=e.target.closest("[data-live]"); if(!l) return; const kind=l.dataset.live;
+  if(kind==="check"){const b=l.querySelector(".box"); b.classList.toggle("on"); b.textContent=b.classList.contains("on")?"✓":"";}
+  if(kind==="switch") l.querySelector(".sw").classList.toggle("on");
+  if(kind==="tabs"){const t=e.target.closest("span"); if(t&&!t.classList.contains("off")) for(const x of l.children) x.classList.toggle("on",x===t);}
+});
+$("cSide").onclick=e=>{const b=e.target.closest("[data-page]"); if(!b) return; page=b.dataset.page; view={x:24,y:52,z:.72}; canvas();};
+seg("cLayout",v=>{layout=v; canvas();}); seg("cTheme",v=>{light=v==="light"; canvas();});
+
+scenario(); canvas();
+const q=new URLSearchParams(location.search);
+if(q.get("s")){$("sPick").querySelector(`[data-v="${q.get("s")}"]`)?.click();}
+if(q.get("f")) $("sState").querySelector('[data-v="fail"]').click();
+if(q.get("c")){$("cLayout").querySelector(`[data-v="${q.get("c")}"]`)?.click();}
+if(q.get("fit")) fit();
+if(q.get("only")){const hs=$$("h2"); const keep=q.get("only")==="canvas"?1:0; let n=-1; for(const el of [...document.body.children]){ if(el.tagName==="H2") n++; if(el.tagName==="SCRIPT") continue; if(el.tagName==="H1"||(el.tagName==="P"&&n<0)||(n>=0&&n!==keep)) el.classList.add("hidden"); }}
+</script>
+</body>
+</html>

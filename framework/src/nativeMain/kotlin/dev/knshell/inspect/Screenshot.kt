@@ -29,6 +29,9 @@ import kn.gtk.g_object_unref
 import kn.gtk.gdk_paintable_snapshot
 import kn.gtk.gdk_texture_save_to_png_bytes
 import kn.gtk.gsk_render_node_unref
+import kn.gtk.gsk_transform_unref
+import kn.gtk.gsk_transform_scale
+import kn.gtk.gsk_transform_node_new
 import kn.gtk.gsk_renderer_render_texture
 import kn.gtk.gtk_native_get_renderer
 import kn.gtk.gtk_snapshot_free_to_node
@@ -38,13 +41,16 @@ import kn.gtk.gtk_widget_paintable_new
 
 /**
  * Renders the [area] of [window] (a window of [windowWidth]×[windowHeight] px, area in its
- * coordinates) and returns it as PNG bytes. Throws [InspectException] when GTK paints nothing.
+ * coordinates) and returns it as PNG bytes, [scale] pixels for each of them. What was drawn as
+ * vectors, text included, is drawn that much finer; what a widget drew as pixels is as fine as the
+ * surface was. Throws [InspectException] when GTK paints nothing.
  */
 internal fun renderPng(
     window: CPointer<GtkWidget>,
     windowWidth: Int,
     windowHeight: Int,
     area: NodeBounds,
+    scale: Int = 1,
 ): ByteArray {
     val paintable = gtk_widget_paintable_new(window) ?: throw InspectException("the window has no paintable")
     val renderNode = try {
@@ -56,7 +62,7 @@ internal fun renderPng(
     try {
         val native = gtk_widget_get_native(window) ?: throw InspectException("the window has no native surface")
         val renderer = gtk_native_get_renderer(native) ?: throw InspectException("the window has no renderer")
-        val texture = renderTexture(renderer, renderNode, area)
+        val texture = renderTexture(renderer, renderNode, area, scale)
             ?: throw InspectException("the renderer produced no texture for ${area.width}x${area.height} px")
         try {
             return encodePng(texture)
@@ -78,18 +84,31 @@ private fun snapshotOf(paintable: CPointer<GdkPaintable>, width: Int, height: In
     return gtk_snapshot_free_to_node(snapshot)
 }
 
-/** Renders [node] restricted to [area] (the viewport); `null` when the renderer gives nothing. */
+/**
+ * Renders [node] restricted to [area] (the viewport), [scale] times its size; `null` when the
+ * renderer gives nothing.
+ */
 private fun renderTexture(
     renderer: CPointer<GskRenderer>,
     node: CPointer<GskRenderNode>,
     area: NodeBounds,
+    scale: Int,
 ): CPointer<GdkTexture>? = memScoped {
     val viewport = alloc<graphene_rect_t>()
-    viewport.origin.x = area.x.toFloat()
-    viewport.origin.y = area.y.toFloat()
-    viewport.size.width = area.width.toFloat()
-    viewport.size.height = area.height.toFloat()
-    gsk_renderer_render_texture(renderer, node, viewport.ptr)
+    viewport.origin.x = (area.x * scale).toFloat()
+    viewport.origin.y = (area.y * scale).toFloat()
+    viewport.size.width = (area.width * scale).toFloat()
+    viewport.size.height = (area.height * scale).toFloat()
+    if (scale == 1) return@memScoped gsk_renderer_render_texture(renderer, node, viewport.ptr)
+    val transform = gsk_transform_scale(null, scale.toFloat(), scale.toFloat())
+    // The node takes references of its own to the child and the transform.
+    val enlarged = checkNotNull(gsk_transform_node_new(node, transform))
+    try {
+        gsk_renderer_render_texture(renderer, enlarged, viewport.ptr)
+    } finally {
+        gsk_render_node_unref(enlarged)
+        gsk_transform_unref(transform)
+    }
 }
 
 /** Encodes [texture] as PNG and copies the bytes out of GLib. */

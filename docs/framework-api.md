@@ -29,6 +29,7 @@ is a separate Gradle module and Kotlin has no friend-module visibility.
 | --- | --- |
 | `Row`, `Column`, `Box`, `CenterBox`, `Stack`, `Overlay`, `Slider`, `Label`, `Markup`, `Button` | layout and leaf widgets |
 | `Grid(columns, spacing)` | table (`GtkGrid`): children fill it row by row, columns align |
+| `PixelImage(layers, width, height, density, zoom)` | renderings with `density` pixels per logical one, shown at that size (times `zoom`) and resampled once to exactly the screen's pixels, whatever its scale; needs GTK 4.24 (`gtk_snapshot_set_snap`) |
 | `Entry`, `Switch`, `DropDown` | input widgets (see [Input widgets](#input-widgets)) |
 | `Modifier` + extensions | layout (`size`, `padding`, `margin`, `align`, `hExpand`, `fillWidth`, `minSize`, `maxWidth`), styling (`background`, `gradient`, `glow`, `radius`, `textColor`, `fontSize`, …), interaction (`onClick`, `onHover`, `cursor`, `pointerCursor`, `inputRegion`), animation (`transition`, `gradientStops`), `rawStyle`, `clipOverflow`, `testTag` (inspector name, see the Inspector section below) |
 | `Align`, `AnimatedAxis`, `Corner`, `Color` | supporting types |
@@ -84,7 +85,10 @@ sub-node rule never leaks to other widgets and does not outlive its widget.
 | --- | --- |
 | `Modifier.semantics(Semantics(…))` | ARIA role, name, description, states (`checked`, `pressed`, `expanded`, `selected`, `disabled`, `busy`, `hidden`, `invalid`, `required`, `modal`), `hasPopup`, `orientation`, value range and relations (`labelledBy`, `describedBy`, `controls`, `activeDescendant`), written to GTK's accessibility tree (AT-SPI). A field left `null` is not claimed; several `semantics` calls in a chain merge, the later one winning field by field. |
 | `SemanticsRef`, `Modifier.semanticsRef(ref)` | Names a widget for relations; `ref.announce(message, assertive)` speaks through it. |
-| `Modifier.onKey(capture) { event -> Boolean }` | Key presses reaching the widget or its descendants; `true` consumes. `capture` runs before the children. `KeyEvent(key, character, shift, ctrl, alt, meta)`. |
+| `Modifier.onKey(capture) { event -> Boolean }` | Key presses reaching the widget or its descendants; `true` consumes. `capture` runs before the children. `KeyEvent(key, character, shift, ctrl, alt, meta, latin)`; `latin` is the key on a US layout, for shortcuts. |
+| `Modifier.onPointerMove { x, y -> }` | Where the pointer is over the widget, in its coordinates. |
+| `margins(start, top, end, bottom)` | Margins side by side; with `align(Start, Start)` places a widget at a point of a `Stack`. |
+| `openStyleInspector()` | Opens GTK's own inspector. |
 | `Modifier.enabled(enabled)` | `false`: no clicks, no focus, `:disabled`, announced as unavailable. |
 | `Modifier.focusable(focusable, autofocus)` | Puts a widget in (or, with `false`, takes it out of) the Tab order. Roving focus is one `focusable(true)` item among `false` ones. |
 | `FocusRequester`, `Modifier.focusRequester(r)`, `Modifier.onFocusChange { }` | Moving focus from code and following it; `requestFocus()`, and `moveFocus(backwards)` for the stop after or before the widget. |

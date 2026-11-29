@@ -6,7 +6,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import dev.knshell.atlas.dsl.group
 import dev.knshell.atlas.play.Play
-import dev.knshell.atlas.runner.AtlasEnvironment
+import dev.knshell.atlas.dsl.controls
 import dev.knshell.compose.Box
 import dev.knshell.compose.Color
 import dev.knshell.compose.Key
@@ -33,6 +33,7 @@ import dev.knshell.shell.Popup
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
@@ -91,8 +92,11 @@ class GoldenRunnerGraphicsTest {
 
     @Test
     fun `states keys popups and expectations work on the stage`() {
-        val environment = AtlasEnvironment("Only") { it() }
-        val cases = goldenCases(catalog, environments = listOf(environment))
+        val sets = controls {
+            golden("Only")
+            wrap { _, story -> story() }
+        }.sets
+        val cases = goldenCases(catalog, sets = sets)
         var shown by mutableStateOf<GoldenCase?>(null)
         val shots = mutableListOf<CaseShots>()
         var failure: Throwable? = null
@@ -123,5 +127,24 @@ class GoldenRunnerGraphicsTest {
         assertFalse(keys.base.contentEquals(pictures.getValue("on")), "the toggled switch must look different")
         assertEquals("after the start: target: expected checked true, got false", broken.playFailure)
         assertTrue(broken.extra.isEmpty())
+
+        // A frame for the start and one for each of focus, Space, Down and Escape.
+        assertEquals(listOf(0, 1, 2, 3, 4), keys.frames.map { it.moment })
+        assertTrue(keys.frames.first().layers.single().picture.isNotEmpty())
+        assertNull(keys.frames.first().target)
+        val story = keys.frames.first().layers.single().bounds
+        assertEquals(0 to 0, story.x to story.y)
+        assertFalse(
+            keys.frames[1].layers.first().picture.contentEquals(keys.frames[2].layers.first().picture),
+            "the frames follow the story",
+        )
+        // After Down the popup is part of the frame, below the story's trigger, and holds the focus.
+        val popup = keys.frames[3].layers[1].bounds
+        assertTrue(popup.y >= story.height - 1, "$popup under $story")
+        val focused = assertNotNull(keys.frames[3].target)
+        assertTrue(focused.y >= popup.y, "$focused inside $popup")
+        assertEquals(1, keys.frames[4].layers.size)
+        assertEquals(listOf(0), broken.frames.map { it.moment })
+        assertEquals(story.width to story.height, broken.frames.single().target!!.let { it.width to it.height })
     }
 }

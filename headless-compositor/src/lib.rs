@@ -67,9 +67,15 @@ impl Compositor {
     /// Listens on `$XDG_RUNTIME_DIR/<socket_name>` and serves clients on a background thread.
     /// The socket accepts connections as soon as this returns.
     pub fn start(socket_name: &str) -> io::Result<Self> {
+        Self::start_scaled(socket_name, 1)
+    }
+
+    /// Like [`Compositor::start`], with an output that has `scale` pixels for each logical one:
+    /// clients draw everything that many times larger.
+    pub fn start_scaled(socket_name: &str, scale: i32) -> io::Result<Self> {
         let display = Display::<State>::new().map_err(io::Error::other)?;
         let socket = ListeningSocket::bind(socket_name).map_err(io::Error::other)?;
-        let state = State { dmabuf: dmabuf::Dmabuf::detect(), ..State::default() };
+        let state = State { dmabuf: dmabuf::Dmabuf::detect(), scale: scale.max(1), ..State::default() };
         create_globals(&display.handle(), &state);
         // `ListeningSocket::bind` has already required the runtime directory.
         let runtime = std::env::var_os("XDG_RUNTIME_DIR").map(PathBuf::from).unwrap_or_default();
@@ -167,7 +173,8 @@ fn create_globals(handle: &DisplayHandle, state: &State) {
     if state.dmabuf.is_some() {
         handle.create_global::<State, ZwpLinuxDmabufV1, ()>(dmabuf::VERSION, ());
     }
-    handle.create_global::<State, WlCompositor, ()>(5, ());
+    // Version 6 tells a surface the scale to draw at.
+    handle.create_global::<State, WlCompositor, ()>(6, ());
     handle.create_global::<State, WlSubcompositor, ()>(1, ());
     handle.create_global::<State, WlShm, ()>(1, ());
     handle.create_global::<State, WlOutput, ()>(4, ());
@@ -182,6 +189,8 @@ struct State {
     dmabuf: Option<dmabuf::Dmabuf>,
     /// Frame callbacks of committed surfaces, answered on the next frame tick.
     frames: Vec<WlCallback>,
+    /// Pixels of the output for each logical one; 0 in a state that was never started counts as 1.
+    scale: i32,
     serial: u32,
     keyboard: keyboard::Keyboard,
 }
@@ -231,19 +240,41 @@ struct PositionerState {
     size: (i32, i32),
     anchor: (i32, i32, i32, i32),
     offset: (i32, i32),
+    /// The point of the anchor rectangle the popup hangs on: -1, 0 or 1 across and down.
+    point: (i32, i32),
+    /// Which way the popup grows from that point: -1, 0 or 1 across and down.
+    gravity: (i32, i32),
 }
 
 impl Positioner {
-    /// Below the anchor rectangle; enough for a client that only needs its popup to be mapped.
+    /// Where the popup asked to be. There is no screen edge to keep it inside, so the constraint
+    /// adjustments of the positioner are ignored.
     fn placement(&self) -> Placement {
-        let state = *self.0.lock().expect("positioner lock");
+        self.0.lock().expect("positioner lock").placement()
+    }
+}
+
+impl PositionerState {
+    fn placement(&self) -> Placement {
+        let (x, y, width, height) = self.anchor;
+        let along = |start: i32, length: i32, side: i32| start + length * (side + 1) / 2;
+        // Growing right or down starts at the point, left or up ends there.
+        let from = |point: i32, size: i32, side: i32| point - size * (1 - side) / 2;
         Placement {
-            x: state.anchor.0 + state.offset.0,
-            y: state.anchor.1 + state.anchor.3 + state.offset.1,
-            width: state.size.0,
-            height: state.size.1,
+            x: from(along(x, width, self.point.0), self.size.0, self.gravity.0) + self.offset.0,
+            y: from(along(y, height, self.point.1), self.size.1, self.gravity.1) + self.offset.1,
+            width: self.size.0,
+            height: self.size.1,
         }
     }
+}
+
+/// An anchor or a gravity as its direction across and down, from its protocol number.
+fn direction(value: u32) -> (i32, i32) {
+    // none, top, bottom, left, right, top_left, bottom_left, top_right, bottom_right
+    const DIRECTIONS: [(i32, i32); 9] =
+        [(0, 0), (0, -1), (0, 1), (-1, 0), (1, 0), (-1, -1), (-1, 1), (1, -1), (1, 1)];
+    DIRECTIONS.get(value as usize).copied().unwrap_or_default()
 }
 
 /// The surface an `xdg_surface` was created for.
@@ -366,6 +397,8 @@ impl Dispatch<XdgPositioner, Positioner> for State {
             xdg_positioner::Request::SetSize { width, height } => state.size = (width, height),
             xdg_positioner::Request::SetAnchorRect { x, y, width, height } => state.anchor = (x, y, width, height),
             xdg_positioner::Request::SetOffset { x, y } => state.offset = (x, y),
+            xdg_positioner::Request::SetAnchor { anchor } => state.point = direction(anchor.into()),
+            xdg_positioner::Request::SetGravity { gravity } => state.gravity = direction(gravity.into()),
             _ => {}
         }
     }
@@ -395,7 +428,7 @@ impl Dispatch<XdgWmBase, ()> for State {
 
 impl Dispatch<WlCompositor, ()> for State {
     fn request(
-        _: &mut Self,
+        state: &mut Self,
         _: &Client,
         _: &WlCompositor,
         request: wl_compositor::Request,
@@ -405,7 +438,10 @@ impl Dispatch<WlCompositor, ()> for State {
     ) {
         match request {
             wl_compositor::Request::CreateSurface { id } => {
-                data_init.init(id, Surface::default());
+                let surface = data_init.init(id, Surface::default());
+                if surface.version() >= 6 {
+                    surface.preferred_buffer_scale(state.scale.max(1));
+                }
             }
             wl_compositor::Request::CreateRegion { id } => {
                 data_init.init(id, ());
@@ -574,7 +610,8 @@ impl GlobalDispatch<WlSeat, ()> for State {
 }
 
 impl GlobalDispatch<WlOutput, ()> for State {
-    fn bind(_: &mut Self, _: &DisplayHandle, _: &Client, resource: New<WlOutput>, _: &(), data_init: &mut DataInit<'_, Self>) {
+    fn bind(state: &mut Self, _: &DisplayHandle, _: &Client, resource: New<WlOutput>, _: &(), data_init: &mut DataInit<'_, Self>) {
+        let scale = state.scale.max(1);
         let output = data_init.init(resource, ());
         output.geometry(
             0,
@@ -586,13 +623,43 @@ impl GlobalDispatch<WlOutput, ()> for State {
             "headless".to_owned(),
             wl_output::Transform::Normal,
         );
-        output.mode(wl_output::Mode::Current, OUTPUT_WIDTH, OUTPUT_HEIGHT, 60_000);
+        // The mode is in the output's own pixels.
+        output.mode(wl_output::Mode::Current, OUTPUT_WIDTH * scale, OUTPUT_HEIGHT * scale, 60_000);
         if output.version() >= 4 {
             output.name("HEADLESS-1".to_owned());
         }
         if output.version() >= 2 {
-            output.scale(1);
+            output.scale(scale);
             output.done();
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn place(point: u32, gravity: u32) -> (i32, i32) {
+        let state = PositionerState {
+            size: (100, 40),
+            anchor: (10, 20, 30, 10),
+            offset: (1, 2),
+            point: direction(point),
+            gravity: direction(gravity),
+        };
+        let placement = state.placement();
+        (placement.x, placement.y)
+    }
+
+    #[test]
+    fn a_popup_hangs_where_its_anchor_and_gravity_say() {
+        // Below, starts aligned: the bottom left corner, growing down and right.
+        assert_eq!(place(6, 8), (11, 32));
+        // Below, centred.
+        assert_eq!(place(2, 2), (-24, 32));
+        // Above, ends aligned: the top right corner, growing up and left.
+        assert_eq!(place(7, 5), (-59, -18));
+        // To the right, centred.
+        assert_eq!(place(4, 4), (41, 7));
     }
 }

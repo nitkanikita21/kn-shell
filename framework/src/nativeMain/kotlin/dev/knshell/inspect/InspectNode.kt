@@ -12,6 +12,14 @@ import dev.knshell.compose.Semantics
 import dev.knshell.compose.SemanticsRef
 import dev.knshell.compose.mergedSemantics
 import kn.gtk.g_type_name_from_instance
+import kn.gtk.gdk_popup_get_position_x
+import kn.gtk.gdk_popup_get_position_y
+import kn.gtk.gtk_native_get_surface
+import kn.gtk.gtk_native_get_surface_transform
+import kn.gtk.gtk_widget_get_native
+import kn.gtk.gtk_widget_get_parent
+import kotlinx.cinterop.DoubleVar
+import kotlinx.cinterop.value
 import kn.gtk.gtk_accessible_get_accessible_role
 import kn.gtk.gtk_widget_get_first_child
 import kn.gtk.gtk_widget_get_next_sibling
@@ -105,7 +113,7 @@ internal fun GtkNode.describe(root: CPointer<GtkWidget>): InspectNode = InspectN
     id = id,
     type = typeName(),
     testTag = modifier.testTagName(),
-    bounds = boundsIn(widget, root) ?: NodeBounds(0, 0, 0, 0),
+    bounds = placedIn(widget, root) ?: NodeBounds(0, 0, 0, 0),
     cssClasses = cssClassesOf(widget),
     text = textOf(),
     checked = (this as? GtkSwitchNode)?.let { gtk_switch_get_active(it.widget.reinterpret()) != 0 },
@@ -207,6 +215,35 @@ internal fun boundsIn(widget: CPointer<GtkWidget>, relativeTo: CPointer<GtkWidge
         width = rect.size.width.roundToInt(),
         height = rect.size.height.roundToInt(),
     )
+}
+
+/**
+ * Like [boundsIn] for a widget that may sit in a popup. What GTK computes across surfaces says
+ * nothing about where a popup is on screen, so that is read from the popup's surface.
+ */
+internal fun placedIn(widget: CPointer<GtkWidget>, root: CPointer<GtkWidget>): NodeBounds? {
+    val native = gtk_widget_get_native(widget) ?: return boundsIn(widget, root)
+    if (native == gtk_widget_get_native(root)) return boundsIn(widget, root)
+    val popup = native.reinterpret<GtkWidget>()
+    val surface = gtk_native_get_surface(native) ?: return null
+    val parent = gtk_widget_get_parent(popup)?.let { gtk_widget_get_native(it) } ?: return null
+    val inside = boundsIn(widget, popup) ?: return null
+    // Where the surface of the parent is, in the coordinates of [root]; a popup may be in a popup.
+    val around = placedIn(parent.reinterpret(), root) ?: return null
+    return memScoped {
+        val x = alloc<DoubleVar>()
+        val y = alloc<DoubleVar>()
+        gtk_native_get_surface_transform(native, x.ptr, y.ptr)
+        val ownX = x.value
+        val ownY = y.value
+        gtk_native_get_surface_transform(parent, x.ptr, y.ptr)
+        NodeBounds(
+            x = (around.x + gdk_popup_get_position_x(surface.reinterpret()) + ownX - x.value + inside.x).roundToInt(),
+            y = (around.y + gdk_popup_get_position_y(surface.reinterpret()) + ownY - y.value + inside.y).roundToInt(),
+            width = inside.width,
+            height = inside.height,
+        )
+    }
 }
 
 /** CSS classes of the widget; GTK hands over a freshly allocated, NULL-terminated array. */

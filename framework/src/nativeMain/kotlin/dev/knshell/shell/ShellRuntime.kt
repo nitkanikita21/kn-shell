@@ -6,6 +6,7 @@
 
 package dev.knshell.shell
 
+import dev.knshell.compose.connectSignal
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Composition
 import androidx.compose.runtime.CompositionContext
@@ -23,7 +24,6 @@ import dev.knshell.compose.installPlainReset
 import kotlinx.cinterop.COpaquePointer
 import kotlinx.cinterop.CPointer
 import kotlinx.cinterop.ExperimentalForeignApi
-import kotlinx.cinterop.StableRef
 import kotlinx.cinterop.asStableRef
 import kotlinx.cinterop.reinterpret
 import kotlinx.cinterop.staticCFunction
@@ -44,10 +44,10 @@ import kn.gtk.GTK_LAYER_SHELL_EDGE_TOP
 import kn.gtk.g_main_loop_new
 import kn.gtk.g_main_loop_quit
 import kn.gtk.g_main_loop_run
-import kn.gtk.g_signal_connect_data
 import kn.gtk.gdk_display_get_default
 import kn.gtk.gtk_box_new
 import kn.gtk.gtk_css_provider_load_from_string
+import kn.gtk.g_object_unref
 import kn.gtk.gtk_css_provider_new
 import kn.gtk.gtk_init
 import kn.gtk.gtk_layer_set_margin
@@ -214,9 +214,6 @@ internal class ShellRuntime private constructor() {
             composition = composition,
             root = rootNode,
         )
-        // The close-request handler receives this StableRef as user_data; it is kept in the
-        // record so the pointer stays valid until the window is destroyed.
-        record.selfRef = StableRef.create(record)
         windows += record
 
         composition.setContent(content)
@@ -225,17 +222,11 @@ internal class ShellRuntime private constructor() {
         // as the first waiter or size animation needs frames; unregister on close.
         frameClock.registerRoot(rootWidget)
 
-        g_signal_connect_data(
-            instance = window,
-            detailed_signal = "close-request",
-            c_handler = staticCFunction { _: COpaquePointer?, data: COpaquePointer? ->
+        val closeRequest = staticCFunction { _: COpaquePointer?, data: COpaquePointer? ->
                 data?.asStableRef<RuntimeWindow>()?.get()?.let { it.runtime.onWindowClosed(it) }
                 0 // FALSE: not handled — let GTK proceed and destroy the window
-            }.reinterpret(),
-            data = record.selfRef?.asCPointer(),
-            destroy_data = null,
-            connect_flags = 0u,
-        )
+        }
+        connectSignal(window, "close-request", record, closeRequest)
 
         if (bar != null) {
             // Apply the bar size as late as possible: layer-shell computes the surface size
@@ -362,6 +353,8 @@ internal class ShellRuntime private constructor() {
             // 700 = GTK_STYLE_PROVIDER_PRIORITY_APPLICATION + 100 (above the app stylesheet)
             gtk_style_context_add_provider(context, provider.reinterpret(), 700u)
         }
+        // The window holds it from here on.
+        g_object_unref(provider)
     }
 
     companion object {

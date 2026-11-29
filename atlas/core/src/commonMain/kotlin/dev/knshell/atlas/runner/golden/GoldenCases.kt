@@ -8,11 +8,11 @@ import dev.knshell.atlas.core.arg.CellArgs
 import dev.knshell.atlas.core.arg.LiveArgs
 import dev.knshell.atlas.core.entry.StoryEntry
 import dev.knshell.atlas.core.entry.Variants
-import dev.knshell.atlas.runner.AtlasEnvironment
+import dev.knshell.atlas.core.GoldenSet
 import dev.knshell.atlas.runner.ui.captionFor
 
 /**
- * One run of one story: with its default args, or one combination of a matrix, in one environment.
+ * One run of one story: with its default args, or one combination of a matrix, in one golden set.
  * A case gives one picture, and more for the story's states and `play` snapshots.
  */
 class GoldenCase(
@@ -20,22 +20,22 @@ class GoldenCase(
     val entry: StoryEntry,
     /** The axis values of a matrix cell; `null` for a story. */
     val combo: ArgSnapshot?,
-    /** What surrounds the story; `null` when the catalog supplies no environments. */
-    val environment: AtlasEnvironment? = null,
+    /** The set of control values the story is drawn in; `null` when the catalog names none. */
+    val set: GoldenSet? = null,
 ) {
     /** `Group/Entry`, as stories are named everywhere else. */
     val story: String = "${group.title}/${entry.name}"
 
     private val caption: String? = if (entry is Variants && combo != null) captionFor(entry, combo) else null
 
-    /** The story or cell without the environment: `Group/Entry` or `Group/Entry/caption`. */
+    /** The story or cell without the set: `Group/Entry` or `Group/Entry/caption`. */
     val subject: String = if (caption == null) story else "$story/$caption"
 
-    /** [subject], after `Environment/` when there are environments. */
-    val id: String = listOfNotNull(environment?.name, subject).joinToString("/")
+    /** [subject], after `Set/` when there are golden sets. */
+    val id: String = listOfNotNull(set?.name, subject).joinToString("/")
 
     /** Where the golden lives, relative to the golden directory. */
-    val path: String = listOfNotNull(environment?.name, group.title, entry.name, caption)
+    val path: String = listOfNotNull(set?.name, group.title, entry.name, caption)
         .joinToString("/", transform = ::safeName) + ".png"
 
     /** The story as it first appears: every arg at its default, no state left from another case. */
@@ -56,23 +56,23 @@ internal fun safeName(name: String): String {
 }
 
 /**
- * Every case of the catalog, once per environment. [filter] narrows it to one story (`Group/Entry`,
- * all its cells), one cell (`Group/Entry/caption`) or one case id, ignoring case. Throws
+ * Every case of the catalog, once per golden set. [filter] narrows it to one group, one story
+ * (`Group/Entry`, all its cells), one cell (`Group/Entry/caption`) or one case id, ignoring case. Throws
  * [IllegalArgumentException] when the filter matches nothing or two cases would share a file.
  */
 fun goldenCases(
     groups: List<StoryGroup>,
     filter: String? = null,
-    environments: List<AtlasEnvironment> = emptyList(),
+    sets: List<GoldenSet> = emptyList(),
 ): List<GoldenCase> {
-    val surroundings: List<AtlasEnvironment?> = environments.ifEmpty { listOf(null) }
-    val all = surroundings.flatMap { environment ->
+    val recorded: List<GoldenSet?> = sets.ifEmpty { listOf(null) }
+    val all = recorded.flatMap { set ->
         groups.flatMap { group ->
             group.entries.flatMap { entry ->
                 if (entry is Variants) {
-                    entry.combos.map { GoldenCase(group, entry, it, environment) }
+                    entry.combos.map { GoldenCase(group, entry, it, set) }
                 } else {
-                    listOf(GoldenCase(group, entry, null, environment))
+                    listOf(GoldenCase(group, entry, null, set))
                 }
             }
         }
@@ -84,7 +84,9 @@ fun goldenCases(
     }
     if (filter == null) return all
     val chosen = all.filter { case ->
-        listOf(case.story, case.subject, case.id).any { it.equals(filter, ignoreCase = true) }
+        val group = case.group.title
+        val inSet = listOfNotNull(case.set?.name, group).joinToString("/")
+        listOf(group, inSet, case.story, case.subject, case.id).any { it.equals(filter, ignoreCase = true) }
     }
     require(chosen.isNotEmpty()) {
         "no story matches \"$filter\"; known: ${all.map { it.story }.distinct().joinToString()}"

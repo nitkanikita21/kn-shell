@@ -16,8 +16,10 @@ import dev.knshell.compose.OverlayHost
 import dev.knshell.compose.Portal
 import dev.knshell.compose.Stack
 import dev.knshell.compose.focusable
+import dev.knshell.compose.size
 import dev.knshell.compose.testTag
 import dev.knshell.shell.Popup
+import dev.knshell.shell.PopupAlign
 import dev.knshell.shell.ShellRuntime
 import kotlinx.cinterop.CPointer
 import kotlinx.cinterop.ExperimentalForeignApi
@@ -28,6 +30,7 @@ import kn.gtk.gtk_label_get_text
 import kn.gtk.gtk_widget_get_first_child
 import kn.gtk.gtk_widget_get_next_sibling
 import kotlinx.cinterop.toKString
+import kotlin.math.abs
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -73,6 +76,52 @@ class PopupGraphicsTest {
             assertFalse(open)
             assertFalse(exists("word"))
             assertEquals(listOf("trigger"), focused())
+        }
+    }
+
+    @Test
+    fun `popups gives the picture of an open popup and its place beside the trigger`() {
+        var open by mutableStateOf(false)
+        var align by mutableStateOf(PopupAlign.Start)
+        uiTest({
+            Column(modifier = Modifier.testTag("host")) {
+                Popup(
+                    open = open,
+                    onDismiss = { open = false },
+                    align = align,
+                    content = { Box(Modifier.size(200, 30).testTag("inside").focusable()) { Label("menu") } },
+                ) {
+                    Box(Modifier.size(120, 24).testTag("trigger").focusable()) { Label("open") }
+                }
+            }
+        }) {
+            assertTrue(inspector.popups(node("host").id).isEmpty())
+
+            open = true
+            settle(400)
+
+            val popup = inspector.popups(node("host").id).single()
+            assertTrue(popup.png.isNotEmpty())
+            val trigger = node("trigger").bounds
+            val host = node("host").bounds
+            // Below the trigger and starting with it, which is how a popup opens by default. The
+            // popover of GTK keeps a few pixels around its content.
+            assertTrue(abs(popup.bounds.x - (trigger.x - host.x)) <= 8, "${popup.bounds} starts with $trigger")
+            assertTrue(popup.bounds.y >= trigger.y + trigger.height - host.y, "${popup.bounds} under $trigger")
+            assertTrue(popup.bounds.y <= trigger.y + trigger.height - host.y + 20, "${popup.bounds} under $trigger")
+            // The widgets of the popup are reported at the same place.
+            assertEquals(popup.bounds.x + host.x to popup.bounds.y + host.y, node("inside").bounds.let { it.x to it.y })
+
+            open = false
+            settle()
+            align = PopupAlign.End
+            open = true
+            settle(400)
+            val ending = inspector.popups(node("host").id).single().bounds
+            assertTrue(
+                abs(ending.x + ending.width - (trigger.x + trigger.width - host.x)) <= 8,
+                "$ending ends with $trigger",
+            )
         }
     }
 

@@ -6,6 +6,7 @@
 
 package dev.knshell.shell
 
+import dev.knshell.compose.connectSignal
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.ComposeNode
 import androidx.compose.runtime.Composition
@@ -25,7 +26,6 @@ import dev.knshell.compose.plain
 import kotlinx.cinterop.COpaquePointer
 import kotlinx.cinterop.CPointer
 import kotlinx.cinterop.ExperimentalForeignApi
-import kotlinx.cinterop.StableRef
 import kotlinx.cinterop.asStableRef
 import kotlinx.cinterop.reinterpret
 import kotlinx.cinterop.staticCFunction
@@ -37,7 +37,6 @@ import kn.gtk.GtkOrientation
 import kn.gtk.GtkPopover
 import kn.gtk.GtkPositionType
 import kn.gtk.GtkWidget
-import kn.gtk.g_signal_connect_data
 import kn.gtk.gtk_box_append
 import kn.gtk.gtk_box_insert_child_after
 import kn.gtk.gtk_box_new
@@ -119,8 +118,6 @@ internal class GtkPopupNode : GtkNode(gtk_box_new(GtkOrientation.GTK_ORIENTATION
 
     /** Where the focus was when the popup opened, to give it back on close. */
     private var previousFocus: PreviousFocus? = null
-    private val selfRef = StableRef.create(this)
-
     /** The anchor, and the content while it is shown, so that the inspector sees both. */
     override val inspectableChildren: List<GtkNode>
         get() = children + listOfNotNull(contentRoot.takeIf { isOpen })
@@ -138,7 +135,7 @@ internal class GtkPopupNode : GtkNode(gtk_box_new(GtkOrientation.GTK_ORIENTATION
             data?.asStableRef<GtkPopupNode>()?.get()?.closedByGtk()
             Unit
         }
-        g_signal_connect_data(popover, "closed", closed.reinterpret(), selfRef.asCPointer(), null, 0u)
+        connectSignal(popover, "closed", this, closed)
         place(popupSide, popupAlign)
     }
 

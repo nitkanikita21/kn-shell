@@ -40,3 +40,7 @@ Cargo.lock.bak
 
 # machine-local toolchain pin (konan.data.dir) — never commit an absolute path
 local.properties
+
+# Golden pictures of the atlas: recorded on each machine, not committed. They depend on the
+# GTK, cairo and font versions of that machine (see environment.txt beside them).
+atlas-goldens/

@@ -58,6 +58,7 @@ import kn.gtk.gtk_range_set_value
 import kn.gtk.gtk_switch_set_active
 import kn.gtk.gtk_widget_get_height
 import kn.gtk.gtk_widget_get_root
+import kn.gtk.gtk_widget_get_scale_factor
 import kn.gtk.gtk_window_set_focus_visible
 import kn.gtk.gtk_window_set_focus
 import kn.gtk.GtkWindow
@@ -179,9 +180,9 @@ class Inspector internal constructor(
     /**
      * PNG of the window area behind [id], or of the composition root when [id] is null. The area
      * is cropped from the whole window's render, so backgrounds of the node and its neighbours are
-     * included.
+     * included. The picture has [scale] pixels for each logical one.
      */
-    fun screenshot(id: Int? = null): ByteArray {
+    fun screenshot(id: Int? = null, scale: Int = 1): ByteArray {
         val rootNode = requireRoot()
         val window = gtk_widget_get_root(rootNode.widget)?.reinterpret<GtkWidget>()
             ?: throw InspectException("the composition root is not inside a window")
@@ -196,7 +197,40 @@ class Inspector internal constructor(
         if (area.width <= 0 || area.height <= 0) {
             throw InspectException("node #${target.id} has an empty size (${area.width}x${area.height})")
         }
-        return renderPng(surface, width, height, area)
+        return renderPng(surface, width, height, area, scale)
+    }
+
+    /**
+     * The popups open inside [id], each as a picture of its content with the place it has relative
+     * to that node. [screenshot] of the node does not show them: a popup is drawn on a surface of
+     * its own. A popup that is not painted yet is left out. [scale] is that of [screenshot].
+     */
+    fun popups(id: Int, scale: Int = 1): List<PopupPicture> {
+        val rootNode = requireRoot()
+        val target = actionable(id)
+        val root = rootNode.widget
+        val origin = boundsIn(target.widget, root) ?: return emptyList()
+        val own = gtk_widget_get_native(target.widget)
+        // Depth first, so the first node met on a surface is the outermost one there.
+        return target.allNodes()
+            .distinctBy { gtk_widget_get_native(it.widget) }
+            .filter { gtk_widget_get_native(it.widget) != own }
+            .mapNotNull { content ->
+                val bounds = placedIn(content.widget, root) ?: return@mapNotNull null
+                val picture = try {
+                    screenshot(content.id, scale)
+                } catch (e: InspectException) {
+                    return@mapNotNull null
+                }
+                PopupPicture(picture, bounds.copy(x = bounds.x - origin.x, y = bounds.y - origin.y))
+            }
+    }
+
+    /** The pixels the window draws for each logical one, as a whole number. */
+    fun surfaceScale(): Int {
+        val window = gtk_widget_get_root(requireRoot().widget)?.reinterpret<GtkWidget>()
+            ?: throw InspectException("the composition root is not inside a window")
+        return gtk_widget_get_scale_factor(window)
     }
 
     /**
@@ -244,6 +278,9 @@ class Inspector internal constructor(
         return node as? T ?: throw InspectException("node #$id is ${node.typeName()}, not $expected")
     }
 }
+
+/** One popup as [Inspector.popups] gives it: its PNG, and where it is relative to the node asked about. */
+class PopupPicture(val png: ByteArray, val bounds: NodeBounds)
 
 /** Emits the `clicked` signal on [widget] through `g_signal_emitv`; `g_signal_emit_by_name` is variadic and cannot be called from Kotlin/Native. */
 private fun emitClicked(widget: CPointer<GtkWidget>) {

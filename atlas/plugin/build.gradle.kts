@@ -7,6 +7,8 @@ plugins {
 dependencies {
     // compileOnly: у збірці-споживачі KGP уже є, плагін працює з тими самими класами.
     compileOnly(libs.kotlin.gradle.plugin)
+    compileOnly(libs.ksp.gradle.plugin)
+    testImplementation(kotlin("test"))
 }
 
 kotlin { jvmToolchain(21) }

@@ -8,6 +8,11 @@
 
 package dev.knshell.atlas.runner
 
+import dev.knshell.compose.Color
+import dev.knshell.atlas.core.arg.hexOf
+import dev.knshell.atlas.core.arg.colorOf
+import dev.knshell.atlas.runner.golden.CaseStatus
+import dev.knshell.atlas.runner.golden.GoldenController
 import kotlinx.coroutines.delay
 import dev.knshell.inspect.VirtualKeyboard
 import dev.knshell.compose.Key
@@ -42,6 +47,8 @@ class AtlasCommands(
     private val idle: suspend () -> Unit = inspector::awaitIdle,
     /** Present when the atlas runs under headless-compositor, which can press keys. */
     private val keyboard: VirtualKeyboard? = VirtualKeyboard.fromEnvironment(),
+    /** The golden check of this atlas; `null` where it cannot run one. */
+    private val golden: GoldenController? = null,
 ) {
     /** One request line in, one answer line out (compact JSON, no raw newline). Never throws except on cancellation. */
     suspend fun handle(line: String): String {
@@ -92,6 +99,13 @@ class AtlasCommands(
         "reset_args" -> resetArgs()
         "set_view" -> setView(args)
         "set_environment" -> setEnvironment(args)
+        "get_controls" -> json(controlsReport())
+        "set_controls" -> setControls(args)
+        "reset_controls" -> resetControls()
+        "search_stories" -> searchStories(args)
+        "check_story" -> checkStory(args)
+        "check_status" -> checkStatus()
+        "set_width" -> setWidth(args)
         "focus" -> act(args) { id -> inspector.focus(id) }
         "press" -> press(args)
         "type" -> typeText(args)
@@ -117,7 +131,6 @@ class AtlasCommands(
                     put("kind", if (entry is Variants) "variants" else "story")
                     val selected = current != null && current.group === group && current.entry === entry
                     put("selected", selected)
-                    if (selected) service.environment?.let { put("environment", it.name) }
                     if (entry is Variants) {
                         put("view", service.viewOf(entry).name.lowercase())
                         put("views", JsonArray(entry.views.map { JsonPrimitive(it.name.lowercase()) }))
@@ -125,11 +138,28 @@ class AtlasCommands(
                 }
             }
         }
-        return json(JsonArray(stories))
+        val canvases = service.canvases.map { canvas ->
+            buildJsonObject {
+                put("name", canvas.title)
+                put("kind", "canvas")
+                put("selected", service.canvas === canvas)
+            }
+        }
+        return json(JsonArray(canvases + stories))
     }
 
     private suspend fun selectStory(args: JsonObject): List<JsonObject> {
         val spec = args.str("story")
+        resolveCanvas(service.canvases, spec)?.let { canvas ->
+            service.open(canvas)
+            idle()
+            return json(
+                buildJsonObject {
+                    put("selected", canvas.title)
+                    put("blocks", JsonArray(canvas.blocks.map { JsonPrimitive(it.title) }))
+                },
+            )
+        }
         val found = resolveStory(service.groups, spec)
             ?: throw ToolError("unknown story \"$spec\"; known stories: ${storyNames()}")
         service.select(found.group, found.entry)
@@ -139,27 +169,7 @@ class AtlasCommands(
 
     private suspend fun setArgs(args: JsonObject): List<JsonObject> {
         val selection = requireSelection()
-        val values = args["values"] as? JsonObject
-            ?: throw ToolError("\"values\" must be an object mapping arg names to values")
-        val panel = panelArgs(selection)
-        val problems = mutableListOf<String>()
-        val parsed = mutableListOf<Pair<Arg<Any?>, Any?>>()
-        for ((name, value) in values) {
-            val arg = panel.firstOrNull { it.name == name }
-            if (arg == null) {
-                problems += "unknown arg \"$name\""
-                continue
-            }
-            try {
-                parsed += arg.coerce(value)
-            } catch (e: ToolError) {
-                problems += e.message.orEmpty()
-            }
-        }
-        // All-or-nothing: nothing is written before every entry checked out.
-        if (problems.isNotEmpty()) throw ToolError(problems.joinToString("; "))
-        val live = service.argsFor(selection)
-        parsed.forEach { (arg, value) -> live.set(arg, value) }
+        assign(args, panelArgs(selection), service.argsFor(selection), "arg")
         idle()
         return json(argsReport(selection))
     }
@@ -185,15 +195,149 @@ class AtlasCommands(
         return listStories()
     }
 
+    /** Puts the controls to one of the golden sets. */
     private suspend fun setEnvironment(args: JsonObject): List<JsonObject> {
         val wanted = args.str("name")
-        val found = service.environments.firstOrNull { it.name.equals(wanted, ignoreCase = true) }
-            ?: throw ToolError(
-                "\"name\" must be one of ${service.environments.joinToString { it.name }.ifEmpty { "(none)" }}",
-            )
-        service.environment = found
+        val sets = service.controls?.sets.orEmpty()
+        val found = sets.firstOrNull { it.name.equals(wanted, ignoreCase = true) }
+            ?: throw ToolError("\"name\" must be one of ${sets.joinToString { it.name }.ifEmpty { "(none)" }}")
+        service.apply(found)
         idle()
         return json(buildJsonObject { put("environment", found.name) })
+    }
+
+    private suspend fun setControls(args: JsonObject): List<JsonObject> {
+        assign(args, service.controls?.args.orEmpty(), service.settings, "control")
+        idle()
+        return json(controlsReport())
+    }
+
+    private suspend fun resetControls(): List<JsonObject> {
+        service.settings.reset()
+        idle()
+        return json(controlsReport())
+    }
+
+    private fun controlsReport(): JsonObject = buildJsonObject {
+        val controls = service.controls
+        service.activeSet?.let { put("environment", it.name) }
+        put("environments", JsonArray(controls?.sets.orEmpty().map { JsonPrimitive(it.name) }))
+        put("controls", JsonArray(controls?.args.orEmpty().map { it.describe(service.settings) }))
+    }
+
+    /** Writes the `values` of a call into [live], all of them or, if one is wrong, none. */
+    private fun assign(args: JsonObject, known: List<Arg<*>>, live: LiveArgs, kind: String) {
+        val values = args["values"] as? JsonObject
+            ?: throw ToolError("\"values\" must be an object mapping $kind names to values")
+        val problems = mutableListOf<String>()
+        val parsed = mutableListOf<Pair<Arg<Any?>, Any?>>()
+        for ((name, value) in values) {
+            val arg = known.firstOrNull { it.name == name }
+            if (arg == null) {
+                problems += "unknown $kind \"$name\""
+                continue
+            }
+            try {
+                parsed += arg.coerce(value)
+            } catch (e: ToolError) {
+                problems += e.message.orEmpty()
+            }
+        }
+        // All-or-nothing: nothing is written before every entry checked out.
+        if (problems.isNotEmpty()) throw ToolError(problems.joinToString("; "))
+        parsed.forEach { (arg, value) -> live.set(arg, value) }
+    }
+
+    private fun searchStories(args: JsonObject): List<JsonObject> {
+        val found = sidebarSections(service.items, searchWords(args.str("query")))
+        return json(
+            JsonArray(
+                found.flatMap { section ->
+                    section.canvases.map { canvas ->
+                        buildJsonObject {
+                            put("name", canvas.title)
+                            put("kind", "canvas")
+                            section.category?.let { put("category", it) }
+                        }
+                    } + section.groups.flatMap { listed ->
+                        listed.entries.map { entry ->
+                            buildJsonObject {
+                                put("name", "${listed.group.title}/${entry.name}")
+                                put("kind", if (entry is Variants) "variants" else "story")
+                                section.category?.let { put("category", it) }
+                            }
+                        }
+                    }
+                },
+            ),
+        )
+    }
+
+    private suspend fun checkStory(args: JsonObject): List<JsonObject> {
+        val controller = checker()
+        val story = args["story"].stringOrNull()
+        val group = args["group"].stringOrNull()
+        val filter = when {
+            story != null -> resolveStory(service.groups, story)
+                ?.let { "${it.group.title}/${it.entry.name}" }
+                ?: throw ToolError("unknown story \"$story\"; known stories: ${storyNames()}")
+            group != null -> service.groups.firstOrNull { it.title.equals(group, ignoreCase = true) }?.title
+                ?: throw ToolError("unknown group \"$group\"")
+            else -> requireSelection().let { "${it.group.title}/${it.entry.name}" }
+        }
+        if (controller.running) throw ToolError("a check is already running; call check_status")
+        controller.check(filter)
+        return checkStatus()
+    }
+
+    /** Waits for a running check, but not so long that the caller gives up on the atlas. */
+    private suspend fun checkStatus(): List<JsonObject> {
+        val controller = checker()
+        var waited = 0L
+        while (controller.running && waited < CHECK_WAIT_MS) {
+            delay(CHECK_POLL_MS)
+            waited += CHECK_POLL_MS
+        }
+        val filter = controller.lastFilter
+        val cases = controller.report?.cases.orEmpty().filter { case ->
+            filter == null || case.story == filter || case.story.substringBefore('/') == filter
+        }
+        return json(
+            buildJsonObject {
+                put("running", controller.running)
+                controller.progress?.let { put("progress", it) }
+                filter?.let { put("checked", it) }
+                controller.problem?.let { put("problem", it) }
+                if (!controller.running) {
+                    put("same", cases.count { it.status == CaseStatus.Same })
+                    put(
+                        "differences",
+                        JsonArray(
+                            cases.filter { it.status != CaseStatus.Same }.map { case ->
+                                buildJsonObject {
+                                    put("id", case.id)
+                                    put("status", case.status.name)
+                                    case.error?.let { put("error", it) }
+                                }
+                            },
+                        ),
+                    )
+                }
+            },
+        )
+    }
+
+    private fun checker(): GoldenController = golden?.takeIf { it.available }
+        ?: throw ToolError("this atlas has no golden configuration: build it through Gradle")
+
+    private suspend fun setWidth(args: JsonObject): List<JsonObject> {
+        val width = args.int("width")
+        if (width != 0 && width !in PREVIEW_WIDTHS) {
+            throw ToolError("\"width\" must be one of ${PREVIEW_WIDTHS.joinToString()} or 0 for free")
+        }
+        service.view.width = width.takeIf { it != 0 }
+        idle()
+        return json(buildJsonObject { put("width", width) })
     }
 
     private suspend fun press(args: JsonObject): List<JsonObject> {
@@ -309,10 +453,12 @@ class AtlasCommands(
         put("type", typeName())
         put("value", jsonOf(valueIn(live)))
         put("default", jsonOf(default))
+        if (title != name) put("title", title)
         when (val arg = this@describe) {
             is Arg.Choice<*> -> put("options", JsonArray(arg.options.map { JsonPrimitive(it.toString()) }))
             is Arg.IntNum -> put("range", rangeJson(arg.range.first, arg.range.last))
             is Arg.FloatNum -> put("range", rangeJson(arg.range.start, arg.range.endInclusive))
+            is Arg.Paint -> put("swatches", JsonArray(arg.swatches.map { JsonPrimitive(hexOf(it)) }))
             else -> Unit
         }
     }
@@ -323,6 +469,7 @@ class AtlasCommands(
         is Arg.Choice<*> -> "enum"
         is Arg.IntNum -> "int"
         is Arg.FloatNum -> "float"
+        is Arg.Paint -> "color"
     }
 
     @Suppress("UNCHECKED_CAST")
@@ -347,6 +494,7 @@ class AtlasCommands(
                 ?: expected("an integer in ${arg.range.first}..${arg.range.last}")
             is Arg.FloatNum -> json.numberText()?.toFloatOrNull()?.takeIf { it in arg.range }
                 ?: expected("a number in ${arg.range.start}..${arg.range.endInclusive}")
+            is Arg.Paint -> json.stringOrNull()?.let(::colorOf) ?: expected("a colour as \"#RRGGBB\"")
         }
     }
 
@@ -359,6 +507,7 @@ class AtlasCommands(
         null -> JsonNull
         is Boolean -> JsonPrimitive(value)
         is Number -> JsonPrimitive(value)
+        is Color -> JsonPrimitive(hexOf(value))
         else -> JsonPrimitive(value.toString())
     }
 
@@ -386,6 +535,10 @@ class AtlasCommands(
     private fun json(value: JsonElement): List<JsonObject> =
         listOf(text(Json.encodeToString(JsonElement.serializer(), value)))
 }
+
+/** How long a call waits for a check; well under the daemon's limit for one request. */
+private const val CHECK_WAIT_MS = 45_000L
+private const val CHECK_POLL_MS = 200L
 
 /** How long a key press needs to reach the widgets. */
 private const val KEY_TRAVEL_MS = 40L

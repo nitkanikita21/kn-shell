@@ -5,6 +5,7 @@
 
 package dev.knshell.animation
 
+import dev.knshell.compose.connectSignal
 import dev.knshell.compose.AnimatedSizeElement
 import dev.knshell.core.animatedSizeContent
 import dev.knshell.core.attachAnimatedSizeLayout
@@ -12,12 +13,10 @@ import dev.knshell.core.setAnimatedSizeCross
 import dev.knshell.core.setAnimatedSizeCurrent
 import dev.knshell.core.setAnimatedSizeFixed
 import kn.gtk.GtkWidget
-import kn.gtk.g_signal_connect_data
 import kn.gtk.gtk_widget_get_mapped
 import kotlinx.cinterop.COpaquePointer
 import kotlinx.cinterop.CPointer
 import kotlinx.cinterop.ExperimentalForeignApi
-import kotlinx.cinterop.StableRef
 import kotlinx.cinterop.asStableRef
 import kotlinx.cinterop.reinterpret
 import kotlinx.cinterop.staticCFunction
@@ -79,20 +78,7 @@ internal class AnimatedSizeAnimator(
         )
         SizeAnimationRegistry.register(this)
 
-        // Kept alive for the lifetime of the GTK widget: without this the StableRef created
-        // below may be garbage-collected and the destroy handler would receive a dangling
-        // pointer. The widget owns the only reference to this animator (via the signal), so
-        // once the widget is finalized the animator is unreachable and collected.
-        @Suppress("unused")
-        val selfRef = StableRef.create(this)
-        g_signal_connect_data(
-            instance = widget,
-            detailed_signal = "destroy",
-            c_handler = destroyHandler.reinterpret(),
-            data = selfRef.asCPointer(),
-            destroy_data = null,
-            connect_flags = 0u,
-        )
+        connectSignal(widget, "destroy", this, destroyHandler)
     }
 
     /** Pushes the latest parameters (called on every modifier change for this widget). */

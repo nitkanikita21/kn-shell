@@ -4,6 +4,7 @@
 
 package dev.knshell.atlas.runner.ui
 
+import dev.knshell.atlas.runner.ViewState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
@@ -35,11 +36,16 @@ import dev.knshell.compose.pointerCursor
 import dev.knshell.compose.testTag
 import dev.knshell.compose.textColor
 import dev.knshell.compose.weight
-import dev.knshell.ui.primitives.Image
 
 /** [cases] are the cases of [story] that do not match their golden. */
 @Composable
-internal fun DiffView(golden: GoldenController, story: String, cases: List<CaseResult>, modifier: Modifier) {
+internal fun DiffView(
+    golden: GoldenController,
+    view: ViewState,
+    story: String,
+    cases: List<CaseResult>,
+    modifier: Modifier,
+) {
     val scope = AcceptScope.Story(story)
     val acceptable = golden.report?.acceptable(scope).orEmpty()
     Column(modifier = modifier.background(AtlasTheme.stage, transitionMs = 0).testTag("diff")) {
@@ -54,6 +60,13 @@ internal fun DiffView(golden: GoldenController, story: String, cases: List<CaseR
             },
         ) {
             Label(story, align = 0f, modifier = chromeText(AtlasTheme.fg).extraBold().weight())
+            Segmented(
+                options = PICTURE_ZOOMS,
+                selected = view.diffZoom,
+                title = { "$it×" },
+                tag = { "diff:zoom:$it" },
+                onSelect = { view.diffZoom = it },
+            )
             DiffMode.entries.forEach { mode ->
                 ActionButton(mode.title, "diff:mode:${mode.name.lowercase()}", active = golden.mode == mode) {
                     golden.mode = mode
@@ -70,14 +83,14 @@ internal fun DiffView(golden: GoldenController, story: String, cases: List<CaseR
                 if (acceptable.isNotEmpty()) {
                     golden.blocker(scope)?.let { Label(it, align = 0f, modifier = chromeText(AtlasTheme.dim)) }
                 }
-                cases.forEach { case -> key(case.id) { DiffCase(golden, story, case) } }
+                cases.forEach { case -> key(case.id) { DiffCase(golden, story, case, view.diffZoom) } }
             }
         }
     }
 }
 
 @Composable
-private fun DiffCase(golden: GoldenController, story: String, case: CaseResult) {
+private fun DiffCase(golden: GoldenController, story: String, case: CaseResult, zoom: Int) {
     val one = AcceptScope.Case(case.id)
     Column(spacing = 8, modifier = Modifier.align(h = Align.Start).testTag("diff:case:${case.id}")) {
         Row(spacing = 12) {
@@ -103,14 +116,14 @@ private fun DiffCase(golden: GoldenController, story: String, case: CaseResult) 
         when (case.status) {
             CaseStatus.Changed -> when (golden.mode) {
                 DiffMode.Side -> Row(spacing = 16, modifier = Modifier.align(h = Align.Start)) {
-                    Picture(golden, expected)
-                    Picture(golden, actual)
-                    Picture(golden, difference)
+                    Picture(golden, expected, zoom)
+                    Picture(golden, actual, zoom)
+                    Picture(golden, difference, zoom)
                 }
-                DiffMode.Diff -> Picture(golden, difference)
-                DiffMode.Flip -> Flip(golden, case.id, expected, actual)
+                DiffMode.Diff -> Picture(golden, difference, zoom)
+                DiffMode.Flip -> Flip(golden, case.id, expected, actual, zoom)
             }
-            CaseStatus.New -> Picture(golden, actual)
+            CaseStatus.New -> Picture(golden, actual, zoom)
             CaseStatus.Error, CaseStatus.PlayFailed -> Label(
                 case.error.orEmpty(),
                 align = 0f,
@@ -127,29 +140,31 @@ private fun DiffCase(golden: GoldenController, story: String, case: CaseResult) 
     }
 }
 
-private class Shot(val title: String, val path: String, val width: Int, val height: Int)
+/** How many times larger than its story a picture can be looked at. */
+internal val PICTURE_ZOOMS: List<Int> = listOf(1, 2, 4)
+
+/** A rendered picture: [width] and [height] are its own pixels. */
+internal class Shot(val title: String, val path: String, val width: Int, val height: Int)
 
 @Composable
-private fun Picture(golden: GoldenController, shot: Shot, modifier: Modifier = Modifier) {
+internal fun Picture(golden: GoldenController, shot: Shot, zoom: Int, modifier: Modifier = Modifier) {
     Column(spacing = 4, modifier = modifier.align(h = Align.Start, v = Align.Start)) {
-        Label(shot.title, align = 0f, modifier = chromeText(AtlasTheme.dim))
+        if (shot.title.isNotEmpty()) Label(shot.title, align = 0f, modifier = chromeText(AtlasTheme.dim))
         // The frame is around the picture, not on it: a border on the image would scale it down.
         Box(with(AtlasTheme) { Modifier.framed() }.align(h = Align.Start)) {
-            // The same path holds other pixels after another run, and an Image reads a path once.
-            key(golden.generation, shot.path) {
-                Image(shot.path, width = shot.width, height = shot.height)
-            }
+            ShotImage(golden, shot.path, shot.width, shot.height, golden.report?.density ?: 1, zoom = zoom)
         }
     }
 }
 
 /** One place showing the golden or the new picture; a click swaps them, so changes jump out. */
 @Composable
-private fun Flip(golden: GoldenController, id: String, expected: Shot, actual: Shot) {
+private fun Flip(golden: GoldenController, id: String, expected: Shot, actual: Shot, zoom: Int) {
     var showActual by remember { mutableStateOf(false) }
     Picture(
         golden,
         if (showActual) actual else expected,
+        zoom,
         Modifier.pointerCursor().onClick { showActual = !showActual }.testTag("diff:flip:$id"),
     )
 }

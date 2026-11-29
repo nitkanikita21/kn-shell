@@ -13,7 +13,6 @@ import androidx.compose.runtime.remember
 import kotlinx.cinterop.COpaquePointer
 import kotlinx.cinterop.CPointer
 import kotlinx.cinterop.ExperimentalForeignApi
-import kotlinx.cinterop.StableRef
 import kotlinx.cinterop.asStableRef
 import kotlinx.cinterop.pointed
 import kotlinx.cinterop.reinterpret
@@ -31,7 +30,6 @@ import kn.gtk.gtk_window_is_active
 import kn.gtk.gtk_window_list_toplevels
 import kn.gtk.g_object_ref
 import kn.gtk.g_object_unref
-import kn.gtk.g_signal_connect_data
 import kn.gtk.gtk_event_controller_focus_new
 import kn.gtk.gtk_event_controller_key_new
 import kn.gtk.gtk_event_controller_set_propagation_phase
@@ -132,8 +130,6 @@ internal class InputState(private val widget: CPointer<GtkWidget>) {
     private var focusableWritten = false
     private var autofocused = false
 
-    private val selfRef = StableRef.create(this)
-
     fun bind(
         keyElements: List<KeyElement>,
         focusable: FocusableElement?,
@@ -182,24 +178,17 @@ internal class InputState(private val widget: CPointer<GtkWidget>) {
         val controller = gtk_event_controller_key_new() ?: return
         keyControllers[capture] = controller
         val pressed = if (capture) {
-            staticCFunction { _: COpaquePointer?, keyval: UInt, _: UInt, state: UInt, data: COpaquePointer? ->
+            staticCFunction { _: COpaquePointer?, keyval: UInt, code: UInt, state: UInt, data: COpaquePointer? ->
                 val self = data?.asStableRef<InputState>()?.get()
-                if (self?.handleKey(true, keyEvent(keyval, state)) == true) 1 else 0
+                if (self?.handleKey(true, keyEvent(keyval, state, code)) == true) 1 else 0
             }
         } else {
-            staticCFunction { _: COpaquePointer?, keyval: UInt, _: UInt, state: UInt, data: COpaquePointer? ->
+            staticCFunction { _: COpaquePointer?, keyval: UInt, code: UInt, state: UInt, data: COpaquePointer? ->
                 val self = data?.asStableRef<InputState>()?.get()
-                if (self?.handleKey(false, keyEvent(keyval, state)) == true) 1 else 0
+                if (self?.handleKey(false, keyEvent(keyval, state, code)) == true) 1 else 0
             }
         }
-        g_signal_connect_data(
-            instance = controller.reinterpret(),
-            detailed_signal = "key-pressed",
-            c_handler = pressed.reinterpret(),
-            data = selfRef.asCPointer(),
-            destroy_data = null,
-            connect_flags = 0u,
-        )
+        connectSignal(controller, "key-pressed", this, pressed)
         val phase = if (capture) GtkPropagationPhase.GTK_PHASE_CAPTURE else GtkPropagationPhase.GTK_PHASE_BUBBLE
         gtk_event_controller_set_propagation_phase(controller, phase)
         gtk_widget_add_controller(widget, controller)
@@ -218,14 +207,7 @@ internal class InputState(private val widget: CPointer<GtkWidget>) {
             Unit
         }
         for ((signal, handler) in listOf("enter" to enter, "leave" to leave)) {
-            g_signal_connect_data(
-                instance = controller.reinterpret(),
-                detailed_signal = signal,
-                c_handler = handler.reinterpret(),
-                data = selfRef.asCPointer(),
-                destroy_data = null,
-                connect_flags = 0u,
-            )
+            connectSignal(controller, signal, this, handler)
         }
         gtk_widget_add_controller(widget, controller)
     }
@@ -287,6 +269,7 @@ internal class GtkFocusScopeNode(private val previous: PreviousFocus, private va
     var traps = false
     var tabOut: ((Boolean) -> Unit)? = null
     private var appeared = false
+    private var released = false
 
     init {
         configureBox(vertical = true, spacing = 0, homogeneous = false)
@@ -309,7 +292,7 @@ internal class GtkFocusScopeNode(private val previous: PreviousFocus, private va
         if (!appeared) {
             appeared = true
             if (autoFocus) {
-                launchOnUiThread { retryUntilOnScreen { widget.containsFocus() || focusFirstNow(widget) } }
+                launchOnUiThread { retryUntilOnScreen { released || widget.containsFocus() || focusFirstNow(widget) } }
             }
         }
     }
@@ -338,6 +321,7 @@ internal class GtkFocusScopeNode(private val previous: PreviousFocus, private va
     }
 
     override fun cancelAnimations() {
+        released = true
         previous.restore(restores)
         super.cancelAnimations()
     }
