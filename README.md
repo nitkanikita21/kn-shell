@@ -161,3 +161,7 @@ This is a work in progress, not a finished product.
 - `framework` and `atlas` are not published anywhere yet: they can only be used inside this repository.
 - Reference pictures are not kept in git: they depend on the versions of GTK, cairo and the fonts, so
   each machine records its own.
+
+## License
+
+[MIT](LICENSE). Third-party libraries and the downloaded fonts and icons keep their own licences.
