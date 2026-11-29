@@ -15,6 +15,7 @@ import dev.knshell.compose.align
 import dev.knshell.compose.enabled
 import dev.knshell.compose.focusable
 import dev.knshell.compose.margin
+import dev.knshell.compose.margins
 import dev.knshell.compose.onClick
 import dev.knshell.compose.onKey
 import dev.knshell.compose.size
@@ -64,6 +65,9 @@ private fun trackHeight(size: USize): Int = when (size) {
     USize.Xl -> 28
 }
 
+/** Between the first line of a switch and its description. */
+private const val DESCRIPTION_GAP = 2
+
 /**
  * A setting that takes effect at once, on or off. Space, Enter and a click toggle it. While
  * [loading] it says it is busy and ignores input.
@@ -98,8 +102,8 @@ fun USwitch(
         if (interactive) onCheckedChange(!checked)
     }
 
-    Row(
-        spacing = metrics.gap,
+    Column(
+        spacing = DESCRIPTION_GAP,
         modifier = Modifier
             .focusable(!disabled)
             .uFieldControl(
@@ -125,56 +129,57 @@ fun USwitch(
             .then(ui.base)
             .then(modifier),
     ) {
-        Row(
-            modifier = Modifier
-                .size(width, height)
-                .uFill(
-                    if (checked) set.fill else tokens.colors.accent,
-                    radius = height / 2,
-                )
-                .align(v = Align.Start)
-                .then(themed.track)
-                .then(ui.track),
-        ) {
-            if (checked) Box(Modifier.weight())
-            Box(
+        // The track and the name are centred on one line; the description goes under the name.
+        Row(spacing = metrics.gap) {
+            Row(
                 modifier = Modifier
-                    .margin(horizontal = TRACK_PADDING, vertical = TRACK_PADDING)
-                    .size(knob)
+                    .size(width, height)
                     .uFill(
-                        if (checked) set.onFill else tokens.colors.foreground,
-                        radius = knob / 2,
+                        if (checked) set.fill else tokens.colors.accent,
+                        radius = height / 2,
                     )
                     .align(v = Align.Center)
-                    .then(themed.knob)
-                    .then(ui.knob),
-            )
-        }
-        if (label != null || description != null) {
-            Column(spacing = 2, modifier = Modifier.align(v = Align.Start)) {
-                label?.let {
-                    Label(
-                        it,
-                        align = 0f,
-                        modifier = Modifier
-                            .uFont(metrics.fontSize)
-                            .then(themed.label)
-                            .then(ui.label),
-                    )
-                }
-                description?.let {
-                    Label(
-                        it,
-                        align = 0f,
-                        wrap = true,
-                        modifier = Modifier
-                            .uFont(metrics.fontSize - 1)
-                            .uTextColor(tokens.colors.mutedForeground)
-                            .then(themed.description)
-                            .then(ui.description),
-                    )
-                }
+                    .then(themed.track)
+                    .then(ui.track),
+            ) {
+                if (checked) Box(Modifier.weight())
+                Box(
+                    modifier = Modifier
+                        .margin(horizontal = TRACK_PADDING, vertical = TRACK_PADDING)
+                        .size(knob)
+                        .uFill(
+                            if (checked) set.onFill else tokens.colors.foreground,
+                            radius = knob / 2,
+                        )
+                        .align(v = Align.Center)
+                        .then(themed.knob)
+                        .then(ui.knob),
+                )
             }
+            label?.let {
+                Label(
+                    it,
+                    align = 0f,
+                    modifier = Modifier
+                        .align(v = Align.Center)
+                        .uFont(metrics.fontSize)
+                        .then(themed.label)
+                        .then(ui.label),
+                )
+            }
+        }
+        description?.let {
+            Label(
+                it,
+                align = 0f,
+                wrap = true,
+                modifier = Modifier
+                    .margins(start = width + metrics.gap)
+                    .uFont(metrics.fontSize - 1)
+                    .uTextColor(tokens.colors.mutedForeground)
+                    .then(themed.description)
+                    .then(ui.description),
+            )
         }
     }
 }

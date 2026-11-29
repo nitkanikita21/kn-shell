@@ -1,18 +1,20 @@
 package dev.knshell.uikit.components.element
 
 import androidx.compose.runtime.Composable
-import dev.knshell.compose.Box
+import dev.knshell.compose.Align
 import dev.knshell.compose.BorderSide
+import dev.knshell.compose.Box
 import dev.knshell.compose.Label
 import dev.knshell.compose.Modifier
 import dev.knshell.compose.Row
 import dev.knshell.compose.Semantics
+import dev.knshell.compose.align
 import dev.knshell.compose.border
-import dev.knshell.compose.centerBoth
 import dev.knshell.compose.minHeight
 import dev.knshell.compose.minWidth
 import dev.knshell.compose.padding
 import dev.knshell.compose.semantics
+import dev.knshell.compose.weight
 import dev.knshell.uikit.core.USize
 import dev.knshell.uikit.core.metrics
 import dev.knshell.uikit.core.uFill
@@ -81,7 +83,8 @@ fun UKbd(
                     .then(themed.key)
                     .then(ui.key),
             ) {
-                Label(key, align = 0.5f, modifier = Modifier.centerBoth())
+                // The weight gives the label the whole cap: a box packs its child at the top otherwise.
+                Label(key, align = 0.5f, modifier = Modifier.weight().align(Align.Center))
             }
         }
     }

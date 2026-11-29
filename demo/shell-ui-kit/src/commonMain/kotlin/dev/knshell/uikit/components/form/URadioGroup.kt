@@ -16,9 +16,9 @@ import dev.knshell.compose.Semantics
 import dev.knshell.compose.SemanticsRef
 import dev.knshell.compose.Tristate
 import dev.knshell.compose.align
-import dev.knshell.compose.weight
 import dev.knshell.compose.enabled
 import dev.knshell.compose.hExpand
+import dev.knshell.compose.margins
 import dev.knshell.compose.onClick
 import dev.knshell.compose.onKey
 import dev.knshell.compose.semantics
@@ -26,6 +26,7 @@ import dev.knshell.compose.semanticsRef
 import dev.knshell.compose.semiBold
 import dev.knshell.compose.size
 import dev.knshell.compose.testTag
+import dev.knshell.compose.weight
 import dev.knshell.uikit.a11y.rememberURoving
 import dev.knshell.uikit.a11y.uRovingItem
 import dev.knshell.uikit.core.UColor
@@ -40,6 +41,9 @@ import dev.knshell.uikit.core.uFont
 import dev.knshell.uikit.core.uTextColor
 import dev.knshell.uikit.theme.UComponentDefaults
 import dev.knshell.uikit.theme.UTheme
+
+/** Between the first line of a choice and its description. */
+private const val DESCRIPTION_GAP = 2
 
 /** One choice of a [URadioGroup]. [value] is what the group reports as chosen. */
 data class URadioItem<T>(
@@ -108,8 +112,10 @@ fun <T : Any> URadioGroup(
                 val checked = item.value == value
                 val off = disabled || item.disabled
                 val choose = { if (!off) onValueChange(item.value) }
-                Row(
-                    spacing = tokens.spacing.sm,
+                // In a column the text takes the width; side by side each choice keeps its own.
+                val textWidth = if (orientation == UOrientation.Vertical) Modifier.hExpand() else Modifier
+                Column(
+                    spacing = DESCRIPTION_GAP,
                     modifier = Modifier
                         .semantics(
                             Semantics(
@@ -143,48 +149,48 @@ fun <T : Any> URadioGroup(
                         .then(ui.item),
                 ) {
                     val diameter = metrics.icon
-                    Box(
-                        modifier = Modifier
-                            .size(diameter)
-                            .align(v = Align.Start)
-                            .uFill(
-                                tokens.colors.background,
-                                border = if (checked) set.fill else tokens.colors.input,
-                                radius = diameter / 2,
-                            )
-                            .then(themed.indicator)
-                            .then(ui.indicator),
-                    ) {
-                        if (checked) {
-                            Box(
-                                Modifier
-                                    .size(diameter / 2)
-                                    .uFill(set.fill, radius = diameter / 4)
-                                    .weight()
-                                    .align(Align.Center),
-                            )
+                    // The circle and the name are centred on one line; the description goes under it.
+                    Row(spacing = tokens.spacing.sm) {
+                        Box(
+                            modifier = Modifier
+                                .size(diameter)
+                                .align(v = Align.Center)
+                                .uFill(
+                                    tokens.colors.background,
+                                    border = if (checked) set.fill else tokens.colors.input,
+                                    radius = diameter / 2,
+                                )
+                                .then(themed.indicator)
+                                .then(ui.indicator),
+                        ) {
+                            if (checked) {
+                                Box(
+                                    Modifier
+                                        .size(diameter / 2)
+                                        .uFill(set.fill, radius = diameter / 4)
+                                        .weight()
+                                        .align(Align.Center),
+                                )
+                            }
                         }
-                    }
-                    // In a column the text takes the width; side by side each choice keeps its own.
-                    val textWidth = if (orientation == UOrientation.Vertical) Modifier.hExpand() else Modifier
-                    Column(spacing = tokens.spacing.xs, modifier = textWidth) {
                         Label(
                             item.label,
                             align = 0f,
                             wrap = true,
-                            modifier = Modifier.then(themed.label).then(ui.label),
+                            modifier = textWidth.align(v = Align.Center).then(themed.label).then(ui.label),
                         )
-                        item.description?.let {
-                            Label(
-                                it,
-                                align = 0f,
-                                wrap = true,
-                                modifier = Modifier
-                                    .uTextColor(tokens.colors.mutedForeground)
-                                    .then(themed.description)
-                                    .then(ui.description),
-                            )
-                        }
+                    }
+                    item.description?.let {
+                        Label(
+                            it,
+                            align = 0f,
+                            wrap = true,
+                            modifier = Modifier
+                                .margins(start = diameter + tokens.spacing.sm)
+                                .uTextColor(tokens.colors.mutedForeground)
+                                .then(themed.description)
+                                .then(ui.description),
+                        )
                     }
                 }
             }

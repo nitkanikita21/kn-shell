@@ -13,12 +13,13 @@ import dev.knshell.compose.Row
 import dev.knshell.compose.Semantics
 import dev.knshell.compose.Tristate
 import dev.knshell.compose.align
-import dev.knshell.compose.weight
 import dev.knshell.compose.enabled
 import dev.knshell.compose.focusable
+import dev.knshell.compose.margins
 import dev.knshell.compose.onClick
 import dev.knshell.compose.onKey
 import dev.knshell.compose.size
+import dev.knshell.compose.weight
 import dev.knshell.icons.lucide.Lucide
 import dev.knshell.uikit.a11y.uFieldControl
 import dev.knshell.uikit.core.UColor
@@ -58,6 +59,9 @@ fun uCheckboxDefaults(): UCheckboxDefaults = UTheme.config.find() ?: UCheckboxDe
 /** Corner radius of the box, in pixels. */
 private const val BOX_RADIUS = 5
 
+/** Between the first line of a checkbox and its description. */
+private const val DESCRIPTION_GAP = 2
+
 /**
  * An independent yes or no, with a mixed state for a group of things. Space toggles it, and so does
  * a click; Enter does not, it is left to the form. [UChecked.Mixed] and [UChecked.Off] turn it on.
@@ -94,8 +98,8 @@ fun UCheckbox(
         if (!disabled) onCheckedChange(checked != UChecked.On)
     }
 
-    Row(
-        spacing = metrics.gap,
+    Column(
+        spacing = DESCRIPTION_GAP,
         modifier = Modifier
             .focusable(!disabled)
             .uFieldControl(
@@ -120,52 +124,53 @@ fun UCheckbox(
             .then(ui.base)
             .then(modifier),
     ) {
-        Box(
-            modifier = Modifier
-                .size(boxSize)
-                .uFill(
-                    if (filled) set.fill else tokens.colors.card,
-                    border = if (filled) set.fill else tokens.colors.input,
-                    radius = BOX_RADIUS,
-                )
-                .align(v = Align.Start)
-                .then(themed.box)
-                .then(ui.box),
-        ) {
-            if (filled) {
-                Icon(
-                    if (checked == UChecked.Mixed) Lucide.Minus else Lucide.Check,
-                    modifier = Modifier.weight().align(Align.Center),
-                    size = metrics.icon - 3,
-                    color = set.onFill,
+        // The box and the name are centred on one line; the description goes under the name.
+        Row(spacing = metrics.gap) {
+            Box(
+                modifier = Modifier
+                    .size(boxSize)
+                    .uFill(
+                        if (filled) set.fill else tokens.colors.card,
+                        border = if (filled) set.fill else tokens.colors.input,
+                        radius = BOX_RADIUS,
+                    )
+                    .align(v = Align.Center)
+                    .then(themed.box)
+                    .then(ui.box),
+            ) {
+                if (filled) {
+                    Icon(
+                        if (checked == UChecked.Mixed) Lucide.Minus else Lucide.Check,
+                        modifier = Modifier.weight().align(Align.Center),
+                        size = metrics.icon - 3,
+                        color = set.onFill,
+                    )
+                }
+            }
+            label?.let {
+                Label(
+                    it,
+                    align = 0f,
+                    modifier = Modifier
+                        .align(v = Align.Center)
+                        .uFont(metrics.fontSize)
+                        .then(themed.label)
+                        .then(ui.label),
                 )
             }
         }
-        if (label != null || description != null) {
-            Column(spacing = 2, modifier = Modifier.align(v = Align.Start)) {
-                label?.let {
-                    Label(
-                        it,
-                        align = 0f,
-                        modifier = Modifier
-                            .uFont(metrics.fontSize)
-                            .then(themed.label)
-                            .then(ui.label),
-                    )
-                }
-                description?.let {
-                    Label(
-                        it,
-                        align = 0f,
-                        wrap = true,
-                        modifier = Modifier
-                            .uFont(metrics.fontSize - 1)
-                            .uTextColor(tokens.colors.mutedForeground)
-                            .then(themed.description)
-                            .then(ui.description),
-                    )
-                }
-            }
+        description?.let {
+            Label(
+                it,
+                align = 0f,
+                wrap = true,
+                modifier = Modifier
+                    .margins(start = boxSize + metrics.gap)
+                    .uFont(metrics.fontSize - 1)
+                    .uTextColor(tokens.colors.mutedForeground)
+                    .then(themed.description)
+                    .then(ui.description),
+            )
         }
     }
 }
