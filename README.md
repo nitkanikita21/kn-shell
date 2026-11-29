@@ -1,27 +1,29 @@
 # kn-shell
 
-**Десктопний шел для Wayland на Kotlin/Native: інтерфейс описується в Compose, малюється нативними
-віджетами GTK 4, а система (композитор, звук, медіа, сповіщення) живе в Rust.**
+**English** · [Українська](README.uk.md)
 
-![Вікна шелу, зібрані з UI-кіта](docs/images/shell-windows.png)
+**A Wayland desktop shell in Kotlin/Native: the interface is written in Compose and drawn with native
+GTK 4 widgets, while the system side (compositor, audio, media, notifications) lives in Rust.**
 
-<sub>Канвас «Вікна шелу» з каталогу кіта: налаштування, швидкі налаштування, системний монітор і плеєр.
-Дані вигадані, самі віджети справжні.</sub>
+![Shell windows built from the UI kit](docs/images/shell-windows.png)
 
-## Що тут є
+<sub>The "shell windows" canvas of the kit's catalog: settings, quick settings, a system monitor and a
+media player. The data is made up, the widgets are real. The sample interface is in Ukrainian.</sub>
+
+## What is inside
 
 | | |
 |---|---|
-| **Фреймворк** [`framework/`](framework/MODULE.md) | Compose Runtime поверх GTK 4: `Row`/`Column`/`Box`, `Modifier`, анімації, вікна й панелі layer-shell, popover-и, клавіатура, фокус, ARIA-семантика, реактивні сервіси системи |
-| **Atlas** [`atlas/`](docs/atlas.md) | Каталог компонентів у дусі Storybook: stories, матриці варіантів, канваси, сценарії клавіатури, візуальна перевірка знімками й MCP-сервер |
-| **UI-кіт** [`demo/shell-ui-kit/`](demo/shell-ui-kit/README.md) | 23 доступні компоненти за патернами WAI-ARIA з API в дусі Nuxt UI, тема з кольорів шпалер |
-| **Приклад шелу** [`demo/shell-app/`](demo/shell-app/README.md) | Панель layer-shell на фреймворку й кіті |
-| **Композитор без екрана** [`headless-compositor/`](headless-compositor/README.md) | Невеликий Wayland-композитор на Rust: GTK-тести й знімки без вікон на робочому столі |
+| **Framework** [`framework/`](framework/MODULE.md) | Compose Runtime on top of GTK 4: `Row`/`Column`/`Box`, `Modifier`, animations, windows and layer-shell bars, popovers, keyboard, focus, ARIA semantics, reactive system services |
+| **Atlas** [`atlas/`](docs/atlas.md) | A component catalog in the spirit of Storybook: stories, variant matrices, canvases, keyboard scripts, visual regression checks and an MCP server |
+| **UI kit** [`demo/shell-ui-kit/`](demo/shell-ui-kit/README.md) | 23 accessible components following the WAI-ARIA patterns, with an API in the spirit of Nuxt UI and a theme derived from the wallpaper |
+| **Example shell** [`demo/shell-app/`](demo/shell-app/README.md) | A layer-shell bar built on the framework and the kit |
+| **Headless compositor** [`headless-compositor/`](headless-compositor/README.md) | A small Wayland compositor in Rust: GTK tests and screenshots with no window on your desktop |
 
-> `demo/` є **прикладом** використання фреймворку, а не його частиною: на нього не можна спиратися як
-> на залежність. Залежності йдуть в один бік: `shell-app` → `shell-ui-kit` → `framework`.
+> `demo/` is an **example** of using the framework, not a part of it: do not depend on it. Dependencies
+> go one way only: `shell-app` → `shell-ui-kit` → `framework`.
 
-## Як це виглядає в коді
+## A taste of the code
 
 ```kotlin
 fun main() = Shell.run {
@@ -32,31 +34,31 @@ fun main() = Shell.run {
             modifier = Modifier.fillWidth(),
             start = { Label("kn-shell") },
             center = { Space(16) },
-            end = { Label("Гучність $volume %") },
+            end = { Label("Volume $volume %") },
         )
     }
 }
 ```
 
-Вікна оголошуються, а не збираються руками; усе малюється GTK, перемальовується Compose, а стан системи
-приходить як `StateFlow`.
+Windows are declared rather than assembled by hand; GTK draws everything, Compose recomposes it, and
+the state of the system arrives as `StateFlow`s.
 
-## Компоненти
+## Components
 
 <picture>
   <source media="(prefers-color-scheme: light)" srcset="docs/images/components-light.png">
-  <img alt="Компоненти UI-кіта" src="docs/images/components-dark.png">
+  <img alt="Components of the UI kit" src="docs/images/components-dark.png">
 </picture>
 
-<sub>Це еталонні знімки візуальної перевірки: так компоненти малюються насправді, у темній і світлій
-темі.</sub>
+<sub>These are the reference pictures of the visual check: this is how the components actually render,
+in the dark and the light theme.</sub>
 
 ```kotlin
 UTheme(tokens) {
     val toaster = rememberUToaster()
     OverlayHost(Modifier.expand()) {
         USurface(Modifier.expand()) {
-            UButton("Зберегти", onClick = { toaster.add(UToast("Збережено", color = UColor.Success)) })
+            UButton("Save", onClick = { toaster.add(UToast("Saved", color = UColor.Success)) })
         }
         UToasterHost(toaster)
     }
@@ -65,80 +67,97 @@ UTheme(tokens) {
 
 ## Atlas
 
-Кожен компонент має stories: значення параметрів міняються на льоту, матриця показує всі варіанти
-разом.
+Every component has stories: parameters change on the fly, and a matrix shows all variants at once.
 
-![Матриця варіантів кнопки](docs/images/atlas-matrix.png)
+![Variant matrix of the button](docs/images/atlas-matrix.png)
 
 <table>
   <tr>
-    <td width="50%"><img src="docs/images/atlas-canvas.png" alt="Канвас із панорамою й масштабом"></td>
-    <td width="50%"><img src="docs/images/atlas-script.png" alt="Сценарій клавіатури по кроках"></td>
+    <td width="50%"><img src="docs/images/atlas-canvas.png" alt="A canvas with pan and zoom"></td>
+    <td width="50%"><img src="docs/images/atlas-script.png" alt="A keyboard script, step by step"></td>
   </tr>
   <tr>
-    <td><b>Канваси.</b> Увесь кіт чи цілі екрани на одному полотні з панорамою й масштабом.</td>
-    <td><b>Сценарії.</b> Клавіатурна поведінка записана кодом, переглядається по кроках або наживо.</td>
+    <td><b>Canvases.</b> The whole kit or entire screens on one surface that pans and zooms.</td>
+    <td><b>Scripts.</b> Keyboard behaviour written as code, replayed step by step or watched live.</td>
   </tr>
 </table>
 
-![Повна перевірка знімків](docs/images/atlas-check.png)
+![A full visual check in progress](docs/images/atlas-check.png)
 
-**Візуальна перевірка** знімає кожну story без екрана, порівнює з еталоном піксель у піксель і виконує
-сценарії. Прогін ділиться між процесами: 804 знімки кіта проходять приблизно за 2 хвилини на 4
-процесах і за 1 хвилину на 8 (процесор на 12 потоків).
+The **visual check** renders every story without a screen, compares it with its reference picture pixel
+by pixel and runs the scripts. A run is split between processes: the 804 pictures of the kit take about
+2 minutes with 4 processes and 1 minute with 8 (on a 12-thread CPU).
 
-Докладніше: [`docs/atlas.md`](docs/atlas.md).
+More in [`docs/atlas.md`](docs/atlas.md) (in Ukrainian).
 
-## Швидкий старт
+## Quick start
 
-Потрібні Linux x86_64, GTK 4.24+, gtk4-layer-shell, librsvg, fontconfig, libepoxy, Rust (rustup) і
-JDK 21. Повний список і пояснення в [`docs/getting-started.md`](docs/getting-started.md).
+You need Linux x86_64, GTK 4.24+, gtk4-layer-shell, librsvg, fontconfig, libepoxy, Rust (rustup) and
+JDK 21. The full list is in [`docs/getting-started.md`](docs/getting-started.md) (in Ukrainian).
 
 ```bash
 git clone https://github.com/nitkanikita21/kn-shell.git
 cd kn-shell
 
-./gradlew :demo:shell-ui-kit:runAtlas       # каталог компонентів у вікні
-./scripts/run.sh                            # приклад панелі (композитор із layer-shell)
-KN_SHELL_DEMO=1 ./scripts/run.sh            # те саме і вікно-демо кіта
+./gradlew :demo:shell-ui-kit:runAtlas       # the component catalog in a window
+./scripts/run.sh                            # the example bar (needs a layer-shell compositor)
+KN_SHELL_DEMO=1 ./scripts/run.sh            # the same, plus a demo window of the kit
 ```
 
-Перша збірка довга й потребує мережі: Gradle, тулчейн Kotlin/Native, крейти та шрифти.
+The first build is long and needs the network: Gradle, the Kotlin/Native toolchain, crates and fonts.
 
-## Як воно влаштоване
+Tests and the visual check:
+
+```bash
+./gradlew :framework:linuxX64Test :atlas:core:linuxX64Test :demo:shell-ui-kit:linuxX64Test
+./gradlew :framework:linuxX64GraphicsTest :atlas:core:linuxX64GraphicsTest      # GTK, headless
+
+./gradlew :demo:shell-ui-kit:atlasGoldenRecord    # record reference pictures on this machine
+./gradlew :demo:shell-ui-kit:atlasGoldenCheck     # compare against them
+```
+
+## How it fits together
 
 ```
- ваш код            Shell.run { barWindow { MyBar() } }
+ your code          Shell.run { barWindow { MyBar() } }
                          │
  framework          Compose Runtime ──▶ GtkApplier ──▶ GTK 4 + gtk4-layer-shell ──▶ Wayland
                          ▲
                          │  UniFFI
- rust-core          вікна · workspaces · медіа · звук · мережа · батарея · сповіщення
+ rust-core          windows · workspaces · media · audio · network · battery · notifications
 ```
 
-Подробиці: [`docs/architecture.md`](docs/architecture.md).
+Details in [`docs/architecture.md`](docs/architecture.md) (in Ukrainian).
 
-## Модулі
+## Modules
 
-| Модуль | Що в ньому |
+| Module | Contents |
 |---|---|
-| [`framework/`](framework/MODULE.md) | міст до GTK, Compose DSL, вікна, сервіси, інспектор |
-| [`rust-core/`](rust-core/README.md) | системні сервіси, експортовані в Kotlin через UniFFI |
-| [`palette-core/`](palette-core/README.md) | палітра зі шпалер |
-| [`icons/core/`](icons/core/MODULE.md), `icons-packs/`, [`icons-plugin/`](icons-plugin/MODULE.md) | типізовані іконки (Lucide) і їх генерація |
-| `atlas/core`, `atlas/plugin`, `atlas/processor`, `atlas/mcp` | каталог: DSL і UI, Gradle-плагін, KSP, MCP-демон |
-| [`headless-compositor/`](headless-compositor/README.md) | Wayland-композитор без екрана |
-| [`demo/`](demo/shell-app/README.md) | приклади: UI-кіт і шел |
+| [`framework/`](framework/MODULE.md) | the GTK bridge, the Compose DSL, windows, services, the inspector |
+| [`rust-core/`](rust-core/README.md) | system services exported to Kotlin through UniFFI |
+| [`palette-core/`](palette-core/README.md) | a palette from the wallpaper |
+| [`icons/core/`](icons/core/MODULE.md), `icons-packs/`, [`icons-plugin/`](icons-plugin/MODULE.md) | typed icons (Lucide) and their generation |
+| `atlas/core`, `atlas/plugin`, `atlas/processor`, `atlas/mcp` | the catalog: DSL and UI, Gradle plugin, KSP processor, MCP daemon |
+| [`headless-compositor/`](headless-compositor/README.md) | the Wayland compositor with no screen |
+| [`demo/`](demo/shell-app/README.md) | examples: the UI kit and the shell |
 
-Усі документи: [`docs/README.md`](docs/README.md).
+## Documentation
 
-## Стан
+| In English | In Ukrainian |
+|---|---|
+| [Shell API](docs/shell-api.md) | [Getting started](docs/getting-started.md) |
+| [Writing a bar](docs/bar-api.md) | [Architecture](docs/architecture.md) |
+| [Framework API contract](docs/framework-api.md) | [Using Atlas](docs/atlas.md) |
+| [Layout model](docs/layout-model.md) | [UI kit](demo/shell-ui-kit/README.md) |
+| [Icons](docs/icons.md) | [Colour tokens](docs/color-tokens.md) |
+| [Theme](docs/theme.md) | [Full documentation index](docs/README.md) |
 
-Це робота в процесі, а не готовий продукт.
+## Status
 
-- Лише `linuxX64`. Панелям потрібен композитор із wlr-layer-shell (Hyprland, Sway, Niri); на
-  GNOME/Mutter вони стають звичайними вікнами.
-- `framework` і `atlas` поки ніде не публікуються: користуватися ними можна лише всередині цього
-  репозиторію.
-- Еталонні знімки не зберігаються в git: вони залежать від версій GTK, cairo й шрифтів, тож
-  записуються на кожній машині.
+This is a work in progress, not a finished product.
+
+- `linuxX64` only. Bars need a compositor with wlr-layer-shell (Hyprland, Sway, Niri); on
+  GNOME/Mutter they become ordinary windows.
+- `framework` and `atlas` are not published anywhere yet: they can only be used inside this repository.
+- Reference pictures are not kept in git: they depend on the versions of GTK, cairo and the fonts, so
+  each machine records its own.
