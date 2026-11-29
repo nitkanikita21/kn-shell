@@ -1,13 +1,14 @@
 # Atlas і UI-кіт: стан роботи (передача на інший комп'ютер)
 
-Знімок на 2026-11-29, гілка `atlas-ux` (від `ui-kit`); останні коміти ще не запушені. Опис атласу — у
-[`README.uk.md`](README.uk.md), кіта — у [`demo/shell-ui-kit/README.md`](../../demo/shell-ui-kit/README.md);
+Знімок на 2026-11-29, `master`: гілки `atlas`, `ui-kit` і `atlas-ux` влиті в нього squash-комітами, далі
+працювати від нього. Як користуватися атласом — [`docs/atlas.md`](../atlas.md), повний опис —
+[`README.uk.md`](README.uk.md), кіт — [`demo/shell-ui-kit/README.md`](../../demo/shell-ui-kit/README.md);
 тут лише те, що потрібно, щоб продовжити.
 
 ## Запуск на новій машині
 
 ```bash
-git checkout atlas-ux
+git checkout master
 
 ./gradlew :demo:shell-ui-kit:runAtlas                      # каталог кіта у вікні
 KN_SHELL_DEMO=1 ./scripts/run.sh                           # бар і вікно-демо кіта
@@ -35,7 +36,7 @@ fontconfig, libepoxy, Rust (cargo), JDK 21, `pkg-config`; для `a11y-check.py`
 GTK-тести завжди йдуть під `headless-compositor`: на робочому столі нічого не з'являється, а тести
 можуть натискати клавіші. Будь-який інший клієнт: `headless-compositor -- <команда>`.
 
-## Що зроблено в гілці `ui-kit`
+## Історія: що прийшло з гілкою `ui-kit`
 
 - `demo/shell-app` і `demo/shell-ui-kit`; дизайн-система перенесена в кіт, сервіси лишились у шелі.
 - `framework`: ARIA-семантика, клавіатура й фокус, `Popup`, `OverlayHost`/`Portal`, `enabled`,
@@ -45,7 +46,7 @@ GTK-тести завжди йдуть під `headless-compositor`: на роб
 - Кіт: 23 компоненти, сторіси, еталони в `demo/shell-ui-kit/atlas-goldens/` (з 2026-11-29 не в git).
 - `shell-app` перейшов на кіт; його каталог і кореневу `atlas-goldens/` прибрано.
 
-## Що зроблено в гілці `atlas-ux`
+## Історія: що прийшло з гілкою `atlas-ux`
 
 Пошук і клавіші; панель над превʼю (ширина, вимірювання, GTK Inspector), ховання панелей, памʼять
 стану; перевірка однієї story чи групи, вкладка «Сценарій»; MCP-інструменти `search_stories`,

@@ -3,6 +3,15 @@
 UI-кіт прикладу шелу: дизайн-система й 23 компоненти на `framework` за патернами WAI-ARIA, з API в
 дусі Nuxt UI. Це частина **прикладу** (`demo/`), а не API фреймворку.
 
+<picture>
+  <source media="(prefers-color-scheme: light)" srcset="../../docs/images/components-light.png">
+  <img alt="Компоненти кіта" src="../../docs/images/components-dark.png">
+</picture>
+
+З цих компонентів зібрано й цілі вікна шелу (канвас «Вікна шелу» в каталозі):
+
+![Налаштування, швидкі налаштування, системний монітор і плеєр](../../docs/images/shell-windows.png)
+
 ## Підключення
 
 ```kotlin

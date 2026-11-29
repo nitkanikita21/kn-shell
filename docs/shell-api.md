@@ -12,7 +12,7 @@ Shell.run { barWindow { … }; window(…) { … } }        "your shell code"
       ▼
 Compose Runtime ── Recomposer · mutableStateOf · Snapshot
       │  GLibDispatcher (g_idle_add) — all GTK calls happen on the GTK thread
-      │  GLibFrameClock (16 ms) + Snapshot.sendApplyNotifications() every tick
+      │  GtkFrameClock (GdkFrameClock; a frame is requested only when something needs one)
       ▼
 GtkApplier : AbstractApplier<GtkNode>
       GtkBox · GtkCenterBox · GtkLabel · GtkButton · GtkScale · GtkDrawingArea

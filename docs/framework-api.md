@@ -8,10 +8,10 @@ shell only needs `:framework` (and gets `:rust-core` transitively).
 ```
 rust-core   Rust staticlib + UniFFI bindings (dev.knshell.core)
 framework   GTK4 bridge, Compose DSL, shell runtime, services  ← library
-shell-app   main() + your bar (TestBar, PlayerChip, …)          ← application
+demo/shell-app   main() + your bar                              ← application (example)
 ```
 
-Dependency direction: `shell-app → framework → rust-core`. The framework never imports
+Dependency direction: `demo/shell-app → framework → rust-core`. The framework never imports
 application code.
 
 ## Public API (stable surface)
@@ -35,6 +35,7 @@ is a separate Gradle module and Kotlin has no friend-module visibility.
 | `Align`, `AnimatedAxis`, `Corner`, `Color` | supporting types |
 | `animatedWidth`, `animatedHeight`, `animatedSize` (Modifier extensions) | Compose-owned size animation (AnimationSpec + GTK frame clock; passive native layout manager) |
 | `Canvas`, `ShaderCanvas` | cairo / OpenGL drawing |
+| `PanZoom(state, modifier, background) { }`, `PanZoomState`, `PanZoomBackground` | a surface that pans and zooms (mouse, touchpad); the state moves the view (`panBy`, `zoomTo`, `zoomBy`, `fit`); background `None`, `Dots` or `Grain`. It has no natural size: give it `weight()` or `expand()` |
 
 Layout semantics — who measures, what `size`/`minSize`/`maxSize`/`weight` really mean, which
 container to pick, and what GTK cannot express — are in [`docs/layout-model.md`](layout-model.md).
