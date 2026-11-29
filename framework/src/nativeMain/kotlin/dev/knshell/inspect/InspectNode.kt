@@ -29,6 +29,7 @@ import kn.gtk.gtk_widget_is_ancestor
 import dev.knshell.compose.GtkButtonNode
 import dev.knshell.compose.GtkDropDownNode
 import dev.knshell.compose.GtkEntryNode
+import dev.knshell.compose.GtkTextAreaNode
 import dev.knshell.compose.GtkLabelNode
 import dev.knshell.compose.GtkNode
 import dev.knshell.compose.GtkSliderNode
@@ -146,7 +147,7 @@ private fun GtkNode.accessibleName(): String? {
     val semantics = modifier.mergedSemantics()
     semantics?.label?.let { return it }
     semantics?.labelledBy?.text()?.let { return it }
-    textOf()?.takeUnless { this is GtkEntryNode }?.let { return it }
+    textOf()?.takeUnless { this is GtkEntryNode || this is GtkTextAreaNode }?.let { return it }
     if (roleOf(widget) !in NAMED_BY_CONTENT) return null
     return contentText().takeIf { it.isNotEmpty() }
 }
@@ -188,6 +189,7 @@ private fun Semantics.states(): Map<String, String> = listOfNotNull(
     valueMin?.let { "valuemin" to it.toString() },
     valueMax?.let { "valuemax" to it.toString() },
     valueText?.let { "valuetext" to it },
+    level?.let { "level" to it.toString() },
 ).toMap()
 
 private fun GtkNode.isFocused(): Boolean {
@@ -268,6 +270,7 @@ private fun GtkNode.textOf(): String? = when (this) {
     is GtkLabelNode -> gtk_label_get_text(widget.reinterpret<GtkLabel>())?.toKString()
     is GtkButtonNode -> gtk_button_get_label(widget.reinterpret())?.toKString()
     is GtkEntryNode -> gtk_editable_get_text(widget.reinterpret<GtkEditable>())?.toKString()
+    is GtkTextAreaNode -> text()
     else -> null
 }
 

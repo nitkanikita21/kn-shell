@@ -1,6 +1,6 @@
 # shell-ui-kit
 
-UI-кіт прикладу шелу: дизайн-система й 23 компоненти на `framework` за патернами WAI-ARIA, з API в
+UI-кіт прикладу шелу: дизайн-система й 41 компонент на `framework` за патернами WAI-ARIA, з API в
 дусі Nuxt UI. Це частина **прикладу** (`demo/`), а не API фреймворку.
 
 <picture>
@@ -45,11 +45,11 @@ UTheme(config = UThemeConfig(UButtonDefaults(variant = UVariant.Soft))) {
 
 | Категорія | Компоненти |
 |---|---|
-| Element | `UButton`, `UBadge`, `UCard`, `USeparator`, `UKbd`, `UAvatar` |
-| Feedback | `UProgress`, `USkeleton`, `UAlert`, `UToastCard` + `UToaster` + `UToasterHost` |
-| Form | `UInput`, `UFormField`, `UCheckbox`, `USwitch`, `URadioGroup`, `USlider`, `USelect` |
-| Navigation | `UTabs`, `UAccordion` |
-| Overlays | `UTooltip`, `UPopover`, `UDropdownMenu`, `UModal` |
+| Element | `UButton`, `UBadge`, `UCard`, `USeparator`, `UKbd`, `UAvatar`, `UStat`, `USparkline`, `UTable` |
+| Feedback | `UProgress`, `UMeter`, `USpinner`, `USkeleton`, `UAlert`, `UToastCard` + `UToaster` + `UToasterHost` |
+| Form | `UInput`, `UTextarea`, `UNumberInput`, `UFormField`, `USettingGroup` + `USettingRow`, `UCheckbox`, `USwitch`, `URadioGroup`, `UToggle` + `UToggleTile`, `UToggleGroup`, `USlider`, `USelect`, `UCombobox`, `UCalendar` |
+| Navigation | `UTabs`, `UAccordion`, `UListbox`, `UTree`, `UToolbar` |
+| Overlays | `UTooltip`, `UPopover`, `UDropdownMenu` (з підменю), `UContextMenu`, `UModal`, `UDrawer`, `UCommandPalette` |
 
 Клавіші й ролі кожного — у KDoc і в `docs(…)` його story. Тригер меню, popover чи tooltip отримує
 `UTrigger`: `{ t -> UButton("Menu", onClick = t.onClick, modifier = t.modifier) }`.
@@ -87,11 +87,20 @@ UTheme(config = UThemeConfig(UButtonDefaults(variant = UVariant.Soft))) {
 - [ ] `UModal/Playground`: після відкриття читаються заголовок і опис; фокус не виходить назовні.
 - [ ] `UToast/Stack`: нове повідомлення озвучується саме, помилка — одразу; F8 переносить фокус.
 - [ ] `UProgress/Playground`: «індикатор поступу» з відсотками.
+- [ ] `UToggle/Playground`, `UToggleGroup/Playground`: «натиснуто»; у групі назва й вибраний сегмент.
+- [ ] `UListbox/Playground`, `UTree/Playground`: список і пункт, у дереві рівень і «розгорнуто».
+- [ ] `UTable/Playground`, `UCalendar/Playground`: рядок і колонка; день називається повною датою.
+- [ ] `UCombobox/Playground`, `UCommandPalette/Open`: пункт, на який вказують стрілки, озвучується.
+- [ ] `UNumberInput/Playground`, `UMeter/Playground`: значення й межі.
+- [ ] `UContextMenu/Playground`, `UDrawer/Playground`: меню з клавіатури; фокус не виходить із панелі.
 
 ## Відомі межі
 
-- Меню без підменю.
-- Індикатор `loading` у кнопці не обертається: у фреймворку немає обертання іконки.
+- Індикатор `loading` у кнопці не обертається; для обертання є `USpinner`.
 - `UAvatar` і картинка тоста беруть лише локальні файли.
 - Вбудовані тексти («Close», «Send») англійські; змінюються через `Defaults` компонента.
-- Таблиць, дерева, combobox із набором тексту, command palette й валідації форм немає.
+- `UCommandPalette` і `UCombobox` не прокручують список за підсвіченим пунктом: у фреймворку немає
+  прокрутки до віджета.
+- `UTable` без сортування, `UTree` і `UListbox` без вибору кількох.
+- `UDrawer` зʼявляється без анімації й заокруглений з усіх боків.
+- Валідації форм немає.

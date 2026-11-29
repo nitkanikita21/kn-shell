@@ -6,7 +6,8 @@
 (шар поверх вікна й фокус). Їхні сторіси лежать у `src/linuxX64Atlas/kotlin/stories/`.
 
 Вигляд, сигнатура API, ARIA-роль і таблиця клавіш кожного компонента — у
-[`mockup/index.html`](mockup/index.html) (масив `C` у `<script>`). Це специфікація.
+[`mockup/index.html`](mockup/index.html) (масив `C` у `<script>`). Це специфікація перших компонентів; додані пізніше описують
+їхні KDoc і сторіси.
 
 ## Де що лежить
 
@@ -84,6 +85,8 @@ fun UBadge(
   `Modifier.uRovingItem(state, key, keys, selected, orientation, onMove = …)`.
 - `Modifier.onKey { event -> … }` повертає `true`, лише якщо клавішу використано.
 - Недоступний контрол: `Modifier.enabled(false)` + `uDimmed(true)` + `disabled = true` у semantics.
+- Коли фокус іде з roving-групи, зупинкою Tab знову стає `selected` або перший пункт. Якщо фокус має
+  повернутися саме на покинутий пункт (так робить підменю), передайте його як `selected`.
 - Рамка фокуса: `Modifier.uFocusRing()` на кожному фокусовному. Пункти меню й списку додатково
   заливаються `Modifier.uFocusFill(color)`: у popover-і рамки `:focus-visible` GTK не малює.
 - Поле форми: контрол застосовує `Modifier.uFieldControl(Semantics(…))` замість `semantics` і
@@ -137,6 +140,8 @@ fun UBadge(
 - Кадр не залежить від часу: таймери в сторісах зупинені.
 - Overlay-сторіс бере місце заздалегідь: `OverlayStage { … }`. Вміст popover-а знімає
   `snapshot("open", "<tag>")`.
+- Компонент сам тегів не вигадує: частина, на яку посилається `play`, отримує їх від викликача,
+  полем елемента (`U…Item.testTag`) чи параметром (`rowTag`, `dayTag`).
 - `testTag` унікальні в межах story. `type(…)` друкує лише латиницю, цифри, пробіл і `- . , /`.
 - Дії й перевірки `play`: `focus`, `click`, `hover`, `press(Key.…, shift = true)`, `type`,
   `setText`, `snapshot`, `expectAbsent`, `expect(tag).role() .name() .description() .text()

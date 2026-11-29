@@ -8,6 +8,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import dev.knshell.compose.Box
+import dev.knshell.compose.Button
 import dev.knshell.compose.Column
 import dev.knshell.compose.Key
 import dev.knshell.compose.Label
@@ -20,6 +21,7 @@ import dev.knshell.compose.size
 import dev.knshell.compose.testTag
 import dev.knshell.shell.Popup
 import dev.knshell.shell.PopupAlign
+import dev.knshell.shell.PopupSide
 import dev.knshell.shell.ShellRuntime
 import kotlinx.cinterop.CPointer
 import kotlinx.cinterop.ExperimentalForeignApi
@@ -39,6 +41,51 @@ import kotlin.test.assertTrue
 private val LocalWord = compositionLocalOf { "default" }
 
 class PopupGraphicsTest {
+
+    @Test
+    fun `closing a popup inside popups gives the focus back to its anchor at every depth`(): Unit {
+        var outer by mutableStateOf(false)
+        var middle by mutableStateOf(false)
+        var inner by mutableStateOf(false)
+        uiTest({
+            Popup(
+                open = outer,
+                onDismiss = { outer = false },
+                content = {
+                    Popup(
+                        open = middle,
+                        onDismiss = { middle = false },
+                        side = PopupSide.Right,
+                        content = {
+                            Popup(
+                                open = inner,
+                                onDismiss = { inner = false },
+                                side = PopupSide.Right,
+                                content = { Button("leaf", Modifier.testTag("leaf")) },
+                            ) { Button("second", Modifier.testTag("second")) }
+                        },
+                    ) { Button("first", Modifier.testTag("first")) }
+                },
+            ) { Button("trigger", Modifier.testTag("trigger").focusable(autofocus = true)) }
+        }) {
+            outer = true
+            settle(400)
+            assertEquals(listOf("first"), focused())
+            middle = true
+            settle(400)
+            assertEquals(listOf("second"), focused())
+            inner = true
+            settle(400)
+            assertEquals(listOf("leaf"), focused())
+
+            inner = false
+            settle(400)
+            assertEquals(listOf("second"), focused(), "after closing the innermost")
+            middle = false
+            settle(400)
+            assertEquals(listOf("first"), focused(), "after closing the middle one")
+        }
+    }
 
     @Test
     fun `a popup shows the locals of its place is inspectable and closes with Escape`() {

@@ -398,6 +398,28 @@ fun DropDown(
 }
 
 /**
+ * A text field of several lines (`GtkTextView`) showing [value]; [onValueChange] receives the full
+ * text after every user edit. Enter starts a new line, Tab moves on to the next widget. Lines wrap
+ * at the width of the field, which grows with its text: put it in a [Scroll] to bound it. It has no
+ * placeholder. `Modifier.entryStyle` colours its text, caret and selection.
+ */
+@Composable
+fun TextArea(
+    value: String,
+    modifier: Modifier = Modifier,
+    onValueChange: (String) -> Unit,
+) {
+    ComposeNode<GtkTextAreaNode, GtkApplier>(
+        factory = { GtkTextAreaNode().plain() },
+        update = {
+            set(value) { text -> setText(text) }
+            set(onValueChange) { fn -> onChange = fn }
+            set(modifier) { m -> applyModifier(m) }
+        },
+    )
+}
+
+/**
  * Scrollable viewport over [content] (`GtkScrolledWindow`). Vertical scroll is on by default,
  * horizontal is off. It only scrolls when constrained: give it `Modifier.weight(1f)` inside a
  * [Column]/[Row], or a fixed size; otherwise the window just grows to fit the content.

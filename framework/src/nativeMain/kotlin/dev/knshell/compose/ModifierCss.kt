@@ -62,6 +62,7 @@ internal fun applyModifiers(widget: CPointer<GtkWidget>, modifier: Modifier, inl
     var cursorName: String? = null
     var scrollHandler: ((Double, Double) -> Unit)? = null
     var dragHandlers: DragElement? = null
+    var secondaryHandler: ((Double, Double) -> Unit)? = null
     var moveHandler: ((Double, Double) -> Unit)? = null
     val keyHandlers = mutableListOf<KeyElement>()
     var focusable: FocusableElement? = null
@@ -254,6 +255,7 @@ internal fun applyModifiers(widget: CPointer<GtkWidget>, modifier: Modifier, inl
                 rules += " selection" to "background-color: ${element.background.toCss()}; color: ${element.color.toCss()};"
 
             is ClickElement -> clickHandler = element.handler
+            is SecondaryClickElement -> secondaryHandler = element.handler
 
             is HoverElement -> {
                 hoverEnter = element.onEnter
@@ -428,7 +430,7 @@ internal fun applyModifiers(widget: CPointer<GtkWidget>, modifier: Modifier, inl
     inlineStyle.input.bind(keyHandlers, focusable, focusRequester, focusChange)
     inlineStyle.semantics.bind(modifier.mergedSemantics(), semanticsRef)
     inlineStyle.interaction.bind(
-        clickHandler, hoverEnter, hoverExit, cursorName, scrollHandler, dragHandlers, moveHandler,
+        clickHandler, hoverEnter, hoverExit, cursorName, scrollHandler, dragHandlers, moveHandler, secondaryHandler,
     )
 
     // Marks the widget for the window's input-region shaping (`dev.knshell.shell.InputRegion`).

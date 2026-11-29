@@ -30,7 +30,7 @@ is a separate Gradle module and Kotlin has no friend-module visibility.
 | `Row`, `Column`, `Box`, `CenterBox`, `Stack`, `Overlay`, `Slider`, `Label`, `Markup`, `Button` | layout and leaf widgets |
 | `Grid(columns, spacing)` | table (`GtkGrid`): children fill it row by row, columns align |
 | `PixelImage(layers, width, height, density, zoom)` | renderings with `density` pixels per logical one, shown at that size (times `zoom`) and resampled once to exactly the screen's pixels, whatever its scale; needs GTK 4.24 (`gtk_snapshot_set_snap`) |
-| `Entry`, `Switch`, `DropDown` | input widgets (see [Input widgets](#input-widgets)) |
+| `Entry`, `TextArea`, `Switch`, `DropDown` | input widgets (see [Input widgets](#input-widgets)) |
 | `Modifier` + extensions | layout (`size`, `padding`, `margin`, `align`, `hExpand`, `fillWidth`, `minSize`, `maxWidth`), styling (`background`, `gradient`, `glow`, `radius`, `textColor`, `fontSize`, …), interaction (`onClick`, `onHover`, `cursor`, `pointerCursor`, `inputRegion`), animation (`transition`, `gradientStops`), `rawStyle`, `clipOverflow`, `testTag` (inspector name, see the Inspector section below) |
 | `Align`, `AnimatedAxis`, `Corner`, `Color` | supporting types |
 | `animatedWidth`, `animatedHeight`, `animatedSize` (Modifier extensions) | Compose-owned size animation (AnimationSpec + GTK frame clock; passive native layout manager) |
@@ -46,6 +46,7 @@ container to pick, and what GTK cannot express — are in [`docs/layout-model.md
 | --- | --- | --- | --- |
 | `Entry(value, modifier, placeholder, password, onValueChange)` | `GtkEntry` | `(String) -> Unit`, after every user edit | `value` is written back only when it differs from the field text, so the cursor does not jump |
 | `Switch(checked, modifier, onCheckedChange)` | `GtkSwitch` | `(Boolean) -> Unit`, user toggles only | programmatic `checked` does not fire it |
+| `TextArea(value, modifier, onValueChange)` | `GtkTextView` | `(String) -> Unit`, after every user edit | several lines, wrapped; Tab leaves it; it grows with its text (bound it with `Scroll`); no placeholder |
 | `DropDown(items, selected, modifier, onSelect)` | `GtkDropDown` over a `GtkStringList` | `(Int) -> Unit`, index of the picked item | `selected` is an index; it is re-applied after `items` changes |
 
 ```kotlin
@@ -59,7 +60,7 @@ Switch(checked = enabled, onCheckedChange = { enabled = it })
 DropDown(items = listOf("Dark", "Light"), selected = mode, onSelect = { mode = it })
 ```
 
-The three widgets belong to the same plain-widget family as the rest of the DSL, so the reset
+These widgets belong to the same plain-widget family as the rest of the DSL, so the reset
 (`PLAIN_CSS`, see `compose/Reset.kt`) strips their GTK paint. Until they are styled they look bare:
 the switch track and knob, the drop-down button and popover, and the trough and knob of `Slider`
 have no background or border. Style them with the typed `Modifier.slider(...)` or with
@@ -84,10 +85,11 @@ sub-node rule never leaks to other widgets and does not outlive its widget.
 
 | Symbol | Purpose |
 | --- | --- |
-| `Modifier.semantics(Semantics(…))` | ARIA role, name, description, states (`checked`, `pressed`, `expanded`, `selected`, `disabled`, `busy`, `hidden`, `invalid`, `required`, `modal`), `hasPopup`, `orientation`, value range and relations (`labelledBy`, `describedBy`, `controls`, `activeDescendant`), written to GTK's accessibility tree (AT-SPI). A field left `null` is not claimed; several `semantics` calls in a chain merge, the later one winning field by field. |
+| `Modifier.semantics(Semantics(…))` | ARIA role, name, description, states (`checked`, `pressed`, `expanded`, `selected`, `disabled`, `busy`, `hidden`, `invalid`, `required`, `modal`), `hasPopup`, `orientation`, value range, `level` (tree items, headings) and relations (`labelledBy`, `describedBy`, `controls`, `activeDescendant`), written to GTK's accessibility tree (AT-SPI). A field left `null` is not claimed; several `semantics` calls in a chain merge, the later one winning field by field. |
 | `SemanticsRef`, `Modifier.semanticsRef(ref)` | Names a widget for relations; `ref.announce(message, assertive)` speaks through it. |
 | `Modifier.onKey(capture) { event -> Boolean }` | Key presses reaching the widget or its descendants; `true` consumes. `capture` runs before the children. `KeyEvent(key, character, shift, ctrl, alt, meta, latin)`; `latin` is the key on a US layout, for shortcuts. |
 | `Modifier.onPointerMove { x, y -> }` | Where the pointer is over the widget, in its coordinates. |
+| `Modifier.onSecondaryClick { x, y -> }` | A press of the secondary mouse button, for context menus; give the action a key too (`Key.Menu`, `Shift+F10`). |
 | `margins(start, top, end, bottom)` | Margins side by side; with `align(Start, Start)` places a widget at a point of a `Stack`. |
 | `openStyleInspector()` | Opens GTK's own inspector. |
 | `Modifier.enabled(enabled)` | `false`: no clicks, no focus, `:disabled`, announced as unavailable. |

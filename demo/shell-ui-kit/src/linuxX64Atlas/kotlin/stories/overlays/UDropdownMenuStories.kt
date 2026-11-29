@@ -29,6 +29,55 @@ import stories.support.OverlayStage
 import stories.support.SampleRow
 import stories.support.Samples
 
+/** A menu whose "Share" item opens a submenu, and whose "More" item opens one more level. */
+@Composable
+private fun SubmenuMenu() {
+    var result by remember { mutableStateOf("—") }
+    val items = listOf(
+        listOf(
+            UMenuItem(
+                "Share",
+                onSelect = {},
+                testTag = "share",
+                submenu = listOf(
+                    listOf(
+                        UMenuItem("Email", onSelect = { result = "email" }, testTag = "email"),
+                        UMenuItem("Link", onSelect = { result = "link" }, testTag = "link"),
+                        UMenuItem(
+                            "More",
+                            onSelect = {},
+                            testTag = "more",
+                            submenu = listOf(
+                                listOf(UMenuItem("Slack", onSelect = { result = "slack" }, testTag = "slack")),
+                            ),
+                        ),
+                    ),
+                ),
+            ),
+            UMenuItem("Edit", onSelect = { result = "editing" }, icon = Lucide.Pencil, testTag = "edit"),
+        ),
+        listOf(
+            UMenuItem("Log out", onSelect = { result = "logout" }, icon = Lucide.LogOut, color = UColor.Error, testTag = "logout"),
+        ),
+    )
+    OverlayStage {
+        UDropdownMenu(
+            items = items,
+            trigger = { trigger ->
+                UButton(
+                    "Actions",
+                    onClick = trigger.onClick,
+                    modifier = Modifier.testTag("trigger").then(trigger.modifier),
+                    color = UColor.Neutral,
+                    variant = UVariant.Outline,
+                    trailingIcon = Lucide.ChevronDown,
+                )
+            },
+        )
+        Label("Choice: $result", align = 0f, modifier = Modifier.testTag("result"))
+    }
+}
+
 /** A menu of a profile: actions, a checkbox item and a destructive one. The last choice is shown under it. */
 @Composable
 private fun SampleMenu(
@@ -171,6 +220,45 @@ val uDropdownMenuStories = group("UDropdownMenu", category = "Overlays") {
         },
     ) {
         SampleMenu()
+    }
+
+    story(
+        "Submenu",
+        play = Play {
+            focus("trigger")
+            press(Key.Down)
+            expect("share").focused().expanded(false)
+            // Right opens the submenu and focuses its first item; the parent says it is expanded.
+            press(Key.Right)
+            expect("email").focused()
+            expect("share").expanded()
+            press(Key.End)
+            expect("more").focused()
+            // A submenu of a submenu.
+            press(Key.Right)
+            expect("slack").focused()
+            // Left closes only the innermost submenu and gives the focus back to its item.
+            press(Key.Left)
+            expectAbsent("slack")
+            expect("more").focused()
+            press(Key.Left)
+            expectAbsent("email")
+            expect("share").focused()
+            // Escape closes a submenu and keeps the menu open.
+            press(Key.Right)
+            expect("email").focused()
+            press(Key.Escape)
+            expectAbsent("email")
+            expect("share").focused().expanded(false)
+            // Enter opens the submenu; Enter on an item chooses it and closes the whole menu.
+            press(Key.Enter)
+            expect("email").focused()
+            press(Key.Enter)
+            expectAbsent("share")
+            expect("result").text("Choice: email")
+        },
+    ) {
+        SubmenuMenu()
     }
 
     variants("Sides") { axis(side) }

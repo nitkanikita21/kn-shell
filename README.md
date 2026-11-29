@@ -16,7 +16,7 @@ media player. The data is made up, the widgets are real.</sub>
 |---|---|
 | **Framework** [`framework/`](framework/MODULE.md) | Compose Runtime on top of GTK 4: `Row`/`Column`/`Box`, `Modifier`, animations, windows and layer-shell bars, popovers, keyboard, focus, ARIA semantics, reactive system services |
 | **Atlas** [`atlas/`](docs/atlas.md) | A component catalog in the spirit of Storybook: stories, variant matrices, canvases, keyboard scripts, visual regression checks and an MCP server |
-| **UI kit** [`demo/shell-ui-kit/`](demo/shell-ui-kit/README.md) | 23 accessible components following the WAI-ARIA patterns, with an API in the spirit of Nuxt UI and a theme derived from the wallpaper |
+| **UI kit** [`demo/shell-ui-kit/`](demo/shell-ui-kit/README.md) | 41 accessible components following the WAI-ARIA patterns, with an API in the spirit of Nuxt UI and a theme derived from the wallpaper |
 | **Example shell** [`demo/shell-app/`](demo/shell-app/README.md) | A layer-shell bar built on the framework and the kit |
 | **Headless compositor** [`headless-compositor/`](headless-compositor/README.md) | A small Wayland compositor in Rust: GTK tests and screenshots with no window on your desktop |
 
@@ -85,8 +85,8 @@ Every component has stories: parameters change on the fly, and a matrix shows al
 ![A full visual check in progress](docs/images/atlas-check.png)
 
 The **visual check** renders every story without a screen, compares it with its reference picture pixel
-by pixel and runs the scripts. A run is split between processes: the 804 pictures of the kit take about
-2 minutes with 4 processes and 1 minute with 8 (on a 12-thread CPU).
+by pixel and runs the scripts. A run is split between processes: the 1318 pictures of the kit take
+about 2 minutes with 8 processes (on a 12-thread CPU).
 
 More in [`docs/atlas.md`](docs/atlas.md) (in Ukrainian).
 

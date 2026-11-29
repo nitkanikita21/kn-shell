@@ -52,6 +52,33 @@ CHECKS = {
     "USelect/Accessibility": [
         ("combo box", "Font", []),
     ],
+    "UTree/Accessibility": [
+        ("tree item", "src", ["expanded"]),
+    ],
+    "UMeter/Accessibility": [
+        ("level bar", "Memory", []),
+    ],
+    "UToolbar/Accessibility": [
+        ("tool bar", "Text", []),
+    ],
+    "UNumberInput/Accessibility": [
+        ("spin button", "Quantity", []),
+    ],
+    "UListbox/Accessibility": [
+        ("list box", "Device", []),
+    ],
+    "UTable/Accessibility": [
+        ("table", "Packages", []),
+    ],
+    "UCalendar/Accessibility": [
+        ("table cell", "9 March 2026", ["selected"]),
+    ],
+    "UCombobox/Accessibility": [
+        ("combo box", "Font", []),
+    ],
+    "UTextarea/Accessibility": [
+        ("text", "Notes", []),
+    ],
     "UModal/Open": [
         ("dialog", "Rename the workspace", ["modal"]),
         ("button", "Close", []),

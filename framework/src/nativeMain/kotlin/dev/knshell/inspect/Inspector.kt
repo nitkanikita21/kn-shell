@@ -24,6 +24,7 @@ import dev.knshell.compose.GtkButtonNode
 import dev.knshell.compose.GtkButtonContainerNode
 import dev.knshell.compose.GtkDropDownNode
 import dev.knshell.compose.GtkEntryNode
+import dev.knshell.compose.GtkTextAreaNode
 import dev.knshell.compose.GtkNode
 import dev.knshell.compose.GtkSliderNode
 import dev.knshell.compose.GtkSwitchNode
@@ -110,6 +111,15 @@ class Inspector internal constructor(
         }
     }
 
+    /** Runs the `Modifier.onSecondaryClick` handler of a widget. */
+    fun secondaryClick(id: Int) {
+        val node = actionable(id)
+        if (!node.inlineStyle.interaction.hasSecondaryClickHandler) {
+            throw InspectException("node #$id (${node.typeName()}) has no secondary click handler")
+        }
+        node.inlineStyle.interaction.invokeSecondaryClick()
+    }
+
     /** Gives the keyboard focus to the widget, or to the first focusable widget inside it. */
     fun focus(id: Int) {
         val node = actionable(id)
@@ -128,8 +138,13 @@ class Inspector internal constructor(
         gtk_window_set_focus_visible(window, 0)
     }
 
-    /** Replaces the text of an Entry; the Entry's `onValueChange` fires as it does for typing. */
+    /** Replaces the text of an Entry or a TextArea; `onValueChange` fires as it does for typing. */
     fun setText(id: Int, text: String) {
+        val area = actionable(id) as? GtkTextAreaNode
+        if (area != null) {
+            area.typeText(text)
+            return
+        }
         val node = typed<GtkEntryNode>(id, "Entry")
         gtk_editable_set_text(node.widget.reinterpret(), text)
     }

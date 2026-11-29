@@ -55,9 +55,13 @@ enum class Role(internal val gtk: GtkAccessibleRole) {
     AlertDialog(GtkAccessibleRole.GTK_ACCESSIBLE_ROLE_ALERT_DIALOG),
     Article(GtkAccessibleRole.GTK_ACCESSIBLE_ROLE_ARTICLE),
     Button(GtkAccessibleRole.GTK_ACCESSIBLE_ROLE_BUTTON),
+    Cell(GtkAccessibleRole.GTK_ACCESSIBLE_ROLE_CELL),
     Checkbox(GtkAccessibleRole.GTK_ACCESSIBLE_ROLE_CHECKBOX),
     Combobox(GtkAccessibleRole.GTK_ACCESSIBLE_ROLE_COMBO_BOX),
+    ColumnHeader(GtkAccessibleRole.GTK_ACCESSIBLE_ROLE_COLUMN_HEADER),
     Dialog(GtkAccessibleRole.GTK_ACCESSIBLE_ROLE_DIALOG),
+    Grid(GtkAccessibleRole.GTK_ACCESSIBLE_ROLE_GRID),
+    GridCell(GtkAccessibleRole.GTK_ACCESSIBLE_ROLE_GRID_CELL),
     Group(GtkAccessibleRole.GTK_ACCESSIBLE_ROLE_GROUP),
     Heading(GtkAccessibleRole.GTK_ACCESSIBLE_ROLE_HEADING),
     Img(GtkAccessibleRole.GTK_ACCESSIBLE_ROLE_IMG),
@@ -69,21 +73,28 @@ enum class Role(internal val gtk: GtkAccessibleRole) {
     MenuItem(GtkAccessibleRole.GTK_ACCESSIBLE_ROLE_MENU_ITEM),
     MenuItemCheckbox(GtkAccessibleRole.GTK_ACCESSIBLE_ROLE_MENU_ITEM_CHECKBOX),
     MenuItemRadio(GtkAccessibleRole.GTK_ACCESSIBLE_ROLE_MENU_ITEM_RADIO),
+    Meter(GtkAccessibleRole.GTK_ACCESSIBLE_ROLE_METER),
     Option(GtkAccessibleRole.GTK_ACCESSIBLE_ROLE_OPTION),
     Presentation(GtkAccessibleRole.GTK_ACCESSIBLE_ROLE_PRESENTATION),
     ProgressBar(GtkAccessibleRole.GTK_ACCESSIBLE_ROLE_PROGRESS_BAR),
     Radio(GtkAccessibleRole.GTK_ACCESSIBLE_ROLE_RADIO),
     RadioGroup(GtkAccessibleRole.GTK_ACCESSIBLE_ROLE_RADIO_GROUP),
     Region(GtkAccessibleRole.GTK_ACCESSIBLE_ROLE_REGION),
+    Row(GtkAccessibleRole.GTK_ACCESSIBLE_ROLE_ROW),
     Separator(GtkAccessibleRole.GTK_ACCESSIBLE_ROLE_SEPARATOR),
     Slider(GtkAccessibleRole.GTK_ACCESSIBLE_ROLE_SLIDER),
+    SpinButton(GtkAccessibleRole.GTK_ACCESSIBLE_ROLE_SPIN_BUTTON),
     Status(GtkAccessibleRole.GTK_ACCESSIBLE_ROLE_STATUS),
     Switch(GtkAccessibleRole.GTK_ACCESSIBLE_ROLE_SWITCH),
     Tab(GtkAccessibleRole.GTK_ACCESSIBLE_ROLE_TAB),
     TabList(GtkAccessibleRole.GTK_ACCESSIBLE_ROLE_TAB_LIST),
     TabPanel(GtkAccessibleRole.GTK_ACCESSIBLE_ROLE_TAB_PANEL),
+    Table(GtkAccessibleRole.GTK_ACCESSIBLE_ROLE_TABLE),
     TextBox(GtkAccessibleRole.GTK_ACCESSIBLE_ROLE_TEXT_BOX),
+    Toolbar(GtkAccessibleRole.GTK_ACCESSIBLE_ROLE_TOOLBAR),
     Tooltip(GtkAccessibleRole.GTK_ACCESSIBLE_ROLE_TOOLTIP),
+    Tree(GtkAccessibleRole.GTK_ACCESSIBLE_ROLE_TREE),
+    TreeItem(GtkAccessibleRole.GTK_ACCESSIBLE_ROLE_TREE_ITEM),
 }
 
 /** `aria-checked` and `aria-pressed`: yes, no, or partly. */
@@ -120,6 +131,8 @@ data class Semantics(
     val describedBy: SemanticsRef? = null,
     val controls: SemanticsRef? = null,
     val activeDescendant: SemanticsRef? = null,
+    /** The depth of a tree item or a heading, from 1. */
+    val level: Int? = null,
 ) {
     /** This with every field [other] sets taken from [other]. */
     internal fun mergedWith(other: Semantics) = Semantics(
@@ -130,7 +143,7 @@ data class Semantics(
         other.orientation ?: orientation, other.valueNow ?: valueNow, other.valueMin ?: valueMin,
         other.valueMax ?: valueMax, other.valueText ?: valueText, other.labelledBy ?: labelledBy,
         other.describedBy ?: describedBy, other.controls ?: controls,
-        other.activeDescendant ?: activeDescendant,
+        other.activeDescendant ?: activeDescendant, other.level ?: level,
     )
 }
 
@@ -220,6 +233,9 @@ internal class SemanticsState(private val widget: CPointer<GtkWidget>) {
         number(GtkAccessibleProperty.GTK_ACCESSIBLE_PROPERTY_VALUE_NOW, before.valueNow, now.valueNow)
         number(GtkAccessibleProperty.GTK_ACCESSIBLE_PROPERTY_VALUE_MIN, before.valueMin, now.valueMin)
         number(GtkAccessibleProperty.GTK_ACCESSIBLE_PROPERTY_VALUE_MAX, before.valueMax, now.valueMax)
+        property(GtkAccessibleProperty.GTK_ACCESSIBLE_PROPERTY_LEVEL, before.level, now.level) { value, level ->
+            g_value_set_int(value, level)
+        }
         flagProperty(GtkAccessibleProperty.GTK_ACCESSIBLE_PROPERTY_MODAL, before.modal, now.modal)
         flagProperty(GtkAccessibleProperty.GTK_ACCESSIBLE_PROPERTY_REQUIRED, before.required, now.required)
         flagProperty(GtkAccessibleProperty.GTK_ACCESSIBLE_PROPERTY_HAS_POPUP, before.hasPopup, now.hasPopup)

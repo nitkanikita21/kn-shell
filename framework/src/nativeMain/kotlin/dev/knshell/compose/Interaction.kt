@@ -16,11 +16,15 @@ import kn.gtk.gtk_event_controller_motion_new
 import kn.gtk.gtk_event_controller_scroll_new
 import kn.gtk.gtk_gesture_click_new
 import kn.gtk.gtk_gesture_drag_new
+import kn.gtk.gtk_gesture_single_set_button
 import kn.gtk.gtk_widget_add_controller
 import kn.gtk.gtk_widget_set_cursor_from_name
 
 /** `Modifier.onClick { … }` on any widget. */
 internal data class ClickElement(val handler: () -> Unit) : ModifierElement
+
+/** `Modifier.onSecondaryClick { x, y -> … }` on any widget. */
+internal data class SecondaryClickElement(val handler: (Double, Double) -> Unit) : ModifierElement
 
 /** `Modifier.onHover { … }` on any widget. */
 internal data class HoverElement(
@@ -44,6 +48,9 @@ internal data class DragElement(
     val onEnd: (() -> Unit)?,
 ) : ModifierElement
 
+/** `GDK_BUTTON_SECONDARY`. */
+private const val SECONDARY_BUTTON: UInt = 3u
+
 /** Click / hover / cursor / scroll / drag wiring for one widget; lives as long as the [InlineStyle]. */
 internal class InteractionState(private val widget: CPointer<GtkWidget>) {
     private var clickHandler: (() -> Unit)? = null
@@ -52,6 +59,8 @@ internal class InteractionState(private val widget: CPointer<GtkWidget>) {
     private var scrollHandler: ((Double, Double) -> Unit)? = null
     private var moveHandler: ((Double, Double) -> Unit)? = null
     private var drag: DragElement? = null
+    private var secondaryHandler: ((Double, Double) -> Unit)? = null
+    private var secondaryGesture: CPointer<GtkGesture>? = null
 
     private var clickGesture: CPointer<GtkGesture>? = null
     private var motionController: CPointer<GtkEventController>? = null
@@ -68,7 +77,10 @@ internal class InteractionState(private val widget: CPointer<GtkWidget>) {
         scroll: ((Double, Double) -> Unit)? = null,
         dragHandlers: DragElement? = null,
         move: ((Double, Double) -> Unit)? = null,
+        secondary: ((Double, Double) -> Unit)? = null,
     ) {
+        secondaryHandler = secondary
+        if (secondary != null) ensureSecondaryGesture()
         clickHandler = click
         hoverEnter = enter
         hoverExit = exit
@@ -115,6 +127,27 @@ internal class InteractionState(private val widget: CPointer<GtkWidget>) {
         for ((signal, handler) in listOf("drag-begin" to begin, "drag-update" to update, "drag-end" to end)) {
             connectSignal(gesture, signal, this, handler)
         }
+        gtk_widget_add_controller(widget, gesture.reinterpret<GtkEventController>())
+    }
+
+    /** Whether a `Modifier.onSecondaryClick` handler is bound. */
+    internal val hasSecondaryClickHandler: Boolean get() = secondaryHandler != null
+
+    /** Runs the `Modifier.onSecondaryClick` handler as a click at the widget's origin would. */
+    internal fun invokeSecondaryClick() {
+        secondaryHandler?.invoke(0.0, 0.0)
+    }
+
+    private fun ensureSecondaryGesture() {
+        if (secondaryGesture != null) return
+        val gesture = gtk_gesture_click_new() ?: return
+        secondaryGesture = gesture
+        gtk_gesture_single_set_button(gesture.reinterpret(), SECONDARY_BUTTON)
+        val pressed = staticCFunction { _: COpaquePointer?, _: Int, x: Double, y: Double, data: COpaquePointer? ->
+            data?.asStableRef<InteractionState>()?.get()?.secondaryHandler?.invoke(x, y)
+            Unit
+        }
+        connectSignal(gesture, "pressed", this, pressed)
         gtk_widget_add_controller(widget, gesture.reinterpret<GtkEventController>())
     }
 
@@ -173,6 +206,13 @@ internal class InteractionState(private val widget: CPointer<GtkWidget>) {
 
 /** Click handler for any widget (gesture-based, not a Button). */
 fun Modifier.onClick(handler: () -> Unit): Modifier = with(ClickElement(handler))
+
+/**
+ * A press of the secondary (usually right) mouse button on the widget, at `(x, y)` in its
+ * coordinates: the usual way to a context menu. Give the same action a key (`Menu`, `Shift+F10`).
+ */
+fun Modifier.onSecondaryClick(handler: (x: Double, y: Double) -> Unit): Modifier =
+    with(SecondaryClickElement(handler))
 
 /** Hover enter/exit handlers for any widget. */
 fun Modifier.onHover(

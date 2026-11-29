@@ -23,7 +23,7 @@
 
 | Документ | Про що |
 |---|---|
-| [UI-кіт](../demo/shell-ui-kit/README.md) | 23 компоненти, тема, доступність |
+| [UI-кіт](../demo/shell-ui-kit/README.md) | 41 компонент, тема, доступність |
 | [Як писати компоненти](../demo/shell-ui-kit/CONTRIBUTING.md) | правила API й стандарт stories |
 | [atlas.md](atlas.md) | як користуватися каталогом |
 | [storybook/README.uk.md](storybook/README.uk.md) | повний опис Atlas |

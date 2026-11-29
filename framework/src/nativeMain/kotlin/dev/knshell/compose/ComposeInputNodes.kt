@@ -14,6 +14,20 @@ import kotlinx.cinterop.asStableRef
 import kotlinx.cinterop.reinterpret
 import kotlinx.cinterop.staticCFunction
 import kotlinx.cinterop.toKString
+import kn.gtk.gtk_text_buffer_set_text
+import kn.gtk.gtk_text_buffer_get_text
+import kn.gtk.gtk_text_buffer_get_bounds
+import kn.gtk.gtk_text_view_set_accepts_tab
+import kn.gtk.gtk_text_view_set_wrap_mode
+import kn.gtk.gtk_text_view_get_buffer
+import kn.gtk.gtk_text_view_new
+import kn.gtk.g_free
+import kn.gtk.GtkWrapMode
+import kn.gtk.GtkTextView
+import kn.gtk.GtkTextIter
+import kotlinx.cinterop.ptr
+import kotlinx.cinterop.memScoped
+import kotlinx.cinterop.alloc
 import kn.gtk.GtkDropDown
 import kn.gtk.GtkEditable
 import kn.gtk.GtkEntry
@@ -170,5 +184,59 @@ internal class GtkDropDownNode : GtkNode(gtk_drop_down_new(null, null)!!) {
     private fun applySelected(index: Int) {
         if (index < 0 || index >= items.size) return
         gtk_drop_down_set_selected(widget.reinterpret<GtkDropDown>(), index.toUInt())
+    }
+}
+
+/**
+ * Multi-line text field (`GtkTextView`). [onChange] receives the full text after every edit made by
+ * the user; programmatic writes through [setText] never fire it.
+ */
+internal class GtkTextAreaNode : GtkNode(gtk_text_view_new()!!) {
+
+    var onChange: ((String) -> Unit)? = null
+
+    private var programmaticUpdate = false
+
+    private val buffer = checkNotNull(gtk_text_view_get_buffer(widget.reinterpret()))
+
+    init {
+        val view = widget.reinterpret<GtkTextView>()
+        gtk_text_view_set_wrap_mode(view, GtkWrapMode.GTK_WRAP_WORD_CHAR)
+        // A Tab that typed a tab character would keep the keyboard inside the field for good.
+        gtk_text_view_set_accepts_tab(view, 0)
+        val handler = staticCFunction { _: COpaquePointer?, data: COpaquePointer? ->
+            val node = data?.asStableRef<GtkTextAreaNode>()?.get()
+            if (node != null && !node.programmaticUpdate) node.onChange?.invoke(node.text())
+            Unit
+        }
+        connectSignal(buffer, "changed", this, handler)
+    }
+
+    /** The whole text of the field. */
+    fun text(): String = memScoped {
+        val start = alloc<GtkTextIter>()
+        val end = alloc<GtkTextIter>()
+        gtk_text_buffer_get_bounds(buffer, start.ptr, end.ptr)
+        val chars = gtk_text_buffer_get_text(buffer, start.ptr, end.ptr, 0) ?: return ""
+        try {
+            chars.toKString()
+        } finally {
+            g_free(chars)
+        }
+    }
+
+    /** Writes [text] only when it differs from the field's, so that typing does not move the cursor. */
+    fun setText(text: String) {
+        if (text() == text) return
+        programmaticUpdate = true
+        gtk_text_buffer_set_text(buffer, text, -1)
+        programmaticUpdate = false
+    }
+
+    /** Replaces the text as the user would: [onChange] hears of it. */
+    fun typeText(text: String) {
+        // Setting a buffer's text deletes and inserts, which would report the empty text in between.
+        setText(text)
+        onChange?.invoke(text)
     }
 }

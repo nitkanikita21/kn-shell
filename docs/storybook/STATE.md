@@ -151,6 +151,18 @@ GTK-тести завжди йдуть під `headless-compositor`: на роб
 - Типовий відтінок каталогу кіта й акцент самого атласу — синій. Після цього еталони записано заново.
 - `demo/shell-app` не чіпали: його власні тексти українські.
 
+## Нові компоненти (2026-11-29)
+
+- Кіт: 41 компонент (було 23). Додано `UToggle`, `UToggleGroup`, `UToolbar`, `UListbox`,
+  `USettingRow`, `UStat`, `USparkline`, `UMeter`, `USpinner`, `UTable`, `UTree`, `UCombobox`,
+  `UCommandPalette`, `UCalendar`, `UNumberInput`, `UTextarea`, `UContextMenu`, `UDrawer` і підменю.
+  Написали агенти Haiku за специфікаціями, далі виправлено вручну. Канваси кіта ще збирають деякі з
+  цих речей власним кодом (`canvases/`): їх можна перевести на компоненти.
+- `framework`: `TextArea`, `Modifier.onSecondaryClick`, ролі Meter, Table, Grid, Row, Cell, GridCell,
+  ColumnHeader, Tree, TreeItem, Toolbar, SpinButton і `Semantics.level`. Під інспектором і в golden
+  курсор поля більше не блимає (знімок поля у фокусі залежав від моменту).
+- Прогін: 1318 знімків, ≈ 2 хв на 8 процесах.
+
 ## Далі
 
 1. Переглянути бар і демо: `KN_SHELL_DEMO=1 ./scripts/run.sh` (після виправлень витоків також

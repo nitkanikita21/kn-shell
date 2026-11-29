@@ -262,6 +262,34 @@ entry.kn-plain > text > placeholder {
     opacity: 0.55;
 }
 
+/* --- text areas: the view and its text node ----------------------------------- */
+textview.kn-plain,
+textview.kn-plain:hover,
+textview.kn-plain:focus,
+textview.kn-plain:focus-within,
+textview.kn-plain:disabled,
+textview.kn-plain:backdrop,
+textview.kn-plain > text,
+textview.kn-plain > text:disabled,
+textview.kn-plain > text:backdrop {
+    background-color: transparent;
+    background-image: none;
+    border-style: none;
+    box-shadow: none;
+    outline-style: none;
+    padding: 0;
+    margin: 0;
+    min-width: 0;
+    min-height: 0;
+    text-shadow: none;
+    transition: none;
+    color: inherit;
+    font-family: inherit;
+    font-size: inherit;
+    font-style: inherit;
+    font-weight: inherit;
+}
+
 /* --- switches: the track and the knob (`slider`) ------------------------------ */
 switch.kn-plain,
 switch.kn-plain:hover,
