@@ -16,7 +16,6 @@ import kotlinx.cinterop.CPointer
 import kotlinx.cinterop.ExperimentalForeignApi
 import kn.gtk.GtkOrientation
 import kn.gtk.cairo_t
-import kn.gtk.gtk_box_new
 
 @Composable
 private fun gtkBox(
@@ -29,10 +28,9 @@ private fun gtkBox(
     ComposeNode<GtkBoxNode, GtkApplier>(
         factory = {
             GtkBoxNode(
-                gtk_box_new(
+                newBox(
                     if (vertical) GtkOrientation.GTK_ORIENTATION_VERTICAL else GtkOrientation.GTK_ORIENTATION_HORIZONTAL,
-                    spacing,
-                )!!,
+                ),
             ).plain().also { it.configureBox(vertical, spacing, homogeneous) }
         },
         update = {
@@ -102,7 +100,7 @@ fun Box(modifier: Modifier = Modifier, content: @Composable () -> Unit = {}) {
     ComposeNode<GtkBoxNode, GtkApplier>(
         factory = {
             GtkBoxNode(
-                gtk_box_new(GtkOrientation.GTK_ORIENTATION_VERTICAL, 0)!!,
+                newBox(GtkOrientation.GTK_ORIENTATION_VERTICAL),
             ).plain().also { it.configureBox(vertical = true, spacing = 0, homogeneous = false) }
         },
         update = {
@@ -208,8 +206,8 @@ private fun CenterRegion(slot: CenterSlot, content: @Composable () -> Unit) {
  * `<span foreground="#ff0000">`, `<big>`, `<small>`, …); [wrap] allows multi-line text,
  * [ellipsize] truncates it with an ellipsis when the width is constrained, [align] is the
  * horizontal text alignment inside the label (0 = left, 0.5 = center, 1 = right),
- * [maxWidthChars] clamps the width in characters and forces end-ellipsis (font-aware,
- * unlike pixel clamps).
+ * [maxWidthChars] clamps the width in characters (font-aware, unlike pixel clamps): without
+ * [wrap] the text ends with an ellipsis there, with it the text breaks into lines.
  */
 @Composable
 fun Label(
@@ -332,6 +330,7 @@ fun Entry(
     value: String,
     modifier: Modifier = Modifier,
     placeholder: String = "",
+    password: Boolean = false,
     onValueChange: (String) -> Unit,
 ) {
     ComposeNode<GtkEntryNode, GtkApplier>(
@@ -339,6 +338,7 @@ fun Entry(
         update = {
             set(value) { text -> setText(text) }
             set(placeholder) { hint -> setPlaceholder(hint) }
+            set(password) { hidden -> setPassword(hidden) }
             set(onValueChange) { fn -> onChange = fn }
             set(modifier) { m -> applyModifier(m) }
         },

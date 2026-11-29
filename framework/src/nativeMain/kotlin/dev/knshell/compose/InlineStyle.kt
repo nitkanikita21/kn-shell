@@ -58,6 +58,12 @@ internal class InlineStyle(private val widget: CPointer<GtkWidget>) {
     /** Click/hover/cursor wiring (see Interaction.kt). */
     internal val interaction = InteractionState(widget)
 
+    /** Keys and focus (see Focus.kt). */
+    internal val input = InputState(widget)
+
+    /** What assistive technology is told (see Semantics.kt). */
+    internal val semantics = SemanticsState(widget)
+
     private var provider: CPointer<GtkCssProvider>? = null
     private var sharedProvider: CPointer<GtkCssProvider>? = null
     private var className: String? = null
@@ -162,6 +168,7 @@ internal const val VEXPAND_KEY = "kn-modifier-vexpand"
 internal const val HALIGN_KEY = "kn-modifier-halign"
 internal const val VALIGN_KEY = "kn-modifier-valign"
 internal const val OPACITY_KEY = "kn-modifier-opacity"
+internal const val ENABLED_KEY = "kn-modifier-enabled"
 internal const val SIZE_KEY = "kn-modifier-size"
 
 /** Whether a [Modifier] chain has written this layout field on [widget] before. */

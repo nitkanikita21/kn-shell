@@ -1,6 +1,6 @@
 # Framework API contract
 
-`framework/` is the reusable library; `shell-app/` is one shell built on it. A third-party
+`framework/` is the reusable library; `demo/shell-app/` is one shell built on it. A third-party
 shell only needs `:framework` (and gets `:rust-core` transitively).
 
 ## Modules
@@ -42,7 +42,7 @@ container to pick, and what GTK cannot express — are in [`docs/layout-model.md
 
 | Composable | GTK widget | Callback | Notes |
 | --- | --- | --- | --- |
-| `Entry(value, modifier, placeholder, onValueChange)` | `GtkEntry` | `(String) -> Unit`, after every user edit | `value` is written back only when it differs from the field text, so the cursor does not jump |
+| `Entry(value, modifier, placeholder, password, onValueChange)` | `GtkEntry` | `(String) -> Unit`, after every user edit | `value` is written back only when it differs from the field text, so the cursor does not jump |
 | `Switch(checked, modifier, onCheckedChange)` | `GtkSwitch` | `(Boolean) -> Unit`, user toggles only | programmatic `checked` does not fire it |
 | `DropDown(items, selected, modifier, onSelect)` | `GtkDropDown` over a `GtkStringList` | `(Int) -> Unit`, index of the picked item | `selected` is an index; it is re-applied after `items` changes |
 
@@ -77,6 +77,31 @@ modifier) handles it. Rules with a combinator (`" slider"`, `" trough"`) target 
 GTK only reaches those from a display-wide provider. That provider stays private to the widget: it
 is scoped by the widget's generated class (`.knm-N`) and removed when the widget is finalized, so a
 sub-node rule never leaks to other widgets and does not outlive its widget.
+
+### Accessibility, keyboard and focus
+
+| Symbol | Purpose |
+| --- | --- |
+| `Modifier.semantics(Semantics(…))` | ARIA role, name, description, states (`checked`, `pressed`, `expanded`, `selected`, `disabled`, `busy`, `hidden`, `invalid`, `required`, `modal`), `hasPopup`, `orientation`, value range and relations (`labelledBy`, `describedBy`, `controls`, `activeDescendant`), written to GTK's accessibility tree (AT-SPI). A field left `null` is not claimed; several `semantics` calls in a chain merge, the later one winning field by field. |
+| `SemanticsRef`, `Modifier.semanticsRef(ref)` | Names a widget for relations; `ref.announce(message, assertive)` speaks through it. |
+| `Modifier.onKey(capture) { event -> Boolean }` | Key presses reaching the widget or its descendants; `true` consumes. `capture` runs before the children. `KeyEvent(key, character, shift, ctrl, alt, meta)`. |
+| `Modifier.enabled(enabled)` | `false`: no clicks, no focus, `:disabled`, announced as unavailable. |
+| `Modifier.focusable(focusable, autofocus)` | Puts a widget in (or, with `false`, takes it out of) the Tab order. Roving focus is one `focusable(true)` item among `false` ones. |
+| `FocusRequester`, `Modifier.focusRequester(r)`, `Modifier.onFocusChange { }` | Moving focus from code and following it; `requestFocus()`, and `moveFocus(backwards)` for the stop after or before the widget. |
+| `FocusScope(modifier, trap, autoFocus, restoreFocus, onTabOut) { }` | A group that focuses its first widget, optionally keeps Tab inside, and gives the focus back when it leaves the composition. Without `trap`, `onTabOut` hears Tab pressed past an end. |
+
+### Layers and popups
+
+| Symbol | Purpose |
+| --- | --- |
+| `OverlayHost { }`, `Portal { }` | `Portal` draws its content over everything in the nearest `OverlayHost` (dialogs, toasts), with the composition locals of the place it is declared in. |
+| `Popup(open, onDismiss, side, align, autoFocus, dismissible, content) { anchor }` (`dev.knshell.shell`) | A popover of the compositor, so it is not clipped by a layer-shell bar. The caller owns `open`; Escape and an outside click call `onDismiss`. Content sees the caller's composition locals; focus goes in and comes back. |
+
+A child added later to a `Stack` or `Overlay` paints at its place in composition order.
+
+Size, alignment and expand modifiers of one chain add up: `width(40).height(12)` is both, and
+`align(h = …).align(v = …)` sets both axes. The only child of a `Button` is given the button's whole
+width and places itself in it with its alignment.
 
 ### Animated size (Compose-owned)
 
@@ -119,7 +144,7 @@ Benchmark: `scripts/anim-bench.sh` (`--help`).
 | `window(WindowSpec) { … }` | regular toplevel |
 | `Shell.services` | same object as `Services` |
 | `Shell.Hyprland.focusWorkspace/spawn/dispatch` | compositor actions |
-| `HoverPopover { trigger }` | popover with its own Compose composition |
+| `HoverPopover { trigger }`, `Popup(…)` | popovers with their own Compose composition (see [Layers and popups](#layers-and-popups)) |
 | `BarAnchor`, `BarLayer`, `ExclusiveZone`, `Margins` | window spec types (`keyboardMode` takes a
   `GTK_LAYER_SHELL_KEYBOARD_MODE_*` constant, not a wrapper type) |
 
@@ -162,7 +187,8 @@ MCP daemon (`atlas/mcp`) is its main user. The API is plain Kotlin; there is no 
 | `Modifier.testTag(name)` (`dev.knshell.compose`) | Names a node so `Inspector.find` can address it. No visual effect. Tags are not checked for uniqueness; a lookup by a shared tag throws. |
 | `windowInspector()` | Inspector of the first window of `ShellRuntime`. GTK is not touched until the first call on the result. |
 | `Inspector` | Reads, acts and renders one window (see below). Its constructor is internal; get it from `windowInspector()`. |
-| `InspectNode` | One node of the tree: `id`, `type`, `testTag`, `bounds` (`NodeBounds`, relative to the composition root), `cssClasses`, `text`, `checked`, `value`, `selected`, `options`, `visible`, `sensitive`, `children`. |
+| `InspectNode` | One node of the tree: `id`, `type`, `testTag`, `bounds` (`NodeBounds`, relative to the composition root), `cssClasses`, `text`, `checked`, `value`, `selected`, `options`, `visible`, `sensitive`, `children`, `role`, `name`, `description`, `states`, `focused`. |
+| `VirtualKeyboard` | Presses keys through `headless-compositor`; `VirtualKeyboard.fromEnvironment()` is `null` anywhere else. |
 | `InteractionState` | `Hover`, `Pressed`, `Focus`: the states `setState` can force. |
 | `InspectException` | Every refused request: unknown or ambiguous target, wrong node type, hidden or insensitive node, value out of range. |
 | `LineSocketServer(path, handler)` | Newline-delimited request/response server on a unix socket (mode `0600`), served by the GLib main loop. `start(): Boolean` binds (and returns `false` with a log line on failure); `stop()` closes everything and removes the socket file. The framework does not know the payload; the handler decides what a line means. |
@@ -173,13 +199,15 @@ MCP daemon (`atlas/mcp`) is its main user. The API is plain Kotlin; there is no 
 | --- | --- |
 | `tree(): InspectNode` | Whole composition, depth first, with ids and testTags. |
 | `find(target: String): InspectNode` | Node named by a decimal id or a testTag. Throws when nothing or several nodes match. |
+| `focus(id)` | Gives the keyboard focus to the widget or its first focusable descendant. |
+| `resetFocus()` | Takes the focus away from every widget and hides the focus ring. |
 | `click(id)` | Clicks a `Button` (emits `clicked`), or runs the `Modifier.onClick` handler of another node. Throws if the node has no click handler. |
 | `setText(id, text)` | Replaces the text of an `Entry`; its `onValueChange` fires. |
 | `setChecked(id, checked)` | Toggles a `Switch`; its `onCheckedChange` fires. |
 | `setValue(id, value)` | Moves a `Slider`. Values outside its range, or NaN, are rejected. |
 | `select(id, index)` | Selects an item of a `DropDown`. Indices outside its options are rejected. |
 | `setState(id, state, on)` | Sets or clears GTK state flags: hover (prelight), pressed (active), focus (focused, focus-visible). `onHover` callbacks are not fired. |
-| `screenshot(id: Int? = null): ByteArray` | PNG of the composition root, or of a node's rectangle. The area is cropped from the whole window's render, so neighbouring backgrounds are included. Popups and popovers are separate surfaces and are not in it. |
+| `screenshot(id: Int? = null): ByteArray` | PNG of the composition root, or of a node's rectangle. The area is cropped from the render of the node's surface, so neighbouring backgrounds are included. A popover is its own surface: a node inside one is rendered from it, and it is not part of a picture of the window. |
 | `suspend awaitIdle()` | Waits until pending recomposition and layout are done. |
 
 Actions go through the same GTK signals a user input would emit, so Compose callbacks fire. A node
@@ -219,7 +247,7 @@ change would otherwise catch it half way. Compose-driven animations are not affe
 
 ```bash
 ./gradlew :framework:linuxX64Test   # native smoke tests (spectrum, animation, formatting)
-./gradlew :shell-app:run            # build + launch the example shell
+./gradlew :demo:shell-app:run            # build + launch the example shell
 ```
 
 KDoc in the source is the reference for every symbol; this page only fixes the contract.

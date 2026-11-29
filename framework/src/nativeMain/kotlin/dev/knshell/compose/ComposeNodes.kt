@@ -23,7 +23,6 @@ import kn.gtk.GtkWidget
 import kn.gtk.GTK_ALIGN_CENTER
 import kn.gtk.gtk_box_append
 import kn.gtk.gtk_box_insert_child_after
-import kn.gtk.gtk_box_new
 import kn.gtk.gtk_box_remove
 import kn.gtk.gtk_center_box_get_center_widget
 import kn.gtk.gtk_center_box_get_end_widget
@@ -36,6 +35,7 @@ import kn.gtk.gtk_overlay_add_overlay
 import kn.gtk.gtk_overlay_new
 import kn.gtk.gtk_overlay_remove_overlay
 import kn.gtk.gtk_overlay_set_measure_overlay
+import kn.gtk.gtk_widget_insert_before
 import kn.gtk.gtk_widget_add_css_class
 import kn.gtk.gtk_widget_set_halign
 import kn.gtk.gtk_widget_set_valign
@@ -167,6 +167,13 @@ internal abstract class GtkOverlayBaseNode(
         gtk_overlay_set_measure_overlay(overlay, child, if (measureChildren) 1 else 0)
     }
 
+    /** Paint order follows composition order, also for a child composed later than its siblings. */
+    override fun attachChildAt(index: Int, child: CPointer<GtkWidget>) {
+        attachChild(child)
+        val next = children.getOrNull(index + 1)?.widget
+        if (next != null) gtk_widget_insert_before(child, widget, next)
+    }
+
     override fun detachChild(child: CPointer<GtkWidget>) {
         // Children can be conditional (`if (active) Text(...)`): without this the removed label
         // stays in the overlay and the next one is drawn on top of it.
@@ -205,7 +212,7 @@ internal enum class CenterSlot { Start, Center, End }
  * other side of the bar.
  */
 internal class GtkCenterRegionNode(slot: CenterSlot) :
-    GtkBoxNode(gtk_box_new(GtkOrientation.GTK_ORIENTATION_HORIZONTAL, 0)!!) {
+    GtkBoxNode(newBox(GtkOrientation.GTK_ORIENTATION_HORIZONTAL)) {
     /** Set again on recomposition, so a region can move between slots. */
     var slot: CenterSlot = slot
 }

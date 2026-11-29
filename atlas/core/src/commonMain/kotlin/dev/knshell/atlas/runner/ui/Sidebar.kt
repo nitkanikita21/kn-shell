@@ -11,6 +11,7 @@ import dev.knshell.atlas.core.entry.MatrixView
 import dev.knshell.atlas.core.entry.Story
 import dev.knshell.atlas.core.entry.StoryEntry
 import dev.knshell.atlas.core.entry.Variants
+import dev.knshell.atlas.runner.AtlasEnvironment
 import dev.knshell.atlas.runner.Selection
 import dev.knshell.atlas.runner.golden.CaseStatus
 import dev.knshell.atlas.runner.golden.GoldenController
@@ -44,6 +45,9 @@ import dev.knshell.ui.primitives.Space
 @Composable
 fun Sidebar(
     groups: List<StoryGroup>,
+    environments: List<AtlasEnvironment>,
+    environment: AtlasEnvironment?,
+    onEnvironment: (AtlasEnvironment) -> Unit,
     selection: Selection?,
     onSelect: (StoryGroup, StoryEntry) -> Unit,
     viewOf: (Variants) -> MatrixView,
@@ -62,12 +66,36 @@ fun Sidebar(
     }
 
     Column(modifier = frame) {
-        GoldenPanel(golden)
+        GoldenPanel(golden) {
+            if (environments.size > 1) {
+                Segmented(
+                    options = environments,
+                    selected = environment,
+                    title = { it.name },
+                    tag = { "environment:${it.name}" },
+                    onSelect = onEnvironment,
+                )
+            }
+        }
         Scroll(modifier = Modifier.weight()) {
             Column(modifier = Modifier.hExpand()) {
-                groups.forEach { group ->
-                    val entries = group.entries.filter { !onlyChanged || "${group.title}/${it.name}" in statuses }
-                    if (entries.isNotEmpty()) {
+                // Categories in the order the catalog first names them.
+                groups.groupBy { it.category }.forEach { (category, members) ->
+                    val visible = members.map { group ->
+                        group to sidebarOrder(group.entries)
+                            .filter { !onlyChanged || "${group.title}/${it.name}" in statuses }
+                    }.filter { it.second.isNotEmpty() }
+                    if (category != null && visible.isNotEmpty()) {
+                        key("category:$category") {
+                            Label(
+                                category,
+                                align = 0f,
+                                modifier = Modifier.padding(horizontal = 8, vertical = 4)
+                                    .textColor(AtlasTheme.dim, transitionMs = 0).testTag("category:$category"),
+                            )
+                        }
+                    }
+                    visible.forEach { (group, entries) ->
                         key(group.title) {
                             StoryGroupRow(group, entries, statuses, selection, onSelect, viewOf)
                         }
@@ -77,6 +105,9 @@ fun Sidebar(
         }
     }
 }
+
+/** How the tree lists the entries of a group: stories, then matrices, each as the catalog declares them. */
+internal fun sidebarOrder(entries: List<StoryEntry>): List<StoryEntry> = entries.sortedBy { it is Variants }
 
 @Composable
 private fun StoryGroupRow(
@@ -159,14 +190,20 @@ private fun StoryRow(
         active = active,
         onClick = { onSelect(group, story) },
     ) {
-        Icon(Lucide.Bookmark, size = 16, color = AtlasTheme.dim)
+        EntryIcon { Icon(Lucide.Bookmark, modifier = Modifier.align(Align.Center), size = 16, color = AtlasTheme.dim) }
     }
+}
+
+/** The same room for the icon of every entry, so that all names start on one line. */
+@Composable
+private fun EntryIcon(content: @Composable () -> Unit) {
+    Stack(Modifier.size(width = 20, height = 18)) { content() }
 }
 
 /** The matrix icon with a badge in its corner that tells which view the matrix is shown in. */
 @Composable
 private fun MatrixIcon(view: MatrixView) {
-    Stack(Modifier.size(width = 20, height = 18)) {
+    EntryIcon {
         Icon(Lucide.Grid2X2, modifier = Modifier.align(h = Align.Start, v = Align.Start), size = 15, color = AtlasTheme.dim)
         Box(
             Modifier

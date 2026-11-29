@@ -9,6 +9,8 @@
 
 package dev.knshell.inspect
 
+import dev.knshell.compose.focusFirstNow
+import kn.gtk.gtk_widget_grab_focus
 import kn.gtk.cairo_version_string
 import kn.gtk.g_type_name_from_instance
 import kn.gtk.gtk_get_major_version
@@ -56,6 +58,9 @@ import kn.gtk.gtk_range_set_value
 import kn.gtk.gtk_switch_set_active
 import kn.gtk.gtk_widget_get_height
 import kn.gtk.gtk_widget_get_root
+import kn.gtk.gtk_window_set_focus_visible
+import kn.gtk.gtk_window_set_focus
+import kn.gtk.GtkWindow
 import kn.gtk.gtk_widget_get_width
 import kn.gtk.gtk_widget_set_state_flags
 import kn.gtk.gtk_widget_unset_state_flags
@@ -102,6 +107,24 @@ class Inspector internal constructor(
                 node.inlineStyle.interaction.invokeClick()
             }
         }
+    }
+
+    /** Gives the keyboard focus to the widget, or to the first focusable widget inside it. */
+    fun focus(id: Int) {
+        val node = actionable(id)
+        if (gtk_widget_grab_focus(node.widget) == 0 && !focusFirstNow(node.widget)) {
+            throw InspectException("node #$id (${node.typeName()}) takes no focus")
+        }
+    }
+
+    /**
+     * Takes the keyboard focus away from every widget and hides the focus ring again, as in a window
+     * nobody has used yet.
+     */
+    fun resetFocus() {
+        val window = gtk_widget_get_root(requireRoot().widget)?.reinterpret<GtkWindow>() ?: return
+        gtk_window_set_focus(window, null)
+        gtk_window_set_focus_visible(window, 0)
     }
 
     /** Replaces the text of an Entry; the Entry's `onValueChange` fires as it does for typing. */
@@ -163,15 +186,17 @@ class Inspector internal constructor(
         val window = gtk_widget_get_root(rootNode.widget)?.reinterpret<GtkWidget>()
             ?: throw InspectException("the composition root is not inside a window")
         val target = if (id == null) rootNode else actionable(id)
-        val width = gtk_widget_get_width(window)
-        val height = gtk_widget_get_height(window)
+        // A node in a popup lives on a surface of its own, rendered by itself.
+        val surface = gtk_widget_get_native(target.widget)?.reinterpret<GtkWidget>() ?: window
+        val width = gtk_widget_get_width(surface)
+        val height = gtk_widget_get_height(surface)
         if (width <= 0 || height <= 0) throw InspectException("the window has no size yet (${width}x$height)")
-        val area = boundsIn(target.widget, window)
+        val area = boundsIn(target.widget, surface)
             ?: throw InspectException("node #${target.id} has no position in the window yet")
         if (area.width <= 0 || area.height <= 0) {
             throw InspectException("node #${target.id} has an empty size (${area.width}x${area.height})")
         }
-        return renderPng(window, width, height, area)
+        return renderPng(surface, width, height, area)
     }
 
     /**
@@ -200,7 +225,7 @@ class Inspector internal constructor(
         root() ?: throw InspectException("no window is mounted")
 
     /** All nodes of the tree, depth first, root included. */
-    private fun GtkNode.allNodes(): List<GtkNode> = listOf(this) + children.flatMap { it.allNodes() }
+    private fun GtkNode.allNodes(): List<GtkNode> = listOf(this) + inspectableChildren.flatMap { it.allNodes() }
 
     private fun GtkNode.isTarget(target: String): Boolean =
         id == target.toIntOrNull() || modifier.testTagName() == target
