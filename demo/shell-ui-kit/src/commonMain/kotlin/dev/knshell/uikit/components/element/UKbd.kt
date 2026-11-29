@@ -43,7 +43,7 @@ private const val KBD_GAP = 4
 
 /**
  * A key or a shortcut, drawn as key caps in the monospace font: `["Ctrl", "K"]` is two caps side by
- * side. Its accessible name is the keys joined with "плюс", e.g. "Ctrl плюс K". Takes no input.
+ * side. Its accessible name is the keys joined with "plus", e.g. "Ctrl plus K". Takes no input.
  */
 @Composable
 fun UKbd(
@@ -62,7 +62,7 @@ fun UKbd(
     Row(
         spacing = KBD_GAP,
         modifier = Modifier
-            .semantics(Semantics(label = keys.joinToString(" плюс ")))
+            .semantics(Semantics(label = keys.joinToString(" plus ")))
             .then(themed.base)
             .then(ui.base)
             .then(modifier),

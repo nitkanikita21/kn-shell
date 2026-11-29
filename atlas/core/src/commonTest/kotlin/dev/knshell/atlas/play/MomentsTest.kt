@@ -47,9 +47,9 @@ class MomentsTest {
         assertEquals("⇧ Tab", cap("press Shift+Tab"))
         assertEquals("Ctrl+Home", cap("press Ctrl+Home"))
         assertEquals("Esc", cap("press Escape"))
-        assertEquals("клік", cap("click save"))
-        assertEquals("ввід", cap("type \"ab\""))
-        assertEquals("фокус", cap("focus a"))
-        assertEquals("старт", momentCap(Moment(0, null, emptyList())))
+        assertEquals("click", cap("click save"))
+        assertEquals("type", cap("type \"ab\""))
+        assertEquals("focus", cap("focus a"))
+        assertEquals("start", momentCap(Moment(0, null, emptyList())))
     }
 }

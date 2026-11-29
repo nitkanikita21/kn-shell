@@ -33,8 +33,8 @@ private val Shade = Color(0, 0, 0, 0.6f)
  * one, only how many stories and cells there are.
  */
 internal fun checkCost(report: GoldenReport?, cases: Int): String {
-    val last = report?.takeIf { it.seconds > 0 } ?: return "варіантів stories: $cases"
-    return "знімків: ${last.cases.count { it.status != CaseStatus.Orphan }}, ${about(last.seconds)}"
+    val last = report?.takeIf { it.seconds > 0 } ?: return "story variants: $cases"
+    return "snapshots: ${last.cases.count { it.status != CaseStatus.Orphan }}, ${about(last.seconds)}"
 }
 
 @Composable
@@ -46,16 +46,16 @@ internal fun CheckDialog(service: AtlasHostService, golden: GoldenController) {
             }
             Column(spacing = 10, modifier = card.testTag("confirm")) {
                 val text = with(AtlasTheme) { Modifier.themedText() }
-                Label("Перевірити всі знімки?", align = 0f, modifier = text.extraBold())
+                Label("Check all snapshots?", align = 0f, modifier = text.extraBold())
                 Label(checkCost(golden.report, service.caseCount), align = 0f, modifier = text.testTag("confirm:cost"))
                 Label(
-                    "Enter — почати, Escape — скасувати",
+                    "Enter to start, Escape to cancel",
                     align = 0f,
                     modifier = text.textColor(AtlasTheme.dim, transitionMs = 0),
                 )
                 Row(spacing = 8, modifier = Modifier.align(h = Align.End)) {
-                    ActionButton("Скасувати", "confirm:cancel") { service.view.confirmingCheck = false }
-                    ActionButton("Почати", "confirm:start", active = true) {
+                    ActionButton("Cancel", "confirm:cancel") { service.view.confirmingCheck = false }
+                    ActionButton("Start", "confirm:start", active = true) {
                         service.view.confirmingCheck = false
                         service.startCheck(golden)
                     }

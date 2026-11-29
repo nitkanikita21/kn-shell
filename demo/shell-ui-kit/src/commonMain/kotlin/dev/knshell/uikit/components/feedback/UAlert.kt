@@ -46,7 +46,7 @@ data class UAlertDefaults(
     val color: UColor = UColor.Info,
     val variant: UVariant = UVariant.Soft,
     /** The accessible name of the close button. */
-    val closeLabel: String = "Закрити",
+    val closeLabel: String = "Close",
     val ui: UAlertUi = UAlertUi(),
 ) : UComponentDefaults
 

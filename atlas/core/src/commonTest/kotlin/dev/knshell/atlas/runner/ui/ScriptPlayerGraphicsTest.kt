@@ -77,7 +77,7 @@ class ScriptPlayerGraphicsTest {
             settle()
 
             fun position() = node("script:position").text
-            assertEquals("крок 2 з 2", position())
+            assertEquals("step 2 of 2", position())
             assertEquals("b: expected selected true, got false", node("script:error").text)
             val frame = node("script:frame").bounds
             val outline = node("script:target").bounds
@@ -87,17 +87,17 @@ class ScriptPlayerGraphicsTest {
 
             keyboard.press(Key.Left)
             settle()
-            assertEquals("крок 1 з 2", position())
+            assertEquals("step 1 of 2", position())
             assertNull(find("script:error"))
 
             keyboard.press(Key.Home)
             settle()
-            assertEquals("крок 0 з 2", position())
+            assertEquals("step 0 of 2", position())
             assertNull(find("script:target"))
 
             inspector.click(node("script:tick:2").id)
             settle()
-            assertEquals("крок 2 з 2", position())
+            assertEquals("step 2 of 2", position())
             inspector.click(node("script:zoom:2").id)
             settle()
             assertEquals(32 to 28, node("script:target").bounds.let { it.width to it.height })
@@ -105,10 +105,10 @@ class ScriptPlayerGraphicsTest {
             // From the last moment, playing starts over and stops at the end.
             inspector.click(node("script:play").id)
             settle()
-            assertEquals("крок 0 з 2", position())
+            assertEquals("step 0 of 2", position())
             delay(2300)
             settle()
-            assertEquals("крок 2 з 2", position())
+            assertEquals("step 2 of 2", position())
             assertEquals(false, service.view.player.playing)
         }
 }

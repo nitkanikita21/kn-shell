@@ -101,7 +101,7 @@ class AtlasWindowGraphicsTest {
 
         keyboard.type("keyb")
         settle()
-        assertEquals("знайдено: 2", node("tree:count").text)
+        assertEquals("found: 2", node("tree:count").text)
         assertEquals(null, find("story:Button/Playground"))
 
         keyboard.press(Key.Down)
@@ -136,7 +136,7 @@ class AtlasWindowGraphicsTest {
         settle()
         keyboard.type("zzz")
         settle()
-        assertEquals("Нічого не знайдено за «zzz».", node("search:empty").text)
+        assertEquals("Nothing found for “zzz”.", node("search:empty").text)
         inspector.click(node("search:reset").id)
         settle()
         assertEquals(null, find("story:Button/Playground"))

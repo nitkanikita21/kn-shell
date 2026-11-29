@@ -27,35 +27,35 @@ ATLAS = os.path.join(ROOT, "demo/shell-ui-kit/build/bin/linuxX64/atlasDebugExecu
 # Per story: the objects a screen reader must find, as (role, name, states it must have).
 CHECKS = {
     "UButton/Accessibility": [
-        ("button", "Зберегти", []),
-        ("button", "Видалити", []),
-        ("button", "Зачекайте", ["busy"]),
+        ("button", "Save", []),
+        ("button", "Delete", []),
+        ("button", "Please wait", ["busy"]),
     ],
     "UTabs/Accessibility": [
-        ("page tab", "Загальні", ["selected"]),
-        ("page tab", "Звук", []),
-        ("page tab list", "Налаштування", []),
+        ("page tab", "General", ["selected"]),
+        ("page tab", "Sound", []),
+        ("page tab list", "Settings", []),
     ],
     "UCheckbox/Accessibility": [
-        ("check box", "Увімкнено", ["checked"]),
+        ("check box", "On", ["checked"]),
     ],
     "USwitch/Accessibility": [
         ("switch", "Wi-Fi", ["checked"]),
     ],
     "URadioGroup/Accessibility": [
-        ("radio button", "Згори", ["checked"]),
-        ("radio button", "Знизу", []),
+        ("radio button", "Top", ["checked"]),
+        ("radio button", "Bottom", []),
     ],
     "USlider/Accessibility": [
-        ("slider", "Гучність", []),
+        ("slider", "Volume", []),
     ],
     "USelect/Accessibility": [
-        ("combo box", "Шрифт", []),
+        ("combo box", "Font", []),
     ],
     "UModal/Open": [
-        ("dialog", "Перейменувати простір", ["modal"]),
-        ("button", "Закрити", []),
-        ("button", "Скасувати", []),
+        ("dialog", "Rename the workspace", ["modal"]),
+        ("button", "Close", []),
+        ("button", "Cancel", []),
     ],
 }
 

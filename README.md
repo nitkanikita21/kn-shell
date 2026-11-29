@@ -8,7 +8,7 @@ GTK 4 widgets, while the system side (compositor, audio, media, notifications) l
 ![Shell windows built from the UI kit](docs/images/shell-windows.png)
 
 <sub>The "shell windows" canvas of the kit's catalog: settings, quick settings, a system monitor and a
-media player. The data is made up, the widgets are real. The sample interface is in Ukrainian.</sub>
+media player. The data is made up, the widgets are real.</sub>
 
 ## What is inside
 
@@ -34,7 +34,7 @@ fun main() = Shell.run {
             modifier = Modifier.fillWidth(),
             start = { Label("kn-shell") },
             center = { Space(16) },
-            end = { Label("Volume $volume %") },
+            end = { Label("Volume $volume%") },
         )
     }
 }

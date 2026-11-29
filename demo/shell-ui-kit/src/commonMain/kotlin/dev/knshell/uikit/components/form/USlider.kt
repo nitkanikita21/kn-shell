@@ -53,7 +53,7 @@ private const val PAGE_FRACTION = 0.1f
  * consumed, so the framework's own handling does not move the slider a second time.
  *
  * [accessibleLabel] names the slider, since it has no visible text. [valueText] describes the value
- * for screen readers, for example "30 %".
+ * for screen readers, for example "30%".
  */
 @Composable
 fun USlider(

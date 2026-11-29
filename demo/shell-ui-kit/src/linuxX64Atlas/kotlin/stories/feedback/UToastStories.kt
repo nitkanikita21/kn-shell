@@ -40,14 +40,14 @@ private fun ToastStage(position: UPosition = UPosition.BottomEnd) {
         OverlayStage {
             Row(spacing = 8) {
                 UButton(
-                    "Скріншот",
+                    "Screenshot",
                     onClick = {
                         toaster.add(
                             UToast(
-                                title = "Скріншот збережено",
+                                title = "Screenshot saved",
                                 description = "~/Pictures/shot.png",
                                 color = UColor.Success,
-                                actions = listOf(UAction("Відкрити", onClick = noop)),
+                                actions = listOf(UAction("Open", onClick = noop)),
                             ),
                         )
                     },
@@ -56,12 +56,12 @@ private fun ToastStage(position: UPosition = UPosition.BottomEnd) {
                     variant = UVariant.Outline,
                 )
                 UButton(
-                    "Помилка",
+                    "Error",
                     onClick = {
                         toaster.add(
                             UToast(
-                                title = "Не вдалося підключитись",
-                                description = "Спробуйте ще раз.",
+                                title = "Could not connect",
+                                description = "Try again.",
                                 color = UColor.Error,
                             ),
                         )
@@ -70,7 +70,7 @@ private fun ToastStage(position: UPosition = UPosition.BottomEnd) {
                     color = UColor.Error,
                     variant = UVariant.Outline,
                 )
-                UButton("Очистити", onClick = { toaster.clear() }, modifier = Modifier.testTag("clear"), variant = UVariant.Ghost)
+                UButton("Clear", onClick = { toaster.clear() }, modifier = Modifier.testTag("clear"), variant = UVariant.Ghost)
             }
         }
         UToasterHost(toaster, position = position)
@@ -79,12 +79,12 @@ private fun ToastStage(position: UPosition = UPosition.BottomEnd) {
 
 val uToastStories = group("UToast", category = "Feedback") {
     docs(
-        "Тимчасове повідомлення. UToastCard — картка сама по собі. UToasterHost складає їх у куток вікна. " +
-            "Таймер стоїть під курсором, фокусом і поки в полі відповіді є текст. Помилки не зникають самі. " +
-            "F8 переносить фокус до найновішого; Escape на картці закриває її.",
+        "A message that goes away. UToastCard is the card itself. UToasterHost stacks cards in a corner of the window." +
+            "The timer stops under the pointer, with focus and while the reply field has text. Errors do not go away by themselves." +
+            "F8 moves focus to the newest one; Escape on a card closes it.",
     )
 
-    val title by string("Скріншот збережено")
+    val title by string("Screenshot saved")
     val description by string("~/Pictures/shot.png")
     val color by enum(UColor.Success)
     val withIcon by boolean(true)
@@ -113,10 +113,10 @@ val uToastStories = group("UToast", category = "Feedback") {
         stateTarget = "card",
     ) {
         Samples {
-            SampleRow("картка з відліком") {
+            SampleRow("a card counting down") {
                 UToastCard(
-                    title = "Чат · Дизайн",
-                    description = "Подивись на новий фон",
+                    title = "Chat · Design",
+                    description = "Have a look at the new background",
                     icon = Lucide.Bell,
                     progress = 0.6f,
                     onClose = noop,
@@ -128,10 +128,10 @@ val uToastStories = group("UToast", category = "Feedback") {
 
     story("Reply") {
         Samples {
-            SampleRow("відповідь: Enter надсилає, Escape повертає фокус на картку") {
+            SampleRow("reply: Enter sends, Escape returns focus to the card") {
                 UToastCard(
-                    title = "Чат · Дизайн",
-                    description = "Подивись на новий фон",
+                    title = "Chat · Design",
+                    description = "Have a look at the new background",
                     icon = Lucide.Bell,
                     meta = { Label("14:02") },
                     reply = UToastReply(onSend = {}),
@@ -154,7 +154,7 @@ val uToastStories = group("UToast", category = "Feedback") {
         OverlayStage {
             if (shown) {
                 UToastCard(
-                    title = "Скріншот збережено",
+                    title = "Screenshot saved",
                     description = "~/Pictures/shot.png",
                     color = UColor.Success,
                     icon = Lucide.CircleCheck,
@@ -200,9 +200,9 @@ val uToastStories = group("UToast", category = "Feedback") {
         "Accessibility",
         play = Play {
             click("add")
-            expect("uToast-1").role("status").name("Скріншот збережено").description("~/Pictures/shot.png")
+            expect("uToast-1").role("status").name("Screenshot saved").description("~/Pictures/shot.png")
             click("add-error")
-            expect("uToast-2").role("alert").name("Не вдалося підключитись")
+            expect("uToast-2").role("alert").name("Could not connect")
         },
     ) {
         ToastStage()
@@ -210,15 +210,15 @@ val uToastStories = group("UToast", category = "Feedback") {
 
     story("Examples") {
         Samples {
-            SampleRow("повідомлення з аватаром, дією та відліком") {
+            SampleRow("a message with an avatar, an action and a countdown") {
                 UToastCard(
-                    title = "Пошта",
-                    description = "3 нові листи",
-                    leading = { Label("ПШ") },
+                    title = "Mail",
+                    description = "3 new messages",
+                    leading = { Label("M") },
                     meta = { Label("13:48") },
                     actions = listOf(
-                        UAction("Відкрити", onClick = noop),
-                        UAction("Прочитано", onClick = noop),
+                        UAction("Open", onClick = noop),
+                        UAction("Mark as read", onClick = noop),
                     ),
                     progress = 0.4f,
                     onClose = noop,

@@ -111,7 +111,7 @@ fun Sidebar(
         }
         if (state.searching) {
             Label(
-                "знайдено: $found",
+                "found: $found",
                 align = 1f,
                 modifier = Modifier.hExpand().padding(horizontal = 8)
                     .textColor(AtlasTheme.dim, transitionMs = 0).testTag("tree:count"),
@@ -122,13 +122,13 @@ fun Sidebar(
                 if (state.searching && sections.isEmpty()) {
                     Column(spacing = 8, modifier = Modifier.hExpand().padding(all = 10)) {
                         Label(
-                            "Нічого не знайдено за «${state.query}».",
+                            "Nothing found for “${state.query}”.",
                             align = 0f,
                             wrap = true,
                             maxWidthChars = EMPTY_CHARS,
                             modifier = Modifier.textColor(AtlasTheme.dim, transitionMs = 0).testTag("search:empty"),
                         )
-                        ActionButton("Очистити пошук", "search:reset") { state.search("") }
+                        ActionButton("Clear search", "search:reset") { state.search("") }
                     }
                 }
                 sections.forEach { section ->
@@ -188,7 +188,7 @@ private fun CanvasRow(canvas: StoryCanvas, text: String, active: Boolean, cursor
 private const val EMPTY_CHARS = 26
 
 /** [AtlasTheme.accent] as Pango markup writes it. */
-private const val ACCENT_MARKUP = "#7FD6A2"
+private const val ACCENT_MARKUP = "#7FB2F5"
 
 @Composable
 private fun StoryGroupRow(

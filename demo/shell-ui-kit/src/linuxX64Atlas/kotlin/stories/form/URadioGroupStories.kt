@@ -26,9 +26,9 @@ import stories.support.SampleRow
 import stories.support.Samples
 
 private val positions = listOf(
-    URadioItem("top", "Згори", description = "Бар над вікнами.", testTag = "top"),
-    URadioItem("bottom", "Знизу", testTag = "bottom"),
-    URadioItem("hidden", "Приховано", disabled = true, testTag = "hidden"),
+    URadioItem("top", "Top", description = "The bar stays above windows.", testTag = "top"),
+    URadioItem("bottom", "Bottom", testTag = "bottom"),
+    URadioItem("hidden", "Hidden", disabled = true, testTag = "hidden"),
 )
 
 private val untagged = positions.map { it.copy(testTag = null) }
@@ -44,7 +44,7 @@ private fun SampleRadio(
     color: UColor = UColor.Primary,
     size: USize = USize.Md,
     disabled: Boolean = false,
-    legend: String = "Положення бару",
+    legend: String = "Bar position",
     tagged: Boolean = true,
 ) {
     var value by remember { mutableStateOf(initial) }
@@ -62,7 +62,7 @@ private fun SampleRadio(
             disabled = disabled,
         )
         Label(
-            "Вибрано: ${positions.first { it.value == value }.label}",
+            "Selected: ${positions.first { it.value == value }.label}",
             align = 0f,
             modifier = if (tagged) Modifier.testTag("result") else Modifier,
         )
@@ -71,11 +71,11 @@ private fun SampleRadio(
 
 val uRadioGroupStories = group("URadioGroup", category = "Form") {
     docs(
-        "Один вибір із кількох видимих варіантів. Одна зупинка Tab; стрілки переходять і вибирають, " +
-            "Space і клік вибирають. Вибраний пункт отримує фокус.",
+        "One choice among a few visible options. A single Tab stop; the arrows move and select," +
+            "Space and a click select. The selected item takes the focus.",
     )
 
-    val legend by string("Положення бару")
+    val legend by string("Bar position")
     val orientation by enum(UOrientation.Vertical)
     val color by enum(UColor.Primary)
     val size by enum(USize.Md)
@@ -99,7 +99,7 @@ val uRadioGroupStories = group("URadioGroup", category = "Form") {
 
     story("States", states = listOf(InteractionState.Hover, InteractionState.Focus), stateTarget = "top") {
         Samples {
-            SampleRow("вертикально, горизонтально, disabled") {
+            SampleRow("vertical, horizontal, disabled") {
                 SampleRadio()
                 SampleRadio(orientation = UOrientation.Horizontal, initial = "bottom", tagged = false)
                 SampleRadio(disabled = true, tagged = false)
@@ -114,7 +114,7 @@ val uRadioGroupStories = group("URadioGroup", category = "Form") {
             expect("top").focused().checked("true")
             press(Key.Down)
             expect("bottom").focused().checked("true")
-            expect("result").text("Вибрано: Знизу")
+            expect("result").text("Selected: Bottom")
             // The disabled item is skipped, and the ends meet.
             press(Key.Down)
             expect("top").focused().checked("true")
@@ -125,7 +125,7 @@ val uRadioGroupStories = group("URadioGroup", category = "Form") {
             press(Key.End)
             expect("bottom").focused().checked("true")
             press(Key.Space)
-            expect("result").text("Вибрано: Знизу")
+            expect("result").text("Selected: Bottom")
         },
     ) {
         SampleRadio()
@@ -134,9 +134,9 @@ val uRadioGroupStories = group("URadioGroup", category = "Form") {
     story(
         "Accessibility",
         play = Play {
-            expect("group").role("radiogroup").name("Положення бару")
-            expect("top").role("radio").name("Згори").description("Бар над вікнами.").checked("true")
-            expect("bottom").role("radio").name("Знизу").checked("false")
+            expect("group").role("radiogroup").name("Bar position")
+            expect("top").role("radio").name("Top").description("The bar stays above windows.").checked("true")
+            expect("bottom").role("radio").name("Bottom").checked("false")
             expect("hidden").state("disabled", "true").checked("false")
         },
     ) {
@@ -146,22 +146,22 @@ val uRadioGroupStories = group("URadioGroup", category = "Form") {
     story("Examples") {
         var value by remember { mutableStateOf("top") }
         Samples {
-            SampleRow("вибір ззовні") {
-                UButton("Знизу", onClick = { value = "bottom" }, variant = UVariant.Outline)
+            SampleRow("selected from outside") {
+                UButton("Bottom", onClick = { value = "bottom" }, variant = UVariant.Outline)
             }
             URadioGroup(
                 items = untagged,
                 value = value,
                 onValueChange = { value = it },
-                legend = "Положення бару",
+                legend = "Bar position",
             )
-            SampleRow("стандарти з теми: UThemeConfig(URadioGroupDefaults(…))") {
+            SampleRow("defaults from the theme: UThemeConfig(URadioGroupDefaults(…))") {
                 UTheme(config = UThemeConfig(URadioGroupDefaults(color = UColor.Success))) {
                     URadioGroup(
                         items = untagged,
                         value = value,
                         onValueChange = { value = it },
-                        legend = "Положення бару",
+                        legend = "Bar position",
                     )
                 }
             }

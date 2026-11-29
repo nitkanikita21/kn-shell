@@ -8,7 +8,7 @@ import dev.knshell.compose.Modifier
  * [onClick] to run when it is activated.
  *
  * ```kotlin
- * UDropdownMenu(items) { trigger -> UButton("Меню", onClick = trigger.onClick, modifier = trigger.modifier) }
+ * UDropdownMenu(items) { trigger -> UButton("Menu", onClick = trigger.onClick, modifier = trigger.modifier) }
  * ```
  */
 class UTrigger(val modifier: Modifier, val onClick: () -> Unit)

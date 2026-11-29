@@ -47,32 +47,32 @@ import dev.knshell.uikit.core.UVariant
 import stories.element.uButtonStories
 import stories.support.OverlayStage
 
-val kitShowcase = canvas("UI-кіт", category = "Showcase") {
-    section("Кнопки й мітки") {
-        block("Дії", width = 480) { Actions() }
-        block("Мітки", width = 360) { Marks() }
+val kitShowcase = canvas("UI kit", category = "Showcase") {
+    section("Buttons and marks") {
+        block("Actions", width = 480) { Actions() }
+        block("Marks", width = 360) { Marks() }
         include(uButtonStories, "Variants", width = 760)
         include(uButtonStories, "States", width = 416)
     }
-    section("Форма") {
-        block("Поля", width = 380) { Fields() }
-        block("Вибір", width = 320) { Choices() }
-        block("Повідомлення", width = 452) { Messages() }
+    section("Form") {
+        block("Fields", width = 380) { Fields() }
+        block("Choices", width = 320) { Choices() }
+        block("Messages", width = 452) { Messages() }
     }
-    section("Навігація та шари") {
-        block("Вкладки", width = 480) { Sections() }
-        block("Меню, popover і діалог", width = 520) { Floating() }
+    section("Navigation and layers") {
+        block("Tabs", width = 480) { Sections() }
+        block("Menu, popover and dialog", width = 520) { Floating() }
     }
-    section("Екрани") {
-        block("Налаштування мережі", width = 420) { NetworkScreen() }
-        block("Панель і сповіщення", width = 640) { ShellScreen() }
+    section("Screens") {
+        block("Network settings", width = 420) { NetworkScreen() }
+        block("Bar and notifications", width = 640) { ShellScreen() }
     }
 }
 
-val shellMockup = canvas("Мокап шелу", category = "Showcase", rowWidth = 1100) {
-    block("Панель", width = 640) { ShellBar() }
-    block("Сповіщення", width = 400) { Notifications() }
-    block("Налаштування мережі", width = 420) { NetworkScreen() }
+val shellMockup = canvas("Shell mockup", category = "Showcase", rowWidth = 1100) {
+    block("Bar", width = 640) { ShellBar() }
+    block("Notifications", width = 400) { Notifications() }
+    block("Network settings", width = 420) { NetworkScreen() }
 }
 
 @Composable
@@ -80,16 +80,16 @@ private fun Actions() {
     var presses by remember { mutableStateOf(0) }
     Column(spacing = 12) {
         Row(spacing = 8, modifier = Modifier.align(h = Align.Start)) {
-            UButton("Зберегти", onClick = { presses++ }, leadingIcon = Lucide.Check)
-            UButton("Скасувати", onClick = { presses = 0 }, variant = UVariant.Outline)
-            UButton("Видалити", onClick = {}, color = UColor.Error)
+            UButton("Save", onClick = { presses++ }, leadingIcon = Lucide.Check)
+            UButton("Cancel", onClick = { presses = 0 }, variant = UVariant.Outline)
+            UButton("Delete", onClick = {}, color = UColor.Error)
         }
         Row(spacing = 8, modifier = Modifier.align(h = Align.Start)) {
-            UButton("Далі", onClick = { presses++ }, variant = UVariant.Soft, trailingIcon = Lucide.ArrowRight)
-            UButton("Зберігаю", onClick = {}, loading = true)
-            UButton("Недоступна", onClick = {}, disabled = true)
+            UButton("Next", onClick = { presses++ }, variant = UVariant.Soft, trailingIcon = Lucide.ArrowRight)
+            UButton("Saving", onClick = {}, loading = true)
+            UButton("Unavailable", onClick = {}, disabled = true)
         }
-        Label("Натиснуто: $presses", align = 0f)
+        Label("Pressed: $presses", align = 0f)
     }
 }
 
@@ -97,18 +97,18 @@ private fun Actions() {
 private fun Marks() {
     Column(spacing = 12) {
         Row(spacing = 8, modifier = Modifier.align(h = Align.Start)) {
-            UBadge("Нове")
-            UBadge("Увага", color = UColor.Warning)
+            UBadge("New")
+            UBadge("Attention", color = UColor.Warning)
             UBadge("12", color = UColor.Error, variant = UVariant.Solid)
-            UBadge("Чернетка", color = UColor.Neutral, variant = UVariant.Outline)
+            UBadge("Draft", color = UColor.Neutral, variant = UVariant.Outline)
         }
-        USeparator(label = "клавіші")
+        USeparator(label = "keys")
         UKbd(listOf("Ctrl", "K"), modifier = Modifier.align(h = Align.Start))
-        USeparator(label = "люди")
+        USeparator(label = "people")
         Row(spacing = 8, modifier = Modifier.align(h = Align.Start)) {
-            UAvatar("Анна Бойко")
-            UAvatar("Олег Петренко")
-            UAvatar("Термінал", icon = Lucide.Terminal)
+            UAvatar("Anna Boyko")
+            UAvatar("Oleh Petrenko")
+            UAvatar("Terminal", icon = Lucide.Terminal)
         }
     }
 }
@@ -120,17 +120,17 @@ private fun Fields() {
     var font by remember { mutableStateOf<String?>("Adwaita Sans") }
     Column(spacing = 12, modifier = Modifier.hExpand()) {
         UFormField(
-            "Ім'я хоста",
-            description = "Лише латиниця.",
-            error = "Ім'я не може бути порожнім.".takeIf { host.isBlank() },
+            "Host name",
+            description = "Latin letters only.",
+            error = "The name cannot be empty.".takeIf { host.isBlank() },
         ) {
             UInput(host, { host = it })
         }
-        UFormField("Шрифт") {
+        UFormField("Font") {
             USelect(listOf("Adwaita Sans", "JetBrains Mono", "Inter"), font, { font = it }, label = { it })
         }
-        USlider(volume, { volume = it }, accessibleLabel = "Гучність")
-        Label("Гучність: ${volume.toInt()}", align = 0f)
+        USlider(volume, { volume = it }, accessibleLabel = "Volume")
+        Label("Volume: ${volume.toInt()}", align = 0f)
     }
 }
 
@@ -140,14 +140,14 @@ private fun Choices() {
     var bluetooth by remember { mutableStateOf(false) }
     var position by remember { mutableStateOf("top") }
     Column(spacing = 12) {
-        UCheckbox(if (all) UChecked.On else UChecked.Off, { all = it }, label = "Усі сповіщення")
-        UCheckbox(UChecked.Mixed, {}, label = "Частково")
+        UCheckbox(if (all) UChecked.On else UChecked.Off, { all = it }, label = "All notifications")
+        UCheckbox(UChecked.Mixed, {}, label = "Partly")
         USwitch(bluetooth, { bluetooth = it }, label = "Bluetooth")
         URadioGroup(
-            listOf(URadioItem("top", "Згори"), URadioItem("bottom", "Знизу")),
+            listOf(URadioItem("top", "Top"), URadioItem("bottom", "Bottom")),
             position,
             { position = it },
-            legend = "Панель",
+            legend = "Bar",
         )
     }
 }
@@ -155,9 +155,9 @@ private fun Choices() {
 @Composable
 private fun Messages() {
     Column(spacing = 12, modifier = Modifier.hExpand()) {
-        UAlert("Мало місця", description = "Лишилось 2 ГБ.", color = UColor.Warning)
-        UAlert("Оновлено", color = UColor.Success, onClose = {})
-        UProgress(0.62f, accessibleLabel = "Копіювання")
+        UAlert("Low on space", description = "2 GB left.", color = UColor.Warning)
+        UAlert("Updated", color = UColor.Success, onClose = {})
+        UProgress(0.62f, accessibleLabel = "Copying")
         USkeleton(width = 260)
         USkeleton(width = 180)
     }
@@ -168,20 +168,20 @@ private fun Sections() {
     var tab by remember { mutableStateOf("general") }
     UTabs(
         listOf(
-            UTabItem("general", "Загальні"),
-            UTabItem("sound", "Звук"),
-            UTabItem("network", "Мережа", disabled = true),
-            UTabItem("about", "Про систему"),
+            UTabItem("general", "General"),
+            UTabItem("sound", "Sound"),
+            UTabItem("network", "Network", disabled = true),
+            UTabItem("about", "About"),
         ),
         tab,
         { tab = it },
-        accessibleLabel = "Налаштування",
-    ) { item -> Label("Розділ «${item.label}»", align = 0f) }
+        accessibleLabel = "Settings",
+    ) { item -> Label("Section “${item.label}”", align = 0f) }
 }
 
 @Composable
 private fun Floating() {
-    var chosen by remember { mutableStateOf("нічого") }
+    var chosen by remember { mutableStateOf("nothing") }
     var popover by remember { mutableStateOf(false) }
     var modal by remember { mutableStateOf(false) }
     // The dialog covers the block, so the block takes its room up front.
@@ -190,42 +190,42 @@ private fun Floating() {
             UDropdownMenu(
                 listOf(
                     listOf(
-                        UMenuItem("Редагувати", onSelect = { chosen = "редагувати" }, icon = Lucide.Pencil),
-                        UMenuItem("Копіювати", onSelect = { chosen = "копіювати" }, icon = Lucide.Copy),
+                        UMenuItem("Edit", onSelect = { chosen = "edit" }, icon = Lucide.Pencil),
+                        UMenuItem("Copy", onSelect = { chosen = "copy" }, icon = Lucide.Copy),
                     ),
-                    listOf(UMenuItem("Вийти", onSelect = { chosen = "вийти" }, color = UColor.Error)),
+                    listOf(UMenuItem("Log out", onSelect = { chosen = "log out" }, color = UColor.Error)),
                 ),
             ) { trigger ->
-                UButton("Меню", onClick = trigger.onClick, modifier = trigger.modifier, variant = UVariant.Outline)
+                UButton("Menu", onClick = trigger.onClick, modifier = trigger.modifier, variant = UVariant.Outline)
             }
             UPopover(
                 popover,
                 { popover = it },
-                accessibleLabel = "Гучність",
-                content = { Label("Тут може бути що завгодно.") },
+                accessibleLabel = "Volume",
+                content = { Label("Anything can go here.") },
             ) { trigger ->
                 UButton("Popover", onClick = trigger.onClick, modifier = trigger.modifier, variant = UVariant.Outline)
             }
-            UTooltip("Копіювати", kbds = listOf("Ctrl", "C")) { trigger ->
+            UTooltip("Copy", kbds = listOf("Ctrl", "C")) { trigger ->
                 UButton(
                     onClick = trigger.onClick,
                     modifier = trigger.modifier,
                     variant = UVariant.Soft,
                     leadingIcon = Lucide.Copy,
-                    accessibleLabel = "Копіювати",
+                    accessibleLabel = "Copy",
                 )
             }
-            UButton("Діалог", onClick = { modal = true })
+            UButton("Dialog", onClick = { modal = true })
         }
-        Label("Вибрано: $chosen", align = 0f)
+        Label("Chosen: $chosen", align = 0f)
         UModal(
             modal,
             { modal = it },
-            title = "Видалити простір?",
-            description = "Вікна переїдуть у перший.",
+            title = "Delete the workspace?",
+            description = "Its windows move to the first one.",
             footer = {
-                UButton("Скасувати", onClick = { modal = false }, variant = UVariant.Outline)
-                UButton("Видалити", onClick = { modal = false }, color = UColor.Error)
+                UButton("Cancel", onClick = { modal = false }, variant = UVariant.Outline)
+                UButton("Delete", onClick = { modal = false }, color = UColor.Error)
             },
         )
     }

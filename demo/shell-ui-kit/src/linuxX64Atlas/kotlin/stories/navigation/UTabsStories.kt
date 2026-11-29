@@ -25,10 +25,10 @@ import stories.support.SampleRow
 import stories.support.Samples
 
 private val items = listOf(
-    UTabItem("general", "Загальні", testTag = "general"),
-    UTabItem("sound", "Звук", icon = Lucide.Volume2, testTag = "sound"),
-    UTabItem("network", "Мережа", disabled = true, testTag = "network"),
-    UTabItem("about", "Про систему", testTag = "about"),
+    UTabItem("general", "General", testTag = "general"),
+    UTabItem("sound", "Sound", icon = Lucide.Volume2, testTag = "sound"),
+    UTabItem("network", "Network", disabled = true, testTag = "network"),
+    UTabItem("about", "About", testTag = "about"),
 )
 
 /** Tabs that keep their own selection, starting at the first. */
@@ -51,15 +51,15 @@ private fun SampleTabs(
         color = color,
         variant = variant,
         size = size,
-        accessibleLabel = "Налаштування",
+        accessibleLabel = "Settings",
         ui = dev.knshell.uikit.components.navigation.UTabsUi(panel = Modifier.testTag("panel")),
     ) { item ->
-        Label("Розділ «${item.label}»", align = 0f, modifier = Modifier.testTag("content"))
+        Label("Section “${item.label}”", align = 0f, modifier = Modifier.testTag("content"))
     }
 }
 
 val uTabsStories = group("UTabs", category = "Navigation") {
-    docs("Вкладки з панеллю. Одна зупинка Tab; стрілки, Home і End переходять між вкладками.")
+    docs("Tabs with a panel. A single Tab stop; the arrows, Home and End move between tabs.")
 
     val color by enum(UColor.Primary)
     val variant by enum(UTabsVariant.Pill)
@@ -85,7 +85,7 @@ val uTabsStories = group("UTabs", category = "Navigation") {
 
     story("States", states = listOf(InteractionState.Hover, InteractionState.Focus), stateTarget = "sound") {
         Samples {
-            SampleRow("вибрана, звичайна, disabled") { SampleTabs() }
+            SampleRow("selected, default, disabled") { SampleTabs() }
             SampleRow("Line, color = Success") { SampleTabs(variant = UTabsVariant.Line, color = UColor.Success) }
         }
     }
@@ -96,7 +96,7 @@ val uTabsStories = group("UTabs", category = "Navigation") {
             focus("general")
             press(Key.Right)
             expect("sound").focused().selected()
-            expect("content").text("Розділ «Звук»")
+            expect("content").text("Section “Sound”")
             // The disabled tab is skipped, and the ends meet.
             press(Key.Right)
             expect("about").focused().selected()
@@ -139,10 +139,10 @@ val uTabsStories = group("UTabs", category = "Navigation") {
     story(
         "Accessibility",
         play = Play {
-            expect("general").role("tab").name("Загальні").selected()
+            expect("general").role("tab").name("General").selected()
             expect("sound").selected(false)
             expect("network").state("disabled", "true")
-            expect("panel").role("tabpanel").name("Загальні")
+            expect("panel").role("tabpanel").name("General")
         },
     ) {
         SampleTabs()
@@ -151,8 +151,8 @@ val uTabsStories = group("UTabs", category = "Navigation") {
     story("Examples") {
         var selected by remember { mutableStateOf("general") }
         Samples {
-            SampleRow("вибір ззовні") {
-                UButton("Показати «Про систему»", onClick = { selected = "about" })
+            SampleRow("selected from outside") {
+                UButton("Show “About”", onClick = { selected = "about" })
             }
             UTabs(items, selected, onSelect = { selected = it }, orientation = UOrientation.Vertical) { item ->
                 Label(item.label, align = 0f)

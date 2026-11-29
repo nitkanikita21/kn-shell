@@ -1,5 +1,5 @@
 // ---------------------------------------------------------------------------
-// AtlasTheme — the dark green palette and framed-control styling used by the
+// AtlasTheme — the dark blue palette and framed-control styling used by the
 // Atlas runner chrome (sidebar, matrix, args panel). Story previews are not
 // styled with this theme. Every rule is a typed framework modifier; there is
 // no raw CSS here.
@@ -28,17 +28,17 @@ import dev.knshell.compose.switchKnob
 import dev.knshell.compose.textColor
 
 object AtlasTheme {
-    val bg: Color = Color.hex(0x0D0F10)
-    val panel: Color = Color.hex(0x121516)
-    val panel2: Color = Color.hex(0x181C1D)
-    val line: Color = Color.hex(0x242A2B)
-    val line2: Color = Color.hex(0x333B3C)
-    val fg: Color = Color.hex(0xC8D2CE)
-    val dim: Color = Color.hex(0x6D7A76)
-    val input: Color = Color.hex(0x0B0E0F)
-    val stage: Color = Color.hex(0x090B0C)
-    val accent: Color = Color.hex(0x7FD6A2)
-    val accent2: Color = Color.hex(0x233029)
+    val bg: Color = Color.hex(0x0D0E11)
+    val panel: Color = Color.hex(0x121418)
+    val panel2: Color = Color.hex(0x181B21)
+    val line: Color = Color.hex(0x242932)
+    val line2: Color = Color.hex(0x333A46)
+    val fg: Color = Color.hex(0xC8CED9)
+    val dim: Color = Color.hex(0x6D7686)
+    val input: Color = Color.hex(0x0B0D10)
+    val stage: Color = Color.hex(0x090A0D)
+    val accent: Color = Color.hex(0x7FB2F5)
+    val accent2: Color = Color.hex(0x222E42)
     val changed: Color = Color.hex(0xE5C07B)
     val failed: Color = Color.hex(0xE06C75)
 

@@ -26,9 +26,9 @@ import stories.support.SampleRow
 import stories.support.Samples
 
 val uButtonStories = group("UButton", category = "Element") {
-    docs("Дія. Роль button: Enter, Space і клік виконують onClick. Без тексту потрібен accessibleLabel.")
+    docs("An action. Role button: Enter, Space and a click run onClick. Without text it needs accessibleLabel.")
 
-    val label by string("Зберегти")
+    val label by string("Save")
     val color by enum(UColor.Primary)
     val variant by enum(UVariant.Solid)
     val size by enum(USize.Md)
@@ -56,15 +56,15 @@ val uButtonStories = group("UButton", category = "Element") {
 
     story("States", states = listOf(InteractionState.Hover, InteractionState.Focus, InteractionState.Pressed)) {
         Samples {
-            SampleRow("звичайна, disabled, loading") {
-                UButton("Зберегти", onClick = {}, modifier = Modifier.testTag("target"))
-                UButton("Зберегти", onClick = {}, disabled = true)
-                UButton("Зберегти", onClick = {}, loading = true)
+            SampleRow("default, disabled, loading") {
+                UButton("Save", onClick = {}, modifier = Modifier.testTag("target"))
+                UButton("Save", onClick = {}, disabled = true)
+                UButton("Save", onClick = {}, loading = true)
             }
-            SampleRow("з іконками") {
-                UButton("Додати", onClick = {}, leadingIcon = Lucide.Plus)
-                UButton("Далі", onClick = {}, variant = UVariant.Outline, trailingIcon = Lucide.ArrowRight)
-                UButton(onClick = {}, variant = UVariant.Soft, leadingIcon = Lucide.Trash2, accessibleLabel = "Видалити")
+            SampleRow("with icons") {
+                UButton("Add", onClick = {}, leadingIcon = Lucide.Plus)
+                UButton("Next", onClick = {}, variant = UVariant.Outline, trailingIcon = Lucide.ArrowRight)
+                UButton(onClick = {}, variant = UVariant.Soft, leadingIcon = Lucide.Trash2, accessibleLabel = "Delete")
             }
         }
     }
@@ -75,13 +75,13 @@ val uButtonStories = group("UButton", category = "Element") {
             focus("save")
             expect("save").focused()
             press(Key.Enter)
-            expect("count").text("Натиснуто: 1")
+            expect("count").text("Pressed: 1")
             press(Key.Space)
-            expect("count").text("Натиснуто: 2")
+            expect("count").text("Pressed: 2")
             press(Key.Tab)
             expect("busy").focused()
             press(Key.Enter)
-            expect("count").text("Натиснуто: 2")
+            expect("count").text("Pressed: 2")
             // A disabled button is not a Tab stop.
             press(Key.Tab)
             expect("save").focused()
@@ -89,48 +89,48 @@ val uButtonStories = group("UButton", category = "Element") {
     ) {
         var count by remember { mutableStateOf(0) }
         Samples {
-            SampleRow("loading ігнорує натискання, disabled не фокусується") {
-                UButton("Зберегти", onClick = { count++ }, modifier = Modifier.testTag("save"))
-                UButton("Зачекайте", onClick = { count++ }, modifier = Modifier.testTag("busy"), loading = true)
-                UButton("Недоступна", onClick = { count++ }, modifier = Modifier.testTag("off"), disabled = true)
+            SampleRow("loading ignores presses, disabled takes no focus") {
+                UButton("Save", onClick = { count++ }, modifier = Modifier.testTag("save"))
+                UButton("Please wait", onClick = { count++ }, modifier = Modifier.testTag("busy"), loading = true)
+                UButton("Unavailable", onClick = { count++ }, modifier = Modifier.testTag("off"), disabled = true)
             }
-            Label("Натиснуто: $count", align = 0f, modifier = Modifier.testTag("count"))
+            Label("Pressed: $count", align = 0f, modifier = Modifier.testTag("count"))
         }
     }
 
     story(
         "Accessibility",
         play = Play {
-            expect("text").role("button").name("Зберегти")
-            expect("icon").role("button").name("Видалити")
+            expect("text").role("button").name("Save")
+            expect("icon").role("button").name("Delete")
             expect("busy").state("busy", "true").enabled()
             expect("off").state("disabled", "true").enabled(false)
         },
     ) {
-        SampleRow("назва: текст або accessibleLabel") {
-            UButton("Зберегти", onClick = {}, modifier = Modifier.testTag("text"))
+        SampleRow("name: the text or accessibleLabel") {
+            UButton("Save", onClick = {}, modifier = Modifier.testTag("text"))
             UButton(
                 onClick = {},
                 modifier = Modifier.testTag("icon"),
                 leadingIcon = Lucide.Trash2,
-                accessibleLabel = "Видалити",
+                accessibleLabel = "Delete",
             )
-            UButton("Зачекайте", onClick = {}, modifier = Modifier.testTag("busy"), loading = true)
-            UButton("Недоступна", onClick = {}, modifier = Modifier.testTag("off"), disabled = true)
+            UButton("Please wait", onClick = {}, modifier = Modifier.testTag("busy"), loading = true)
+            UButton("Unavailable", onClick = {}, modifier = Modifier.testTag("off"), disabled = true)
         }
     }
 
     story("Examples") {
         Samples {
-            SampleRow("стандарти з теми: UThemeConfig(UButtonDefaults(…))") {
+            SampleRow("defaults from the theme: UThemeConfig(UButtonDefaults(…))") {
                 UTheme(config = UThemeConfig(UButtonDefaults(color = UColor.Neutral, variant = UVariant.Outline))) {
-                    UButton("Відкрити", onClick = {})
-                    UButton("Головна дія", onClick = {}, color = UColor.Primary, variant = UVariant.Solid)
+                    UButton("Open", onClick = {})
+                    UButton("Main action", onClick = {}, color = UColor.Primary, variant = UVariant.Solid)
                 }
             }
-            SampleRow("перевизначення слотів: ui = UButtonUi(…)") {
-                UButton("Таблетка", onClick = {}, ui = UButtonUi(base = Modifier.radius(999)))
-                UButton("Видалити", onClick = {}, color = UColor.Error, variant = UVariant.Link)
+            SampleRow("slot overrides: ui = UButtonUi(…)") {
+                UButton("Pill", onClick = {}, ui = UButtonUi(base = Modifier.radius(999)))
+                UButton("Delete", onClick = {}, color = UColor.Error, variant = UVariant.Link)
             }
         }
     }

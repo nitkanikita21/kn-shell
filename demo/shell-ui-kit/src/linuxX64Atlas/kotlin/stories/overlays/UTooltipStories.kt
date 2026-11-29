@@ -45,12 +45,12 @@ private fun SampleTooltip(
                         color = UColor.Neutral,
                         variant = UVariant.Outline,
                         leadingIcon = Lucide.Copy,
-                        accessibleLabel = "Копіювати",
+                        accessibleLabel = "Copy",
                     )
                 },
             )
             UButton(
-                "Далі",
+                "Next",
                 onClick = {},
                 modifier = Modifier.testTag("next"),
                 color = UColor.Neutral,
@@ -62,11 +62,11 @@ private fun SampleTooltip(
 
 val uTooltipStories = group("UTooltip", category = "Overlays") {
     docs(
-        "Підказка про елемент. Відкривається одразу, коли елемент отримує фокус, і після затримки, коли " +
-            "на ньому затримується вказівник. Escape, клік, вихід фокуса чи вказівника ховають її. Текст стає описом елемента.",
+        "A hint about an element. It opens at once when the element takes focus, and after a delay when" +
+            "the pointer rests on it. Escape, a click, or focus or pointer leaving hide it. The text becomes the element's description.",
     )
 
-    val text by string("Копіювати")
+    val text by string("Copy")
     val withKeys by boolean(true)
     val side by enum(USide.Top)
     val delay by int(500, 0..2000)
@@ -84,8 +84,8 @@ val uTooltipStories = group("UTooltip", category = "Overlays") {
 
     story("States", states = listOf(InteractionState.Hover, InteractionState.Focus), stateTarget = "trigger") {
         Samples {
-            SampleRow("кнопка з підказкою, у фокусі та при наведенні") {
-                SampleTooltip("Копіювати", kbds = listOf("Ctrl", "C"), delayMs = 0)
+            SampleRow("a button with a hint, focused and hovered") {
+                SampleTooltip("Copy", kbds = listOf("Ctrl", "C"), delayMs = 0)
             }
         }
     }
@@ -111,29 +111,29 @@ val uTooltipStories = group("UTooltip", category = "Overlays") {
             expectAbsent("tip")
         },
     ) {
-        SampleTooltip("Копіювати", kbds = listOf("Ctrl", "C"))
+        SampleTooltip("Copy", kbds = listOf("Ctrl", "C"))
     }
 
     story(
         "Accessibility",
         play = Play {
             focus("trigger")
-            expect("trigger").role("button").name("Копіювати").description("Копіювати")
+            expect("trigger").role("button").name("Copy").description("Copy")
             expect("tip").role("tooltip")
         },
     ) {
-        SampleTooltip("Копіювати")
+        SampleTooltip("Copy")
     }
 
     story("Examples") {
         Samples {
-            SampleRow("знизу, без затримки, з клавішами") {
-                SampleTooltip("Зберегти файл", kbds = listOf("Ctrl", "S"), delayMs = 0, side = USide.Bottom)
+            SampleRow("below, no delay, with keys") {
+                SampleTooltip("Save the file", kbds = listOf("Ctrl", "S"), delayMs = 0, side = USide.Bottom)
             }
-            SampleRow("стандарти з теми: UThemeConfig(UTooltipDefaults(…))") {
+            SampleRow("defaults from the theme: UThemeConfig(UTooltipDefaults(…))") {
                 UTheme(config = UThemeConfig(UTooltipDefaults(side = USide.Bottom, delayMs = 200))) {
                     UTooltip(
-                        "Тема задає сторону і затримку",
+                        "The theme sets the side and the delay",
                         trigger = { trigger ->
                             UButton(
                                 onClick = trigger.onClick,
@@ -141,7 +141,7 @@ val uTooltipStories = group("UTooltip", category = "Overlays") {
                                 color = UColor.Neutral,
                                 variant = UVariant.Outline,
                                 leadingIcon = Lucide.Info,
-                                accessibleLabel = "Підказка",
+                                accessibleLabel = "Hint",
                             )
                         },
                     )

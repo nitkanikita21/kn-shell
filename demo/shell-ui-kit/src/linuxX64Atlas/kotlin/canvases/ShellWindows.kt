@@ -6,21 +6,21 @@ package canvases
 
 import dev.knshell.atlas.dsl.canvas
 
-val shellWindows = canvas("Вікна шелу", category = "Showcase", rowWidth = 1480) {
-    section("Налаштування") {
-        block("Вигляд", width = 720) { SettingsWindow("appearance") }
-        block("Звук", width = 720) { SettingsWindow("sound") }
+val shellWindows = canvas("Shell windows", category = "Showcase", rowWidth = 1480) {
+    section("Settings") {
+        block("Appearance", width = 720) { SettingsWindow("appearance") }
+        block("Sound", width = 720) { SettingsWindow("sound") }
     }
-    section("Системне вікно") {
-        block("Швидкі налаштування", width = 400) { QuickSettings() }
-        block("Пристрої Bluetooth розкрито", width = 400) { QuickSettings(expanded = "bluetooth") }
+    section("System window") {
+        block("Quick settings", width = 400) { QuickSettings() }
+        block("Bluetooth devices expanded", width = 400) { QuickSettings(expanded = "bluetooth") }
     }
-    section("Плеєр") {
-        block("Плеєр із чергою", width = 400) { MediaPlayer() }
-        block("Мініплеєр", width = 440) { MiniPlayer() }
+    section("Player") {
+        block("Player with a queue", width = 400) { MediaPlayer() }
+        block("Mini player", width = 440) { MiniPlayer() }
     }
-    section("Системні індикатори") {
-        block("Монітор", width = 900) { SystemMonitor() }
-        block("Для панелі", width = 440) { BarIndicators() }
+    section("System indicators") {
+        block("Monitor", width = 900) { SystemMonitor() }
+        block("For the bar", width = 440) { BarIndicators() }
     }
 }

@@ -14,7 +14,7 @@ import stories.support.SampleRow
 import stories.support.Samples
 
 val uKbdStories = group("UKbd", category = "Element") {
-    docs("Клавіша або сполучення клавіш. Не інтерактивна; назва для скрінрідера — клавіші через «плюс».")
+    docs("A key or a key combination. Not interactive; a screen reader hears the keys joined by “plus”.")
 
     val keys by string("Ctrl+K")
     val size by enum(USize.Md)
@@ -30,11 +30,11 @@ val uKbdStories = group("UKbd", category = "Element") {
     story(
         "Accessibility",
         play = Play {
-            expect("shortcut").name("Ctrl плюс K")
+            expect("shortcut").name("Ctrl plus K")
             expect("single").name("Esc")
         },
     ) {
-        SampleRow("назва = клавіші через «плюс»") {
+        SampleRow("name = the keys joined by “plus”") {
             UKbd(listOf("Ctrl", "K"), modifier = Modifier.testTag("shortcut"))
             UKbd(listOf("Esc"), modifier = Modifier.testTag("single"))
         }
@@ -42,12 +42,12 @@ val uKbdStories = group("UKbd", category = "Element") {
 
     story("Examples") {
         Samples {
-            SampleRow("у тексті") {
-                Label("Пошук", align = 0f)
+            SampleRow("in text") {
+                Label("Search", align = 0f)
                 UKbd(listOf("Super"))
                 UKbd(listOf("Space"))
             }
-            SampleRow("стандарти з теми: UThemeConfig(UKbdDefaults(…))") {
+            SampleRow("defaults from the theme: UThemeConfig(UKbdDefaults(…))") {
                 UTheme(config = UThemeConfig(UKbdDefaults(size = USize.Sm))) {
                     UKbd(listOf("Ctrl", "K"))
                 }

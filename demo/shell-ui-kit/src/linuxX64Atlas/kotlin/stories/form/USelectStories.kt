@@ -31,7 +31,7 @@ private val fonts = listOf("Adwaita Sans", "JetBrains Mono", "Noto Sans")
 @Composable
 private fun SampleSelect(
     initial: String? = null,
-    placeholder: String = "Оберіть шрифт",
+    placeholder: String = "Pick a font",
     color: UColor = UColor.Primary,
     size: USize = USize.Md,
     disabled: Boolean = false,
@@ -51,11 +51,11 @@ private fun SampleSelect(
             size = size,
             disabled = disabled,
             invalid = invalid,
-            accessibleLabel = "Шрифт",
+            accessibleLabel = "Font",
             ui = if (tagged) USelectUi(list = Modifier.testTag("list")) else USelectUi(),
         )
         Label(
-            "Обрано: ${value ?: "нічого"}",
+            "Picked: ${value ?: "nothing"}",
             align = 0f,
             modifier = if (tagged) Modifier.testTag("result") else Modifier,
         )
@@ -64,11 +64,11 @@ private fun SampleSelect(
 
 val uSelectStories = group("USelect", category = "Form") {
     docs(
-        "Вибір одного значення зі списку, що відкривається. Enter, Space, Down або Up відкривають; " +
-            "літери переходять за назвою; Enter або Space вибирають; Tab вибирає й іде далі; Escape закриває.",
+        "A single value picked from a list that opens. Enter, Space, Down or Up open it;" +
+            "letters jump to a name; Enter or Space pick; Tab picks and moves on; Escape closes.",
     )
 
-    val placeholder by string("Оберіть шрифт")
+    val placeholder by string("Pick a font")
     val color by enum(UColor.Primary)
     val size by enum(USize.Md)
     val disabled by boolean(false)
@@ -90,7 +90,7 @@ val uSelectStories = group("USelect", category = "Form") {
 
     story("States", states = listOf(InteractionState.Hover, InteractionState.Focus), stateTarget = "trigger") {
         Samples {
-            SampleRow("вибрано, порожнє, disabled, invalid") {
+            SampleRow("selected, empty, disabled, invalid") {
                 SampleSelect(initial = "JetBrains Mono")
                 SampleSelect(tagged = false)
                 SampleSelect(disabled = true, tagged = false)
@@ -110,20 +110,20 @@ val uSelectStories = group("USelect", category = "Form") {
             press(Key.Down)
             press(Key.Enter)
             expectAbsent("list")
-            expect("result").text("Обрано: JetBrains Mono")
+            expect("result").text("Picked: JetBrains Mono")
             expect("trigger").focused()
             // Typing moves to the option whose name starts with the letter.
             press(Key.Enter)
             type("n")
             press(Key.Tab)
             expectAbsent("list")
-            expect("result").text("Обрано: Noto Sans")
+            expect("result").text("Picked: Noto Sans")
             // Escape closes the list without a change.
             press(Key.Enter)
             type("a")
             press(Key.Escape)
             expectAbsent("list")
-            expect("result").text("Обрано: Noto Sans")
+            expect("result").text("Picked: Noto Sans")
         },
     ) {
         SampleSelect()
@@ -132,10 +132,10 @@ val uSelectStories = group("USelect", category = "Form") {
     story(
         "Accessibility",
         play = Play {
-            expect("trigger").role("combobox").name("Шрифт").expanded(false)
+            expect("trigger").role("combobox").name("Font").expanded(false)
             click("trigger")
             expect("trigger").expanded(true)
-            expect("list").role("listbox").name("Шрифт")
+            expect("list").role("listbox").name("Font")
             press(Key.Escape)
             expect("trigger").expanded(false)
         },
@@ -145,7 +145,7 @@ val uSelectStories = group("USelect", category = "Form") {
 
     story("Examples") {
         Samples {
-            SampleRow("стандарти з теми: UThemeConfig(USelectDefaults(…))") {
+            SampleRow("defaults from the theme: UThemeConfig(USelectDefaults(…))") {
                 UTheme(config = UThemeConfig(USelectDefaults(color = UColor.Success, size = USize.Sm))) {
                     SampleSelect(initial = "Noto Sans", tagged = false)
                 }

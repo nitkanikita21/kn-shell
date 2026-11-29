@@ -45,7 +45,7 @@ internal fun SearchField(state: SidebarState, onOpen: () -> Unit, onLeave: () ->
             Icon(Lucide.Search, Modifier.align(v = Align.Center), size = 12, color = dim, transitionMs = 0)
             Entry(
                 value = state.query,
-                placeholder = "пошук stories",
+                placeholder = "search stories",
                 modifier = Modifier
                     .hExpand()
                     .themedText()

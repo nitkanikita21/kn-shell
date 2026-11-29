@@ -39,15 +39,15 @@ private fun SampleSlider(
         USlider(
             value = value,
             onValueChange = { value = it },
-            accessibleLabel = "Гучність",
+            accessibleLabel = "Volume",
             modifier = Modifier.width(260).then(if (tagged) Modifier.testTag("slider") else Modifier),
             color = color,
             size = size,
             disabled = disabled,
-            valueText = { "${it.toInt()} %" },
+            valueText = { "${it.toInt()}%" },
         )
         Label(
-            "Значення: ${value.toInt()}",
+            "Value: ${value.toInt()}",
             align = 0f,
             modifier = if (tagged) Modifier.testTag("readout") else Modifier,
         )
@@ -56,8 +56,8 @@ private fun SampleSlider(
 
 val uSliderStories = group("USlider", category = "Form") {
     docs(
-        "Число з діапазону. Стрілки крокують, Page Up і Page Down рухають на десятину діапазону, " +
-            "Home і End ставлять мінімум і максимум.",
+        "A number from a range. The arrows step, Page Up and Page Down move by a tenth of the range," +
+            "Home and End set the minimum and the maximum.",
     )
 
     val value by float(30f, 0f..100f)
@@ -77,7 +77,7 @@ val uSliderStories = group("USlider", category = "Form") {
 
     story("States", states = listOf(InteractionState.Hover, InteractionState.Focus), stateTarget = "slider") {
         Samples {
-            SampleRow("звичайний (ціль станів)") { SampleSlider() }
+            SampleRow("default (target of the states)") { SampleSlider() }
             SampleRow("success") { SampleSlider(initial = 85f, color = UColor.Success, tagged = false) }
             SampleRow("disabled") { SampleSlider(initial = 65f, disabled = true, tagged = false) }
         }
@@ -89,20 +89,20 @@ val uSliderStories = group("USlider", category = "Form") {
             focus("slider")
             expect("slider").focused()
             press(Key.Right)
-            expect("readout").text("Значення: 31")
+            expect("readout").text("Value: 31")
             press(Key.PageUp)
-            expect("readout").text("Значення: 41")
+            expect("readout").text("Value: 41")
             press(Key.PageDown)
-            expect("readout").text("Значення: 31")
+            expect("readout").text("Value: 31")
             press(Key.Left)
-            expect("readout").text("Значення: 30")
+            expect("readout").text("Value: 30")
             press(Key.End)
-            expect("readout").text("Значення: 100")
+            expect("readout").text("Value: 100")
             press(Key.Home)
-            expect("readout").text("Значення: 0")
+            expect("readout").text("Value: 0")
             // At the end, an arrow goes no further.
             press(Key.Left)
-            expect("readout").text("Значення: 0")
+            expect("readout").text("Value: 0")
         },
     ) {
         SampleSlider()
@@ -111,7 +111,7 @@ val uSliderStories = group("USlider", category = "Form") {
     story(
         "Accessibility",
         play = Play {
-            expect("slider").role("slider").name("Гучність").state("valuenow", "30.0")
+            expect("slider").role("slider").name("Volume").state("valuenow", "30.0")
             expect("slider").state("valuemin", "0.0").state("valuemax", "100.0")
         },
     ) {
@@ -121,12 +121,12 @@ val uSliderStories = group("USlider", category = "Form") {
     story("Examples") {
         var level by remember { mutableStateOf(70f) }
         Samples {
-            SampleRow("стандарти з теми: UThemeConfig(USliderDefaults(…))") {
+            SampleRow("defaults from the theme: UThemeConfig(USliderDefaults(…))") {
                 UTheme(config = UThemeConfig(USliderDefaults(color = UColor.Success, size = USize.Lg))) {
                     USlider(
                         value = level,
                         onValueChange = { level = it },
-                        accessibleLabel = "Гучність",
+                        accessibleLabel = "Volume",
                         modifier = Modifier.width(260),
                     )
                 }

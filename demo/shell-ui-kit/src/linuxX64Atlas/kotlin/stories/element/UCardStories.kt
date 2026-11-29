@@ -21,11 +21,11 @@ import stories.support.Samples
 
 val uCardStories = group("UCard", category = "Element") {
     docs(
-        "Піднята поверхня для пов'язаного вмісту, з необов'язковими шапкою й підвалом. " +
-            "Не інтерактивна; з назвою стає іменованою групою.",
+        "A raised surface for related content, with an optional header and footer." +
+            "Not interactive; with a name it becomes a named group.",
     )
 
-    val text by string("Підключено до «home-5G».")
+    val text by string("Connected to “home-5G”.")
     val variant by enum(UCardVariant.Outline)
     val named by boolean(false)
 
@@ -33,7 +33,7 @@ val uCardStories = group("UCard", category = "Element") {
         UCard(
             modifier = Modifier.width(260).testTag("target"),
             variant = v[variant],
-            accessibleLabel = if (v[named]) "Мережа" else null,
+            accessibleLabel = if (v[named]) "Network" else null,
         ) {
             Label(v[text], wrap = true, align = 0f)
         }
@@ -46,35 +46,35 @@ val uCardStories = group("UCard", category = "Element") {
     story(
         "Accessibility",
         play = Play {
-            expect("named").role("group").name("Мережа")
+            expect("named").role("group").name("Network")
         },
     ) {
-        SampleRow("з назвою — іменована група") {
-            UCard(modifier = Modifier.width(260).testTag("named"), accessibleLabel = "Мережа") {
-                Label("Підключено до «home-5G».", wrap = true, align = 0f)
+        SampleRow("with a name: a named group") {
+            UCard(modifier = Modifier.width(260).testTag("named"), accessibleLabel = "Network") {
+                Label("Connected to “home-5G”.", wrap = true, align = 0f)
             }
         }
     }
 
     story("Examples") {
         Samples {
-            SampleRow("шапка, вміст і підвал") {
+            SampleRow("header, content and footer") {
                 UCard(
                     modifier = Modifier.width(260),
-                    header = { Label("Мережа", align = 0f, modifier = Modifier.semiBold()) },
-                    footer = { UButton("Налаштувати", onClick = {}, color = UColor.Neutral, variant = UVariant.Soft, size = USize.Sm) },
+                    header = { Label("Network", align = 0f, modifier = Modifier.semiBold()) },
+                    footer = { UButton("Configure", onClick = {}, color = UColor.Neutral, variant = UVariant.Soft, size = USize.Sm) },
                 ) {
-                    Label("Підключено до «home-5G».", wrap = true, align = 0f)
+                    Label("Connected to “home-5G”.", wrap = true, align = 0f)
                 }
             }
-            SampleRow("варіанти: outline, soft, subtle") {
+            SampleRow("variants: outline, soft, subtle") {
                 UCard(modifier = Modifier.width(160), variant = UCardVariant.Outline) { Label("Outline", wrap = true, align = 0f) }
                 UCard(modifier = Modifier.width(160), variant = UCardVariant.Soft) { Label("Soft", wrap = true, align = 0f) }
                 UCard(modifier = Modifier.width(160), variant = UCardVariant.Subtle) { Label("Subtle", wrap = true, align = 0f) }
             }
-            SampleRow("стандарти з теми: UThemeConfig(UCardDefaults(…))") {
+            SampleRow("defaults from the theme: UThemeConfig(UCardDefaults(…))") {
                 UTheme(config = UThemeConfig(UCardDefaults(variant = UCardVariant.Subtle))) {
-                    UCard(modifier = Modifier.width(160)) { Label("За замовчуванням", wrap = true, align = 0f) }
+                    UCard(modifier = Modifier.width(160)) { Label("By default", wrap = true, align = 0f) }
                 }
             }
         }

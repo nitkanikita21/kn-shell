@@ -7,7 +7,7 @@
 
 ![Вікна шелу, зібрані з UI-кіта](docs/images/shell-windows.png)
 
-<sub>Канвас «Вікна шелу» з каталогу кіта: налаштування, швидкі налаштування, системний монітор і плеєр.
+<sub>Канвас «Shell windows» з каталогу кіта: налаштування, швидкі налаштування, системний монітор і плеєр.
 Дані вигадані, самі віджети справжні.</sub>
 
 ## Що тут є
@@ -34,7 +34,7 @@ fun main() = Shell.run {
             modifier = Modifier.fillWidth(),
             start = { Label("kn-shell") },
             center = { Space(16) },
-            end = { Label("Гучність $volume %") },
+            end = { Label("Volume $volume%") },
         )
     }
 }
@@ -58,7 +58,7 @@ UTheme(tokens) {
     val toaster = rememberUToaster()
     OverlayHost(Modifier.expand()) {
         USurface(Modifier.expand()) {
-            UButton("Зберегти", onClick = { toaster.add(UToast("Збережено", color = UColor.Success)) })
+            UButton("Save", onClick = { toaster.add(UToast("Saved", color = UColor.Success)) })
         }
         UToasterHost(toaster)
     }

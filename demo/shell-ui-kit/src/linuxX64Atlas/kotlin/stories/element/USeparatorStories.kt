@@ -19,9 +19,9 @@ import stories.support.SampleRow
 import stories.support.Samples
 
 val uSeparatorStories = group("USeparator", category = "Element") {
-    docs("Лінія між блоками, горизонтальна чи вертикальна, з необов'язковим підписом. Не інтерактивна; повідомляє орієнтацію.")
+    docs("A line between blocks, horizontal or vertical, with an optional label. Not interactive; reports its orientation.")
 
-    val label by string("або")
+    val label by string("or")
     val orientation by enum(UOrientation.Horizontal)
     val color by enum(UColor.Neutral)
 
@@ -47,30 +47,30 @@ val uSeparatorStories = group("USeparator", category = "Element") {
             expect("labelled").role("separator")
         },
     ) {
-        SampleRow("роль separator, з підписом і без") {
+        SampleRow("role separator, with and without a label") {
             Column(spacing = 8, modifier = Modifier.width(260)) {
-                Label("Вище", align = 0f)
+                Label("Above", align = 0f)
                 USeparator(modifier = Modifier.testTag("plain"))
-                USeparator(modifier = Modifier.testTag("labelled"), label = "або")
-                Label("Нижче", align = 0f)
+                USeparator(modifier = Modifier.testTag("labelled"), label = "or")
+                Label("Below", align = 0f)
             }
         }
     }
 
     story("Examples") {
         Samples {
-            SampleRow("з підписом і кольором") {
+            SampleRow("with a label and a colour") {
                 Column(spacing = 8, modifier = Modifier.width(260)) {
-                    Label("Вхід через пошту", align = 0f)
-                    USeparator(label = "або")
-                    Label("Вхід через застосунок", align = 0f)
+                    Label("Sign in with email", align = 0f)
+                    USeparator(label = "or")
+                    Label("Sign in with an app", align = 0f)
                     USeparator(color = UColor.Primary)
                 }
             }
-            SampleRow("стандарти з теми: UThemeConfig(USeparatorDefaults(…))") {
+            SampleRow("defaults from the theme: UThemeConfig(USeparatorDefaults(…))") {
                 UTheme(config = UThemeConfig(USeparatorDefaults(color = UColor.Error))) {
                     Column(spacing = 8, modifier = Modifier.width(260)) {
-                        Label("Небезпечна зона", align = 0f)
+                        Label("Danger zone", align = 0f)
                         USeparator()
                     }
                 }

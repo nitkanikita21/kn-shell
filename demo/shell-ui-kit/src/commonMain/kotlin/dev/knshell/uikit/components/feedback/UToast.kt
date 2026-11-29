@@ -63,8 +63,8 @@ data class UToastImage(val src: String, val alt: String) {
  */
 data class UToastReply(
     val onSend: (String) -> Unit,
-    val placeholder: String = "Відповісти…",
-    val sendLabel: String = "Надіслати",
+    val placeholder: String = "Reply…",
+    val sendLabel: String = "Send",
     val onDraftChange: (String) -> Unit = {},
 )
 
@@ -83,7 +83,7 @@ data class UToastDefaults(
     /** How long a toast stays when neither the toast nor its toaster says otherwise. */
     val duration: Duration = 4.seconds,
     /** The accessible name of the close button. */
-    val closeLabel: String = "Закрити",
+    val closeLabel: String = "Close",
     val ui: UToastUi = UToastUi(),
 ) : UComponentDefaults
 

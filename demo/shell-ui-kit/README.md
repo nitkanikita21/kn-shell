@@ -8,7 +8,7 @@ UI-кіт прикладу шелу: дизайн-система й 23 комп�
   <img alt="Компоненти кіта" src="../../docs/images/components-dark.png">
 </picture>
 
-З цих компонентів зібрано й цілі вікна шелу (канвас «Вікна шелу» в каталозі):
+З цих компонентів зібрано й цілі вікна шелу (канвас «Shell windows» в каталозі):
 
 ![Налаштування, швидкі налаштування, системний монітор і плеєр](../../docs/images/shell-windows.png)
 
@@ -22,7 +22,7 @@ commonMain.dependencies { implementation(project(":demo:shell-ui-kit")) }
 UTheme(tokens) {                         // на корені кожного вікна
     OverlayHost(Modifier.expand()) {     // шар для діалогів і тостів
         USurface(Modifier.expand().uToastShortcut(toaster)) {
-            UButton("Зберегти", onClick = { toaster.add(UToast("Збережено", color = UColor.Success)) })
+            UButton("Save", onClick = { toaster.add(UToast("Saved", color = UColor.Success)) })
         }
         UToasterHost(toaster)
     }
@@ -37,7 +37,7 @@ UTheme(tokens) {                         // на корені кожного в�
 
 ```kotlin
 UTheme(config = UThemeConfig(UButtonDefaults(variant = UVariant.Soft))) {
-    UButton("Видалити", onClick = ::delete, color = UColor.Error, ui = UButtonUi(base = Modifier.radius(999)))
+    UButton("Delete", onClick = ::delete, color = UColor.Error, ui = UButtonUi(base = Modifier.radius(999)))
 }
 ```
 
@@ -52,7 +52,7 @@ UTheme(config = UThemeConfig(UButtonDefaults(variant = UVariant.Soft))) {
 | Overlays | `UTooltip`, `UPopover`, `UDropdownMenu`, `UModal` |
 
 Клавіші й ролі кожного — у KDoc і в `docs(…)` його story. Тригер меню, popover чи tooltip отримує
-`UTrigger`: `{ t -> UButton("Меню", onClick = t.onClick, modifier = t.modifier) }`.
+`UTrigger`: `{ t -> UButton("Menu", onClick = t.onClick, modifier = t.modifier) }`.
 
 ## Тости в панелі
 
@@ -93,5 +93,5 @@ UTheme(config = UThemeConfig(UButtonDefaults(variant = UVariant.Soft))) {
 - Меню без підменю.
 - Індикатор `loading` у кнопці не обертається: у фреймворку немає обертання іконки.
 - `UAvatar` і картинка тоста беруть лише локальні файли.
-- Вбудовані тексти («Закрити», «Надіслати») українські; змінюються через `Defaults` компонента.
+- Вбудовані тексти («Close», «Send») англійські; змінюються через `Defaults` компонента.
 - Таблиць, дерева, combobox із набором тексту, command palette й валідації форм немає.

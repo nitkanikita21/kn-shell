@@ -61,7 +61,7 @@ internal fun ArgsPanel(service: AtlasHostService, story: StoryPanel?, modifier: 
 @Composable
 private fun SurroundingsPart(service: AtlasHostService, controls: AtlasControls) {
     Column(spacing = 10, modifier = Modifier.hExpand().testTag("controls")) {
-        Heading("Оточення")
+        Heading("Environment")
         if (controls.sets.isNotEmpty()) {
             val active = service.activeSet
             // In a well, so that the ones not in effect read as buttons too.
@@ -77,7 +77,7 @@ private fun SurroundingsPart(service: AtlasHostService, controls: AtlasControls)
             }
         }
         ArgControls(controls.items, service.settings, "control")
-        Reset("скинути", "controls:reset") { service.settings.reset() }
+        Reset("reset", "controls:reset") { service.settings.reset() }
     }
 }
 

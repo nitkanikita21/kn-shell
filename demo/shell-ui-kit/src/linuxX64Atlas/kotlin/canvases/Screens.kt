@@ -58,27 +58,27 @@ fun NetworkScreen() {
     var password by remember { mutableStateOf("secret123") }
     var always by remember { mutableStateOf(true) }
     Column(spacing = 12, modifier = Modifier.hExpand()) {
-        Label("Мережа", align = 0f, modifier = Modifier.uFont(size = 15).extraBold())
-        USwitch(wifi, { wifi = it }, label = "Wi-Fi", description = if (wifi) "Увімкнено" else "Вимкнено")
+        Label("Network", align = 0f, modifier = Modifier.uFont(size = 15).extraBold())
+        USwitch(wifi, { wifi = it }, label = "Wi-Fi", description = if (wifi) "On" else "Off")
         UAccordion(networks, open, { open = it }) { network ->
             Label(
-                if (network.id == "home") "Підключено · 5 ГГц · сигнал добрий" else "Захищена мережа",
+                if (network.id == "home") "Connected · 5 GHz · good signal" else "Secured network",
                 align = 0f,
                 modifier = Modifier.uTextColor(UTheme.tokens.colors.mutedForeground),
             )
         }
-        UFormField("Пароль", description = "Щонайменше 8 символів.") {
+        UFormField("Password", description = "At least 8 characters.") {
             UInput(password, { password = it }, type = UInputType.Password, disabled = !wifi)
         }
         UCheckbox(
             if (always) UChecked.On else UChecked.Off,
             { always = it },
-            label = "Підключатися автоматично",
+            label = "Connect automatically",
             disabled = !wifi,
         )
         Row(spacing = 8, modifier = Modifier.align(h = Align.End)) {
-            UButton("Забути", onClick = { password = "" }, color = UColor.Error, variant = UVariant.Ghost)
-            UButton("Підключити", onClick = { wifi = true }, disabled = password.length < 8)
+            UButton("Forget", onClick = { password = "" }, color = UColor.Error, variant = UVariant.Ghost)
+            UButton("Connect", onClick = { wifi = true }, disabled = password.length < 8)
         }
     }
 }
@@ -95,7 +95,7 @@ fun ShellBar() {
                     onClick = { workspace = number },
                     size = USize.Sm,
                     variant = if (number == workspace) UVariant.Solid else UVariant.Ghost,
-                    accessibleLabel = "Робочий простір $number",
+                    accessibleLabel = "Workspace $number",
                 )
             }
             Box(Modifier.weight())
@@ -103,7 +103,7 @@ fun ShellBar() {
             Box(Modifier.weight())
             UBadge("Wi-Fi", leadingIcon = Lucide.Wifi)
             UBadge("42%", color = UColor.Warning)
-            UAvatar("Анна Бойко", size = USize.Sm)
+            UAvatar("Anna Boyko", size = USize.Sm)
         }
     }
 }
@@ -114,21 +114,21 @@ fun Notifications() {
     var sent by remember { mutableStateOf<String?>(null) }
     Column(spacing = 10, modifier = Modifier.align(h = Align.End)) {
         UToastCard(
-            "Чат · Дизайн",
-            description = sent?.let { "Ви: $it" } ?: "Подивись на новий фон",
+            "Chat · Design",
+            description = sent?.let { "You: $it" } ?: "Have a look at the new background",
             color = UColor.Info,
             icon = Lucide.MessageSquare,
             reply = UToastReply(onSend = { sent = it }),
             onClose = { sent = null },
         )
         UToastCard(
-            "Знімок збережено",
+            "Screenshot saved",
             description = "~/Pictures/shot.png",
             color = UColor.Success,
             icon = Lucide.Check,
             actions = listOf(
-                UAction("Відкрити") {},
-                UAction("Копіювати") {},
+                UAction("Open") {},
+                UAction("Copy") {},
             ),
             progress = 0.6f,
             onClose = {},

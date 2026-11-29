@@ -26,12 +26,12 @@ private val noop: () -> Unit = {}
 
 val uAlertStories = group("UAlert", category = "Feedback") {
     docs(
-        "Повідомлення на місці. Error і Warning оголошуються одразу, решта як статус. " +
-            "Tab іде по діях, потім до кнопки закриття; Enter або Space виконують.",
+        "A message in place. Error and Warning are announced at once, the others as a status." +
+            "Tab walks the actions, then the close button; Enter or Space run them.",
     )
 
-    val title by string("Доступне оновлення")
-    val description by string("Версія 0.4 чекає на встановлення.")
+    val title by string("Update available")
+    val description by string("Version 0.4 is ready to install.")
     val color by enum(UColor.Info)
     val variant by enum(UVariant.Soft)
     val closable by boolean(true)
@@ -58,11 +58,11 @@ val uAlertStories = group("UAlert", category = "Feedback") {
     ) {
         Samples {
             UAlert(
-                "Немає мережі",
-                description = "Перевірте кабель або Wi-Fi.",
+                "No network",
+                description = "Check the cable or Wi-Fi.",
                 color = UColor.Error,
                 variant = UVariant.Solid,
-                actions = listOf(UAction("Повторити", icon = Lucide.RefreshCw, testTag = "action", onClick = noop)),
+                actions = listOf(UAction("Retry", icon = Lucide.RefreshCw, testTag = "action", onClick = noop)),
                 onClose = noop,
             )
         }
@@ -73,14 +73,14 @@ val uAlertStories = group("UAlert", category = "Feedback") {
         play = Play {
             focus("first")
             press(Key.Enter)
-            expect("count").text("Дій: 1")
+            expect("count").text("Actions: 1")
             press(Key.Tab)
             expect("second").focused()
             // After the actions comes the close button.
             press(Key.Tab)
             press(Key.Enter)
             expectAbsent("alert")
-            expect("result").text("Закрито")
+            expect("result").text("Closed")
         },
     ) {
         var count by remember { mutableStateOf(0) }
@@ -89,18 +89,18 @@ val uAlertStories = group("UAlert", category = "Feedback") {
             Column(spacing = 8) {
                 if (shown) {
                     UAlert(
-                        "Доступне оновлення",
-                        description = "Версія 0.4 чекає на встановлення.",
+                        "Update available",
+                        description = "Version 0.4 is ready to install.",
                         modifier = Modifier.testTag("alert"),
                         actions = listOf(
-                            UAction("Встановити", testTag = "first", onClick = { count++ }),
-                            UAction("Пізніше", testTag = "second", onClick = noop),
+                            UAction("Install", testTag = "first", onClick = { count++ }),
+                            UAction("Later", testTag = "second", onClick = noop),
                         ),
                         onClose = { shown = false },
                     )
                 }
-                Label("Дій: $count", align = 0f, modifier = Modifier.testTag("count"))
-                Label(if (shown) "Відкрито" else "Закрито", align = 0f, modifier = Modifier.testTag("result"))
+                Label("Actions: $count", align = 0f, modifier = Modifier.testTag("count"))
+                Label(if (shown) "Open" else "Closed", align = 0f, modifier = Modifier.testTag("result"))
             }
         }
     }
@@ -108,19 +108,19 @@ val uAlertStories = group("UAlert", category = "Feedback") {
     story(
         "Accessibility",
         play = Play {
-            expect("info").role("status").name("Доступне оновлення")
-                .description("Версія 0.4 чекає на встановлення.")
-            expect("error").role("alert").name("Немає мережі")
+            expect("info").role("status").name("Update available")
+                .description("Version 0.4 is ready to install.")
+            expect("error").role("alert").name("No network")
         },
     ) {
         Samples {
             UAlert(
-                "Доступне оновлення",
-                description = "Версія 0.4 чекає на встановлення.",
+                "Update available",
+                description = "Version 0.4 is ready to install.",
                 modifier = Modifier.testTag("info"),
             )
             UAlert(
-                "Немає мережі",
+                "No network",
                 color = UColor.Error,
                 modifier = Modifier.testTag("error"),
             )
@@ -129,8 +129,8 @@ val uAlertStories = group("UAlert", category = "Feedback") {
 
     story("Examples") {
         Samples {
-            UAlert("Мало місця", description = "Лишилось 2 ГБ.", color = UColor.Warning, variant = UVariant.Outline)
-            UAlert("Збережено", description = "Налаштування застосовано.", color = UColor.Success, variant = UVariant.Subtle)
+            UAlert("Low on space", description = "2 GB left.", color = UColor.Warning, variant = UVariant.Outline)
+            UAlert("Saved", description = "The settings are applied.", color = UColor.Success, variant = UVariant.Subtle)
         }
     }
 
@@ -138,9 +138,9 @@ val uAlertStories = group("UAlert", category = "Feedback") {
     story("Long text") {
         Column(modifier = Modifier.width(420)) {
             UAlert(
-                "Мало місця на диску, і це заголовок, довший за звичайний",
-                description = "Лишилося 2 ГБ. Звільніть місце, інакше оновлення не встановиться, а система " +
-                    "нагадуватиме про це щодня, доки місця знову не вистачить.",
+                "Low disk space, and this is a title that is longer than usual",
+                description = "2 GB left. Free some space, or the update will not install and the system" +
+                    "will remind you every day until there is enough room again.",
                 color = UColor.Warning,
             )
         }

@@ -14,9 +14,9 @@ import stories.support.SampleRow
 import stories.support.Samples
 
 val uAvatarStories = group("UAvatar", category = "Element") {
-    docs("Зображення людини чи застосунку. Без зображення показує іконку або ініціали. Не інтерактивна; назва — ім'я.")
+    docs("A picture of a person or an app. Without a picture it shows an icon or initials. Not interactive; its name is the person's name.")
 
-    val name by string("Анна Білик")
+    val name by string("Anna Bilyk")
     val size by enum(USize.Md)
 
     render { v ->
@@ -30,28 +30,28 @@ val uAvatarStories = group("UAvatar", category = "Element") {
     story(
         "Accessibility",
         play = Play {
-            expect("initials").role("img").name("Анна Білик")
-            expect("icon").role("img").name("Гість")
+            expect("initials").role("img").name("Anna Bilyk")
+            expect("icon").role("img").name("Guest")
         },
     ) {
-        SampleRow("роль img, назва = ім'я") {
-            UAvatar("Анна Білик", modifier = Modifier.testTag("initials"))
-            UAvatar("Гість", modifier = Modifier.testTag("icon"), icon = Lucide.User)
+        SampleRow("role img, name = the person's name") {
+            UAvatar("Anna Bilyk", modifier = Modifier.testTag("initials"))
+            UAvatar("Guest", modifier = Modifier.testTag("icon"), icon = Lucide.User)
         }
     }
 
     story("Examples") {
         Samples {
-            SampleRow("ініціали: максимум дві літери") {
-                UAvatar("Анна Білик")
-                UAvatar("Олександр Петрович Коваленко")
+            SampleRow("initials: two letters at most") {
+                UAvatar("Anna Bilyk")
+                UAvatar("Alexander Peter Kovalenko")
             }
-            SampleRow("іконка замість ініціалів") {
-                UAvatar("Гість", icon = Lucide.User, size = USize.Lg)
+            SampleRow("an icon instead of initials") {
+                UAvatar("Guest", icon = Lucide.User, size = USize.Lg)
             }
-            SampleRow("стандарти з теми: UThemeConfig(UAvatarDefaults(…))") {
+            SampleRow("defaults from the theme: UThemeConfig(UAvatarDefaults(…))") {
                 UTheme(config = UThemeConfig(UAvatarDefaults(size = USize.Lg))) {
-                    UAvatar("Анна Білик")
+                    UAvatar("Anna Bilyk")
                 }
             }
         }

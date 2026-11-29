@@ -104,7 +104,7 @@ class CheckWindowGraphicsTest {
             // Asked, not started.
             inspector.click(node("golden:check").id)
             settle()
-            assertEquals("варіантів stories: 2", node("confirm:cost").text)
+            assertEquals("story variants: 2", node("confirm:cost").text)
             assertFalse(golden.running)
             keyboard.press(Key.Escape)
             settle()
@@ -132,8 +132,8 @@ class CheckWindowGraphicsTest {
             assertNotNull(find("golden:bar"))
             assertEquals("Menu/Open", node("golden:latest-caption").text)
             assertNotNull(find("golden:latest"))
-            assertEquals("Відмінності: 1", node("check:count").text)
-            assertEquals("Перевірка: 1 / 2", node("golden:running-text").text)
+            assertEquals("Differences: 1", node("check:count").text)
+            assertEquals("Check: 1 / 2", node("golden:running-text").text)
             // The tree says which story the check is in, and already what it found.
             assertNotNull(find("checking:Menu/Open"))
 
@@ -151,12 +151,12 @@ class CheckWindowGraphicsTest {
 
             assertFalse(golden.running)
             assertNull(golden.problem)
-            assertEquals("зупинено: перевірено 1 з 2", node("golden:message").text)
+            assertEquals("stopped: checked 1 of 2", node("golden:message").text)
             assertNull(find("golden:progress"))
             assertNull(find("checking:Menu/Open"))
             assertNotNull(find("badge:Menu/Open"))
             // The screen stays with what was found.
-            assertEquals("нових: 1", node("check:summary").text)
+            assertEquals("new: 1", node("check:summary").text)
             // The pictures of what was checked are where the report now is.
             assertEquals(work.output, golden.report!!.output)
             assertNotNull(dev.knshell.atlas.runner.golden.readBytes("${work.output}/Menu/Open.actual.png"))
@@ -188,7 +188,7 @@ class CheckWindowGraphicsTest {
             assertNull(find("check"))
             assertNotNull(find("script:live-view"))
             // Without golden sets there is nothing to name the variant by.
-            assertEquals("Наживо", node("script:live:subject").text)
+            assertEquals("Live", node("script:live:subject").text)
             assertNotNull(find("script:step:1"))
             // The action that is logged but not yet pictured is not listed.
             assertNull(find("script:step:2"))

@@ -106,8 +106,8 @@ private fun Main(current: Selection, golden: GoldenController, previewFocus: Foc
     val failed = differing.any { it.status == CaseStatus.PlayFailed }
     val tabs = buildList {
         add(MainTab.Preview to "Preview")
-        add(MainTab.Script to if (failed) "Сценарій ▷" else "Сценарій")
-        if (differing.isNotEmpty() && !golden.running) add(MainTab.Diff to "Різниця (${differing.size})")
+        add(MainTab.Script to if (failed) "Script ▷" else "Script")
+        if (differing.isNotEmpty() && !golden.running) add(MainTab.Diff to "Diff (${differing.size})")
     }
     val shown = view.tab.takeIf { wanted -> tabs.any { it.first == wanted } } ?: MainTab.Preview
 

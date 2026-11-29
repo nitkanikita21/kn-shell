@@ -36,7 +36,7 @@ class GoldenAcceptTest {
         val updated = accept(report, AcceptScope.Story("Button/Sizes"), "build-1")
 
         assertEquals(0, updated.count(CaseStatus.Changed))
-        assertEquals("немає чого приймати", updated.acceptBlocker(AcceptScope.All, "build-1"))
+        assertEquals("nothing to accept", updated.acceptBlocker(AcceptScope.All, "build-1"))
         assertEquals(0, exitCode(work.run { if (it.entry.name == "Sizes") bluePng else redPng }))
     }
 

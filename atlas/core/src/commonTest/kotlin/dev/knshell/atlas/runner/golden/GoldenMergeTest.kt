@@ -120,8 +120,8 @@ class GoldenMergeTest {
 
         assertEquals(listOf("Dark/G/A"), scriptCases(found, "G/A", "Dark").map { it.id })
         assertEquals(emptyList(), scriptCases(null, "G/A", null))
-        assertEquals("щойно", ago(5))
-        assertEquals("2 хв тому", ago(150))
-        assertEquals("3 год тому", ago(3 * 3600 + 5))
+        assertEquals("just now", ago(5))
+        assertEquals("2 min ago", ago(150))
+        assertEquals("3 h ago", ago(3 * 3600 + 5))
     }
 }

@@ -41,18 +41,18 @@ private val KEY_SIGNS = mapOf("Up" to "↑", "Down" to "↓", "Left" to "←", "
 
 /** A few characters for what [moment] did, as its key cap shows it. */
 fun momentCap(moment: Moment): String {
-    val text = moment.action?.text ?: return "старт"
+    val text = moment.action?.text ?: return "start"
     return when {
         text.startsWith("press ") -> {
             val parts = text.removePrefix("press ").split('+')
             val held = parts.dropLast(1).joinToString("") { if (it == "Shift") "⇧ " else "$it+" }
             held + (KEY_SIGNS[parts.last()] ?: parts.last())
         }
-        text.startsWith("type ") -> "ввід"
-        text.startsWith("click ") -> "клік"
-        text.startsWith("focus ") -> "фокус"
-        text.startsWith("hover ") -> "наведення"
-        text.startsWith("set the text ") -> "текст"
+        text.startsWith("type ") -> "type"
+        text.startsWith("click ") -> "click"
+        text.startsWith("focus ") -> "focus"
+        text.startsWith("hover ") -> "hover"
+        text.startsWith("set the text ") -> "text"
         else -> text
     }
 }

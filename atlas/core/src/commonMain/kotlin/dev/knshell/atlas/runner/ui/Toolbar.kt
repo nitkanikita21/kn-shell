@@ -58,12 +58,12 @@ internal fun MainBar(
         )
         Box(Modifier.weight())
         if (golden.running) {
-            ToolButton(golden.progress ?: "запуск…", "check:progress", icon = Lucide.LoaderCircle, enabled = false) {}
+            ToolButton(golden.progress ?: "starting…", "check:progress", icon = Lucide.LoaderCircle, enabled = false) {}
         } else {
-            ToolButton("Перевірити story", "check:story", icon = Lucide.Play, enabled = golden.available) {
+            ToolButton("Check story", "check:story", icon = Lucide.Play, enabled = golden.available) {
                 onCheck(story)
             }
-            ToolButton("Перевірити групу", "check:group", icon = Lucide.Play, enabled = golden.available) {
+            ToolButton("Check group", "check:group", icon = Lucide.Play, enabled = golden.available) {
                 onCheck(group)
             }
         }
@@ -80,17 +80,17 @@ internal fun MainBar(
 @Composable
 internal fun PreviewBar(view: ViewState) {
     Row(spacing = 8, modifier = barModifier) {
-        Label("Ширина:", modifier = dim.align(v = Align.Center))
+        Label("Width:", modifier = dim.align(v = Align.Center))
         // `null`, the free width, is the last choice.
         Segmented(
             options = PREVIEW_WIDTHS + 0,
             selected = view.width ?: 0,
-            title = { if (it == 0) "вільно" else it.toString() },
+            title = { if (it == 0) "free" else it.toString() },
             tag = { "width:$it" },
             onSelect = { view.width = it.takeIf { width -> width != 0 } },
         )
         Box(Modifier.weight())
-        ToolButton("Виміряти", "tool:measure", icon = Lucide.Ruler, active = view.measuring) {
+        ToolButton("Measure", "tool:measure", icon = Lucide.Ruler, active = view.measuring) {
             view.measure(!view.measuring)
         }
         ToolButton("GTK Inspector", "tool:gtk", icon = Lucide.Braces) { openStyleInspector() }

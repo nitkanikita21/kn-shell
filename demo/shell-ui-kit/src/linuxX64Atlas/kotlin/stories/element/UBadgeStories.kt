@@ -17,9 +17,9 @@ import stories.support.SampleRow
 import stories.support.Samples
 
 val uBadgeStories = group("UBadge", category = "Element") {
-    docs("Коротка позначка статусу чи лічильник. Не інтерактивна; назва для скрінрідера — її текст.")
+    docs("A short status mark or counter. Not interactive; a screen reader hears its text.")
 
-    val label by string("Нове")
+    val label by string("New")
     val color by enum(UColor.Primary)
     val variant by enum(UVariant.Soft)
     val size by enum(USize.Md)
@@ -43,26 +43,26 @@ val uBadgeStories = group("UBadge", category = "Element") {
     story(
         "Accessibility",
         play = Play {
-            expect("new").name("Нове")
+            expect("new").name("New")
             expect("count").name("12")
         },
     ) {
-        SampleRow("назва = текст позначки") {
-            UBadge("Нове", modifier = Modifier.testTag("new"))
+        SampleRow("name = the text of the badge") {
+            UBadge("New", modifier = Modifier.testTag("new"))
             UBadge("12", modifier = Modifier.testTag("count"), color = UColor.Error, variant = UVariant.Solid)
         }
     }
 
     story("Examples") {
         Samples {
-            SampleRow("з іконкою") {
-                UBadge("Онлайн", color = UColor.Success, leadingIcon = Lucide.Check)
-                UBadge("Увага", color = UColor.Warning, variant = UVariant.Outline, leadingIcon = Lucide.Info)
+            SampleRow("with an icon") {
+                UBadge("Online", color = UColor.Success, leadingIcon = Lucide.Check)
+                UBadge("Attention", color = UColor.Warning, variant = UVariant.Outline, leadingIcon = Lucide.Info)
             }
-            SampleRow("стандарти з теми: UThemeConfig(UBadgeDefaults(…))") {
+            SampleRow("defaults from the theme: UThemeConfig(UBadgeDefaults(…))") {
                 UTheme(config = UThemeConfig(UBadgeDefaults(variant = UVariant.Solid))) {
-                    UBadge("Нове")
-                    UBadge("Важливо", color = UColor.Warning)
+                    UBadge("New")
+                    UBadge("Important", color = UColor.Warning)
                 }
             }
         }

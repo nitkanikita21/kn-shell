@@ -22,12 +22,12 @@ import stories.support.Samples
 
 val uFormFieldStories = group("UFormField", category = "Form") {
     docs(
-        "Назва, підказка чи помилка і поле, до якого вони прив'язані. Клік по назві переносить фокус " +
-            "у поле; помилка робить поле invalid.",
+        "A label, a hint or an error, and the field they belong to. A click on the label moves focus" +
+            "into the field; an error makes the field invalid.",
     )
 
-    val label by string("Ім'я хоста")
-    val description by string("Лише латиниця й дефіс.")
+    val label by string("Host name")
+    val description by string("Latin letters and hyphens only.")
     val error by string("")
     val required by boolean(false)
 
@@ -46,19 +46,19 @@ val uFormFieldStories = group("UFormField", category = "Form") {
 
     story("States", states = listOf(InteractionState.Hover, InteractionState.Focus), stateTarget = "field") {
         Samples {
-            SampleRow("підказка, обов'язкове") {
-                UFormField(label = "Ім'я хоста", description = "Лише латиниця й дефіс.", required = true) {
+            SampleRow("a hint, required") {
+                UFormField(label = "Host name", description = "Latin letters and hyphens only.", required = true) {
                     UInput(
                         value = "workstation",
                         onValueChange = {},
                         modifier = Modifier.testTag("field"),
-                        accessibleLabel = "Ім'я хоста",
+                        accessibleLabel = "Host name",
                     )
                 }
             }
-            SampleRow("помилка замість підказки") {
-                UFormField(label = "Пошта", error = "Адреса неповна: допишіть домен.") {
-                    UInput(value = "bad@", onValueChange = {}, invalid = true, accessibleLabel = "Пошта")
+            SampleRow("an error instead of the hint") {
+                UFormField(label = "Email", error = "The address is incomplete: add the domain.") {
+                    UInput(value = "bad@", onValueChange = {}, invalid = true, accessibleLabel = "Email")
                 }
             }
         }
@@ -72,39 +72,39 @@ val uFormFieldStories = group("UFormField", category = "Form") {
             expect("field").focused()
             press(Key.Tab)
             expect("after").focused()
-            expect("name").text("Пошта")
+            expect("name").text("Email")
         },
     ) {
         var mail by remember { mutableStateOf("") }
         Samples {
             UFormField(
-                label = "Пошта",
-                description = "Для відновлення доступу.",
+                label = "Email",
+                description = "Used to recover access.",
                 ui = UFormFieldUi(label = Modifier.testTag("name")),
             ) {
                 UInput(
                     value = mail,
                     onValueChange = { mail = it },
                     modifier = Modifier.testTag("field"),
-                    accessibleLabel = "Пошта",
+                    accessibleLabel = "Email",
                 )
             }
-            UInput(value = "", onValueChange = {}, modifier = Modifier.testTag("after"), accessibleLabel = "Після")
+            UInput(value = "", onValueChange = {}, modifier = Modifier.testTag("after"), accessibleLabel = "After")
         }
     }
 
     story(
         "Accessibility",
         play = Play {
-            expect("field").role("textbox").name("Ім'я хоста").description("Лише латиниця й дефіс.")
-            expect("bad").role("textbox").state("invalid", "true").description("Адреса неповна: допишіть домен.")
+            expect("field").role("textbox").name("Host name").description("Latin letters and hyphens only.")
+            expect("bad").role("textbox").state("invalid", "true").description("The address is incomplete: add the domain.")
         },
     ) {
-        SampleRow("назва й підказка з'єднані з полем") {
-            UFormField(label = "Ім'я хоста", description = "Лише латиниця й дефіс.") {
+        SampleRow("the label and the hint are tied to the field") {
+            UFormField(label = "Host name", description = "Latin letters and hyphens only.") {
                 UInput(value = "", onValueChange = {}, modifier = Modifier.testTag("field"))
             }
-            UFormField(label = "Пошта", error = "Адреса неповна: допишіть домен.") {
+            UFormField(label = "Email", error = "The address is incomplete: add the domain.") {
                 UInput(value = "bad@", onValueChange = {}, modifier = Modifier.testTag("bad"))
             }
         }
@@ -112,10 +112,10 @@ val uFormFieldStories = group("UFormField", category = "Form") {
 
     story("Examples") {
         Samples {
-            SampleRow("стандарти з теми: UThemeConfig(UFormFieldDefaults(…))") {
+            SampleRow("defaults from the theme: UThemeConfig(UFormFieldDefaults(…))") {
                 UTheme(config = UThemeConfig(UFormFieldDefaults(ui = UFormFieldUi(base = Modifier.padding(all = 8))))) {
-                    UFormField(label = "Мова", description = "Для інтерфейсу.") {
-                        UInput(value = "Українська", onValueChange = {}, accessibleLabel = "Мова")
+                    UFormField(label = "Language", description = "Used by the interface.") {
+                        UInput(value = "English", onValueChange = {}, accessibleLabel = "Language")
                     }
                 }
             }

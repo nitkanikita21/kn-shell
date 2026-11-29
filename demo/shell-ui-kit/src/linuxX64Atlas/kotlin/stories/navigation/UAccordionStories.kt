@@ -28,9 +28,9 @@ import stories.support.SampleRow
 import stories.support.Samples
 
 private val sections = listOf(
-    UAccordionItem("alerts", "Сповіщення", testTag = "alerts"),
-    UAccordionItem("sound", "Звук", icon = Lucide.Volume2, testTag = "sound"),
-    UAccordionItem("experimental", "Експериментальне", disabled = true, testTag = "experimental"),
+    UAccordionItem("alerts", "Notifications", testTag = "alerts"),
+    UAccordionItem("sound", "Sound", icon = Lucide.Volume2, testTag = "sound"),
+    UAccordionItem("experimental", "Experimental", disabled = true, testTag = "experimental"),
 )
 
 /** Sections that keep their own open state, starting with [initial] open. */
@@ -51,12 +51,12 @@ private fun SampleAccordion(
     ) { item ->
         Column(spacing = 8) {
             Label(
-                "Вміст: ${item.label}",
+                "Content: ${item.label}",
                 align = 0f,
                 modifier = if (tagged) Modifier.testTag("content-${item.id}") else Modifier,
             )
             UButton(
-                "Дія для «${item.label}»",
+                "Action for “${item.label}”",
                 onClick = {},
                 modifier = if (tagged) Modifier.testTag("in-${item.id}") else Modifier,
             )
@@ -66,8 +66,8 @@ private fun SampleAccordion(
 
 val uAccordionStories = group("UAccordion", category = "Navigation") {
     docs(
-        "Розділи, що розгортаються. Кожен заголовок — кнопка й зупинка Tab; стрілки, Home і End " +
-            "переходять між заголовками, Enter і Space розгортають або згортають.",
+        "Sections that expand. Each header is a button and a Tab stop; the arrows, Home and End" +
+            "move between headers, Enter and Space expand or collapse.",
     )
 
     val type by enum(UAccordionType.Single)
@@ -88,7 +88,7 @@ val uAccordionStories = group("UAccordion", category = "Navigation") {
             focus("alerts")
             press(Key.Enter)
             expect("alerts").expanded(true)
-            expect("content-alerts").text("Вміст: Сповіщення")
+            expect("content-alerts").text("Content: Notifications")
             // Tab goes into the open section, and back to its header.
             press(Key.Tab)
             expect("in-alerts").focused()
@@ -126,11 +126,11 @@ val uAccordionStories = group("UAccordion", category = "Navigation") {
     story(
         "Accessibility",
         play = Play {
-            expect("alerts").role("button").name("Сповіщення").expanded(false)
+            expect("alerts").role("button").name("Notifications").expanded(false)
             expect("experimental").state("disabled", "true")
             click("alerts")
             expect("alerts").expanded(true)
-            expect("panel").role("region").name("Сповіщення")
+            expect("panel").role("region").name("Notifications")
         },
     ) {
         SampleAccordion()
@@ -138,7 +138,7 @@ val uAccordionStories = group("UAccordion", category = "Navigation") {
 
     story("Examples") {
         Samples {
-            SampleRow("стандарти з теми: UThemeConfig(UAccordionDefaults(…))") {
+            SampleRow("defaults from the theme: UThemeConfig(UAccordionDefaults(…))") {
                 UTheme(
                     config = UThemeConfig(
                         UAccordionDefaults(ui = UAccordionUi(header = Modifier.radius(6))),

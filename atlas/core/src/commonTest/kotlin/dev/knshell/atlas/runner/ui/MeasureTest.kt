@@ -60,8 +60,8 @@ class MeasureTest {
     fun `the card lists the box and what the widget is`() {
         val lines = measureLines(at(115, 62)!!).toMap()
 
-        assertEquals("80 × 30", lines["розмір"])
-        assertEquals("10, 10", lines["позиція"])
+        assertEquals("80 × 30", lines["size"])
+        assertEquals("10, 10", lines["position"])
         assertEquals("button", lines["testTag"])
     }
 }

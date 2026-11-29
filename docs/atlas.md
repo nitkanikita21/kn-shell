@@ -38,9 +38,9 @@ Stories лежать у `src/linuxX64Atlas/kotlin`, тож у застосуно
 
 ```kotlin
 val buttonStories = group("UButton", category = "Element") {
-    docs("Дія. Роль button: Enter, Space і клік виконують onClick.")
+    docs("An action. Role button: Enter, Space and a click run onClick.")
 
-    val label by string("Зберегти")
+    val label by string("Save")
     val variant by enum(UVariant.Solid)
     val color by enum(UColor.Primary)
     val loading by boolean(false)
@@ -63,7 +63,7 @@ val buttonStories = group("UButton", category = "Element") {
 
 - `string`, `boolean`, `enum`, `choice`, `int`, `float`, `color` стають полями в панелі праворуч.
 - `variants` будує матрицю: усі комбінації осей, групами або таблицею.
-- `story("Назва") { … }` може мати власний вміст замість `render` групи.
+- `story("Name") { … }` може мати власний вміст замість `render` групи.
 
 ## Сценарії: клавіатура й доступність
 
@@ -74,7 +74,7 @@ story(
     play = Play {
         focus("save")
         press(Key.Enter)
-        expect("count").text("Натиснуто: 1")
+        expect("count").text("Pressed: 1")
         press(Key.Tab)
         expect("busy").focused()
         snapshot("tabbed")
@@ -87,7 +87,7 @@ story(
 
 ![Сценарій меню по кроках](images/atlas-script.png)
 
-На вкладці «Сценарій» видно кадр кожного кроку; «Дивитися наживо» виконує його перед вами з паузою,
+На вкладці «Script» видно кадр кожного кроку; «Watch live» виконує його перед вами з паузою,
 покроковим режимом і вибором швидкості.
 
 ## Канваси
@@ -95,9 +95,9 @@ story(
 Одне полотно з панорамою й масштабом, на якому поруч стоять власні блоки та записи з груп.
 
 ```kotlin
-val showcase = canvas("UI-кіт", category = "Showcase") {
-    section("Кнопки") {
-        block("Дії", width = 480) { Actions() }
+val showcase = canvas("UI kit", category = "Showcase") {
+    section("Buttons") {
+        block("Actions", width = 480) { Actions() }
         include(buttonStories, "Variants", width = 760)
     }
 }
@@ -114,9 +114,9 @@ val showcase = canvas("UI-кіт", category = "Showcase") {
 
 ```kotlin
 val look = controls {
-    section("Тема")
-    val mode by choice("Режим", listOf("Dark", "Light"), "Dark")
-    val radius by int("Заокруглення", 8, 0..24)
+    section("Theme")
+    val mode by choice("Mode", listOf("Dark", "Light"), "Dark")
+    val radius by int("Corner radius", 8, 0..24)
 
     golden("Dark") { mode set "Dark" }      // для кожного набору свої еталони
     golden("Light") { mode set "Light" }
@@ -141,11 +141,11 @@ val look = controls {
 - Прогін ділиться між процесами: типово 4, своє число — у `local.properties`
   (`atlas.goldenWorkers=8`).
 
-Те саме є у вікні: кнопки «Перевірити всі знімки», «Перевірити story», «Перевірити групу».
+Те саме є у вікні: кнопки «Check all snapshots», «Check story», «Check group».
 
 ![Екран перевірки під час прогону](images/atlas-check.png)
 
-Відмінності видно на вкладці «Різниця» (поруч, накладанням чи перемиканням), там же «Прийняти».
+Відмінності видно на вкладці «Diff» (поруч, накладанням чи перемиканням), там же «Accept».
 
 ## MCP для Claude
 

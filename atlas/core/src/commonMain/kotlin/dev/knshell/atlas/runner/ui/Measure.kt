@@ -72,12 +72,12 @@ internal fun measureAt(tree: InspectNode, x: Int, y: Int, capture: String = CAPT
 
 /** What the card says about a widget. */
 internal fun measureLines(found: Measured): List<Pair<String, String>> = listOfNotNull(
-    "тип" to found.node.type,
+    "type" to found.node.type,
     found.node.testTag?.let { "testTag" to it },
-    "розмір" to "${found.node.bounds.width} × ${found.node.bounds.height}",
-    "позиція" to "${found.inStory.first}, ${found.inStory.second}",
-    "роль" to found.node.role,
-    found.node.name?.let { "назва" to it },
+    "size" to "${found.node.bounds.width} × ${found.node.bounds.height}",
+    "position" to "${found.inStory.first}, ${found.inStory.second}",
+    "role" to found.node.role,
+    found.node.name?.let { "name" to it },
 )
 
 /** Room the card takes below a widget, and its width, to keep it inside the preview. */

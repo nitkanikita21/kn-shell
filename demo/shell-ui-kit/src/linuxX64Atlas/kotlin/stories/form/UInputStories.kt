@@ -39,7 +39,7 @@ private fun SampleInput(
     trailingIcon: IconRef? = null,
     disabled: Boolean = false,
     invalid: Boolean = false,
-    accessibleLabel: String = "Поле",
+    accessibleLabel: String = "Field",
     ui: UInputUi = UInputUi(),
 ) {
     var text by remember(initial) { mutableStateOf(initial) }
@@ -62,12 +62,12 @@ private fun SampleInput(
 
 val uInputStories = group("UInput", category = "Form") {
     docs(
-        "Однорядкове поле. Роль textbox: текст уводиться з клавіатури, Tab виходить із поля. " +
-            "Без UFormField потрібна accessibleLabel.",
+        "A single line field. Role textbox: text comes from the keyboard, Tab leaves the field." +
+            "Without UFormField it needs accessibleLabel.",
     )
 
     val initial by string("")
-    val placeholder by string("Пошук…")
+    val placeholder by string("Search…")
     val color by enum(UColor.Primary)
     val size by enum(USize.Md)
     val type by enum(UInputType.Text)
@@ -84,7 +84,7 @@ val uInputStories = group("UInput", category = "Form") {
             type = v[type],
             disabled = v[disabled],
             invalid = v[invalid],
-            accessibleLabel = "Пошук",
+            accessibleLabel = "Search",
         )
     }
 
@@ -96,19 +96,19 @@ val uInputStories = group("UInput", category = "Form") {
 
     story("States", states = listOf(InteractionState.Hover, InteractionState.Focus), stateTarget = "field") {
         Samples {
-            SampleRow("порожнє з іконкою, заповнене") {
+            SampleRow("empty with an icon, filled") {
                 SampleInput(
                     modifier = Modifier.testTag("field"),
-                    placeholder = "Пошук…",
+                    placeholder = "Search…",
                     leadingIcon = Lucide.Search,
-                    accessibleLabel = "Пошук",
+                    accessibleLabel = "Search",
                 )
-                SampleInput(initial = "user", accessibleLabel = "Користувач")
+                SampleInput(initial = "user", accessibleLabel = "User")
             }
-            SampleRow("invalid, disabled, пароль") {
-                SampleInput(initial = "bad@", invalid = true, accessibleLabel = "Пошта")
-                SampleInput(initial = "disabled", disabled = true, accessibleLabel = "Вимкнено")
-                SampleInput(initial = "секрет", type = UInputType.Password, accessibleLabel = "Пароль")
+            SampleRow("invalid, disabled, password") {
+                SampleInput(initial = "bad@", invalid = true, accessibleLabel = "Mail")
+                SampleInput(initial = "disabled", disabled = true, accessibleLabel = "Off")
+                SampleInput(initial = "secret", type = UInputType.Password, accessibleLabel = "Password")
             }
         }
     }
@@ -120,9 +120,9 @@ val uInputStories = group("UInput", category = "Form") {
             expect("field").focused()
             snapshot("focused")
             type("kn")
-            expect("echo").text("Текст: kn")
+            expect("echo").text("Text: kn")
             press(Key.Backspace)
-            expect("echo").text("Текст: k")
+            expect("echo").text("Text: k")
             // Tab leaves the field: the focus goes on to the next one.
             press(Key.Tab)
             expect("next").focused()
@@ -130,53 +130,53 @@ val uInputStories = group("UInput", category = "Form") {
     ) {
         var text by remember { mutableStateOf("") }
         Samples {
-            SampleRow("Tab переходить між полями") {
+            SampleRow("Tab moves between fields") {
                 UInput(
                     value = text,
                     onValueChange = { text = it },
                     modifier = Modifier.testTag("field"),
-                    placeholder = "Ім'я",
-                    accessibleLabel = "Ім'я",
+                    placeholder = "Name",
+                    accessibleLabel = "Name",
                 )
                 UInput(
                     value = "",
                     onValueChange = {},
                     modifier = Modifier.testTag("next"),
-                    placeholder = "Місто",
-                    accessibleLabel = "Місто",
+                    placeholder = "City",
+                    accessibleLabel = "City",
                 )
             }
-            Label("Текст: $text", align = 0f, modifier = Modifier.testTag("echo"))
+            Label("Text: $text", align = 0f, modifier = Modifier.testTag("echo"))
         }
     }
 
     story(
         "Accessibility",
         play = Play {
-            expect("field").role("textbox").name("Ім'я")
+            expect("field").role("textbox").name("Name")
             expect("bad").state("invalid", "true")
             expect("off").state("disabled", "true").enabled(false)
         },
     ) {
-        SampleRow("назва з accessibleLabel, invalid, disabled") {
+        SampleRow("name from accessibleLabel, invalid, disabled") {
             UInput(
                 value = "",
                 onValueChange = {},
                 modifier = Modifier.testTag("field"),
-                accessibleLabel = "Ім'я",
+                accessibleLabel = "Name",
             )
             UInput(
                 value = "bad@",
                 onValueChange = {},
                 modifier = Modifier.testTag("bad"),
-                accessibleLabel = "Пошта",
+                accessibleLabel = "Mail",
                 invalid = true,
             )
             UInput(
                 value = "",
                 onValueChange = {},
                 modifier = Modifier.testTag("off"),
-                accessibleLabel = "Вимкнено",
+                accessibleLabel = "Off",
                 disabled = true,
             )
         }
@@ -184,17 +184,17 @@ val uInputStories = group("UInput", category = "Form") {
 
     story("Examples") {
         Samples {
-            SampleRow("слоти: ui = UInputUi(…)") {
+            SampleRow("slots: ui = UInputUi(…)") {
                 SampleInput(
-                    placeholder = "Пошук…",
+                    placeholder = "Search…",
                     leadingIcon = Lucide.Search,
-                    accessibleLabel = "Пошук",
+                    accessibleLabel = "Search",
                     ui = UInputUi(base = Modifier.radius(999)),
                 )
             }
-            SampleRow("стандарти з теми: UThemeConfig(UInputDefaults(…))") {
+            SampleRow("defaults from the theme: UThemeConfig(UInputDefaults(…))") {
                 UTheme(config = UThemeConfig(UInputDefaults(color = UColor.Success, size = USize.Lg))) {
-                    SampleInput(initial = "k-7F2A", accessibleLabel = "Код")
+                    SampleInput(initial = "k-7F2A", accessibleLabel = "Code")
                 }
             }
         }

@@ -14,7 +14,7 @@ import stories.support.SampleRow
 import stories.support.Samples
 
 val uProgressStories = group("UProgress", category = "Feedback") {
-    docs("Ступінь виконання. Роль progressbar з мінімумом, максимумом і значенням; без значення він невизначений і зайнятий.")
+    docs("How far something has got. Role progressbar with a minimum, a maximum and a value; without a value it is indeterminate and busy.")
 
     val value by float(0.5f, 0f..1f)
     val indeterminate by boolean(false)
@@ -24,7 +24,7 @@ val uProgressStories = group("UProgress", category = "Feedback") {
     render { v ->
         UProgress(
             value = if (v[indeterminate]) null else v[value],
-            accessibleLabel = "Завантаження оновлень",
+            accessibleLabel = "Downloading updates",
             modifier = Modifier.testTag("target"),
             color = v[color],
             size = v[size],
@@ -40,24 +40,24 @@ val uProgressStories = group("UProgress", category = "Feedback") {
     story(
         "Accessibility",
         play = Play {
-            expect("bar").role("progressbar").name("Завантаження оновлень")
+            expect("bar").role("progressbar").name("Downloading updates")
             expect("bar").state("valuenow", "0.5").state("valuemax", "1.0")
             expect("busy").state("busy", "true")
         },
     ) {
         Samples {
-            SampleRow("визначений і невизначений") {
-                UProgress(0.5f, accessibleLabel = "Завантаження оновлень", modifier = Modifier.testTag("bar"))
-                UProgress(null, accessibleLabel = "Зачекайте", modifier = Modifier.testTag("busy"))
+            SampleRow("determinate and indeterminate") {
+                UProgress(0.5f, accessibleLabel = "Downloading updates", modifier = Modifier.testTag("bar"))
+                UProgress(null, accessibleLabel = "Please wait", modifier = Modifier.testTag("busy"))
             }
         }
     }
 
     story("Examples") {
         Samples {
-            SampleRow("стандарти з теми: UThemeConfig(UProgressDefaults(…))") {
+            SampleRow("defaults from the theme: UThemeConfig(UProgressDefaults(…))") {
                 UTheme(config = UThemeConfig(UProgressDefaults(color = UColor.Success, size = USize.Lg))) {
-                    UProgress(0.8f, accessibleLabel = "Копіювання")
+                    UProgress(0.8f, accessibleLabel = "Copying")
                 }
             }
         }

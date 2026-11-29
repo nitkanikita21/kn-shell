@@ -95,10 +95,10 @@ internal fun scriptCases(report: GoldenReport?, story: String, set: String?): Li
 
 /** How long ago [seconds] before now was, in words. */
 internal fun ago(seconds: Long): String = when {
-    seconds < 60 -> "щойно"
-    seconds < 3600 -> "${seconds / 60} хв тому"
-    seconds < 86400 -> "${seconds / 3600} год тому"
-    else -> "${seconds / 86400} дн тому"
+    seconds < 60 -> "just now"
+    seconds < 3600 -> "${seconds / 60} min ago"
+    seconds < 86400 -> "${seconds / 3600} h ago"
+    else -> "${seconds / 86400} d ago"
 }
 
 /** Where the pictures of a frame go: a canvas of [width] by [height], everything shifted by [dx], [dy]. */
@@ -174,11 +174,11 @@ internal fun variantOf(id: String, story: String): String =
 private fun Empty(golden: GoldenController, entry: StoryEntry, variant: String?, onLive: () -> Unit) {
     Column(spacing = 10, modifier = Modifier.hExpand().align(v = Align.Start).padding(horizontal = 16, vertical = 12)) {
         if (entry.play == null) {
-            Note("У цієї story немає сценарію play.", "script:none")
+            Note("This story has no play script.", "script:none")
         } else {
             Note(
-                "Сценарій ще не запускався. «Дивитися наживо» покаже його крок за кроком; " +
-                    "«Перевірити story» вгорі порівняє всі її знімки з еталонами.",
+                "The script has not run yet. “Watch live” shows it step by step; " +
+                    "“Check story” above compares all its snapshots with the goldens.",
                 "script:never",
             )
             Row(spacing = 8, modifier = Modifier.align(h = Align.Start)) {
@@ -215,16 +215,16 @@ private fun Head(
         val failed = moments(case.steps).firstOrNull { it.error != null }
         Label(
             when {
-                failed != null -> "упав на кроці ${failed.number}"
-                case.status == CaseStatus.Error -> "не відрендерилась"
-                else -> "дій: ${case.steps.count { it.action }}, усе пройшло"
+                failed != null -> "failed at step ${failed.number}"
+                case.status == CaseStatus.Error -> "did not render"
+                else -> "actions: ${case.steps.count { it.action }}, all passed"
             },
             maxWidthChars = SUMMARY_CHARS,
             modifier = text(if (failed != null || case.status == CaseStatus.Error) AtlasTheme.failed else AtlasTheme.accent)
                 .align(v = Align.Center).testTag("script:summary"),
         )
-        val age = if (case.checkedAt == 0L) "" else "перевірено ${ago(epochSeconds() - case.checkedAt)}"
-        val old = if (case.stale) " (попередня збірка)" else ""
+        val age = if (case.checkedAt == 0L) "" else "checked ${ago(epochSeconds() - case.checkedAt)}"
+        val old = if (case.stale) " (previous build)" else ""
         Label(
             age + old,
             align = 0f,
@@ -266,7 +266,7 @@ private fun Cases(player: PlayerState, cases: List<CaseResult>, shown: CaseResul
 @Composable
 private fun LiveButton(golden: GoldenController, variant: String?, onClick: () -> Unit) {
     ToolButton(
-        if (variant.isNullOrEmpty()) "Дивитися наживо" else "Дивитися наживо: $variant",
+        if (variant.isNullOrEmpty()) "Watch live" else "Watch live: $variant",
         "script:live",
         icon = Lucide.Eye,
         enabled = golden.available && !golden.running,
@@ -290,19 +290,19 @@ private fun LiveScript(golden: GoldenController, run: LiveRun, modifier: Modifie
         ) {
             val variant = variantOf(run.case, run.story)
             Label(
-                if (variant.isEmpty()) "Наживо" else "Наживо: $variant",
+                if (variant.isEmpty()) "Live" else "Live: $variant",
                 maxWidthChars = SUMMARY_CHARS,
                 modifier = text(AtlasTheme.accent).extraBold().align(v = Align.Center).testTag("script:live:subject"),
             )
             ToolButton(
-                if (run.control.paused) "Продовжити" else "Пауза",
+                if (run.control.paused) "Resume" else "Pause",
                 "script:live:pause",
                 icon = if (run.control.paused) Lucide.Play else Lucide.Pause,
                 active = run.control.paused,
             ) { golden.pause() }
-            ToolButton("Наступний крок", "script:live:next", icon = Lucide.SkipForward) { golden.next() }
+            ToolButton("Next step", "script:live:next", icon = Lucide.SkipForward) { golden.next() }
             Box(Modifier.weight())
-            Label("Швидкість", modifier = text(AtlasTheme.dim).align(v = Align.Center))
+            Label("Speed", modifier = text(AtlasTheme.dim).align(v = Align.Center))
             Segmented(
                 options = SPEEDS,
                 selected = SPEEDS.firstOrNull { it.second == run.control.delayMs },
@@ -310,10 +310,10 @@ private fun LiveScript(golden: GoldenController, run: LiveRun, modifier: Modifie
                 tag = { "script:live:speed:${it.second}" },
                 onSelect = { golden.pace(it.second) },
             )
-            ToolButton("Зупинити", "script:live:stop", icon = Lucide.Square) { golden.stop() }
+            ToolButton("Stop", "script:live:stop", icon = Lucide.Square) { golden.stop() }
         }
         if (check == null || moment == null) {
-            Column(modifier = Modifier.hExpand().padding(all = 16)) { Note("запуск…", "script:live:starting") }
+            Column(modifier = Modifier.hExpand().padding(all = 16)) { Note("starting…", "script:live:starting") }
         } else {
             LiveMoments(golden, check.output, moment, Modifier.weight().fillAll())
         }
@@ -398,7 +398,7 @@ internal fun MomentList(moments: List<Moment>, current: Moment, onPick: (Int) ->
                         Label(moment.number.toString(), align = 1f, modifier = text(AtlasTheme.dim).minWidth(18))
                         Cap(momentCap(moment))
                         Label(
-                            moment.action?.text ?: "початковий стан",
+                            moment.action?.text ?: "initial state",
                             align = 0f,
                             maxWidthChars = LIST_CHARS,
                             modifier = text(AtlasTheme.dim).weight(),
@@ -446,7 +446,7 @@ private fun Stage(
         Row(spacing = 8, modifier = Modifier.hExpand().padding(horizontal = 12, vertical = 8)) {
             Box(Modifier.weight())
             Label(
-                "крок ${current.number} з ${moments.size - 1}",
+                "step ${current.number} of ${moments.size - 1}",
                 modifier = text(AtlasTheme.dim).align(v = Align.Center).testTag("script:position"),
             )
             Cap(momentCap(current))
@@ -454,7 +454,7 @@ private fun Stage(
                 Segmented(
                     options = listOf("") + snapshots,
                     selected = snapshot.orEmpty(),
-                    title = { if (it.isEmpty()) "кадр" else "▣ $it" },
+                    title = { if (it.isEmpty()) "frame" else "▣ $it" },
                     tag = { "script:snapshot:${it.ifEmpty { "frame" }}" },
                     onSelect = { player.snapshot = it.ifEmpty { null } },
                 )
@@ -482,7 +482,7 @@ private fun Stage(
                         }
                         frame != null ->
                             Frame(golden, report.output, report.density, frame, player.zoom, current.error != null)
-                        else -> Note("Для цього кроку немає кадру: перевірте story ще раз.", "script:noframe")
+                        else -> Note("There is no picture of this step: check the story again.", "script:noframe")
                     }
                     Box(Modifier.weight())
                 }
@@ -553,7 +553,7 @@ private fun Checks(moment: Moment) {
             moment.action?.let { Check(it) }
             moment.checks.forEachIndexed { index, step -> key(moment.number, index) { Check(step) } }
             if (moment.action == null && moment.checks.isEmpty()) {
-                Note("Стан story до першої дії.", "script:start")
+                Note("The story before the first action.", "script:start")
             }
         }
     }

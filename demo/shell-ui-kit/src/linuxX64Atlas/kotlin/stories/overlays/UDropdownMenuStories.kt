@@ -32,7 +32,7 @@ import stories.support.Samples
 /** A menu of a profile: actions, a checkbox item and a destructive one. The last choice is shown under it. */
 @Composable
 private fun SampleMenu(
-    label: String = "Профіль",
+    label: String = "Profile",
     size: USize = USize.Md,
     side: USide? = null,
 ) {
@@ -40,19 +40,19 @@ private fun SampleMenu(
     var quiet by remember { mutableStateOf(false) }
     val items = listOf(
         listOf(
-            UMenuItem("Мій профіль", onSelect = { result = "профіль" }, icon = Lucide.User, testTag = "profile"),
+            UMenuItem("My profile", onSelect = { result = "profile" }, icon = Lucide.User, testTag = "profile"),
             UMenuItem(
-                "Редагувати",
-                onSelect = { result = "редагування" },
+                "Edit",
+                onSelect = { result = "editing" },
                 icon = Lucide.Pencil,
                 kbds = listOf("Ctrl", "E"),
                 testTag = "edit",
             ),
-            UMenuItem("Копіювати ID", onSelect = {}, icon = Lucide.Copy, disabled = true, testTag = "copy"),
+            UMenuItem("Copy ID", onSelect = {}, icon = Lucide.Copy, disabled = true, testTag = "copy"),
         ),
         listOf(
             UMenuItem(
-                "Не турбувати",
+                "Do not disturb",
                 onSelect = { quiet = !quiet },
                 checked = quiet,
                 testTag = "quiet",
@@ -60,8 +60,8 @@ private fun SampleMenu(
         ),
         listOf(
             UMenuItem(
-                "Вийти",
-                onSelect = { result = "вихід" },
+                "Log out",
+                onSelect = { result = "logout" },
                 icon = Lucide.LogOut,
                 color = UColor.Error,
                 testTag = "logout",
@@ -86,18 +86,18 @@ private fun SampleMenu(
                 )
             },
         )
-        Label("Вибір: $result", align = 0f, modifier = Modifier.testTag("result"))
+        Label("Choice: $result", align = 0f, modifier = Modifier.testTag("result"))
     }
 }
 
 val uDropdownMenuStories = group("UDropdownMenu", category = "Overlays") {
     docs(
-        "Список дій біля кнопки. Стрілки рухають між пунктами по колу, Home і End — на початок і кінець, " +
-            "літери — до пункту за назвою. Enter або Space виконують пункт і закривають меню; Escape закриває, " +
-            "Tab закриває й іде далі від кнопки.",
+        "A list of actions by a button. The arrows move through the items in a circle, Home and End go to the first and last," +
+            "letters jump to an item by name. Enter or Space run an item and close the menu; Escape closes it," +
+            "Tab closes it and moves on from the button.",
     )
 
-    val label by string("Профіль")
+    val label by string("Profile")
     val side by enum(USide.Bottom)
     val size by enum(USize.Md)
 
@@ -109,7 +109,7 @@ val uDropdownMenuStories = group("UDropdownMenu", category = "Overlays") {
 
     story("States", states = listOf(InteractionState.Hover, InteractionState.Focus), stateTarget = "trigger") {
         Samples {
-            SampleRow("кнопка меню у фокусі та при наведенні") {
+            SampleRow("a menu button, focused and hovered") {
                 SampleMenu()
             }
         }
@@ -151,7 +151,7 @@ val uDropdownMenuStories = group("UDropdownMenu", category = "Overlays") {
             expect("profile").focused()
             press(Key.Enter)
             expectAbsent("menu")
-            expect("result").text("Вибір: профіль")
+            expect("result").text("Choice: profile")
         },
     ) {
         SampleMenu()
@@ -164,10 +164,10 @@ val uDropdownMenuStories = group("UDropdownMenu", category = "Overlays") {
             click("trigger")
             expect("trigger").expanded()
             expect("menu")
-            expect("profile").role("menuitem").name("Мій профіль")
+            expect("profile").role("menuitem").name("My profile")
             expect("copy").enabled(false)
             expect("quiet").role("menuitemcheckbox").checked("false")
-            expect("logout").role("menuitem").name("Вийти")
+            expect("logout").role("menuitem").name("Log out")
         },
     ) {
         SampleMenu()
@@ -177,9 +177,9 @@ val uDropdownMenuStories = group("UDropdownMenu", category = "Overlays") {
 
     story("Examples") {
         Samples {
-            SampleRow("стандарти з теми: UThemeConfig(UDropdownMenuDefaults(…))") {
+            SampleRow("defaults from the theme: UThemeConfig(UDropdownMenuDefaults(…))") {
                 UTheme(config = UThemeConfig(UDropdownMenuDefaults(side = USide.Top))) {
-                    SampleMenu(label = "Зверху")
+                    SampleMenu(label = "From the top")
                 }
             }
         }

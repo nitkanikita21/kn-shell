@@ -41,15 +41,15 @@ private fun SamplePopover(
             ui = UPopoverUi(body = Modifier.testTag("panel")),
             content = {
                 UButton(
-                    "Вимкнути звук",
-                    onClick = { result = "звук вимкнено" },
+                    "Mute",
+                    onClick = { result = "muted" },
                     modifier = Modifier.testTag("mute"),
                     color = UColor.Neutral,
                     variant = UVariant.Outline,
                 )
                 UButton(
-                    "Скинути",
-                    onClick = { result = "скинуто" },
+                    "Reset",
+                    onClick = { result = "reset" },
                     modifier = Modifier.testTag("reset"),
                     color = UColor.Neutral,
                     variant = UVariant.Outline,
@@ -66,17 +66,17 @@ private fun SamplePopover(
                 )
             },
         )
-        Label("Відповідь: $result", align = 0f, modifier = Modifier.testTag("result"))
+        Label("Answer: $result", align = 0f, modifier = Modifier.testTag("result"))
     }
 }
 
 val uPopoverStories = group("UPopover", category = "Overlays") {
     docs(
-        "Панель довільного вмісту біля тригера. Клік відкриває її, фокус іде на перший елемент. " +
-            "Escape або клік поруч закривають і повертають фокус на тригер; Tab після останнього елемента закриває й іде далі.",
+        "A panel of any content by its trigger. A click opens it and focus goes to the first element." +
+            "Escape or a click outside close it and return focus to the trigger; Tab past the last element closes it and moves on.",
     )
 
-    val label by string("Гучність")
+    val label by string("Volume")
     val side by enum(USide.Bottom)
     val align by enum(UAlign.Start)
 
@@ -89,7 +89,7 @@ val uPopoverStories = group("UPopover", category = "Overlays") {
         play = Play {
             focus("trigger")
             press(Key.Enter)
-            expect("panel").role("dialog").name("Гучність")
+            expect("panel").role("dialog").name("Volume")
             snapshot("open", "panel")
             // The first control takes the focus when the panel opens.
             expect("mute").focused()
@@ -107,10 +107,10 @@ val uPopoverStories = group("UPopover", category = "Overlays") {
             expect("trigger").focused()
             press(Key.Enter)
             press(Key.Enter)
-            expect("result").text("Відповідь: звук вимкнено")
+            expect("result").text("Answer: muted")
         },
     ) {
-        SamplePopover("Гучність")
+        SamplePopover("Volume")
     }
 
     story(
@@ -119,13 +119,13 @@ val uPopoverStories = group("UPopover", category = "Overlays") {
             expect("trigger").expanded(false)
             click("trigger")
             expect("trigger").expanded()
-            expect("panel").role("dialog").name("Гучність")
+            expect("panel").role("dialog").name("Volume")
         },
     ) {
-        SamplePopover("Гучність")
+        SamplePopover("Volume")
     }
 
     story("Examples") {
-        SamplePopover("Вгору, по центру", side = USide.Top, align = UAlign.Center, startOpen = true)
+        SamplePopover("Up, centred", side = USide.Top, align = UAlign.Center, startOpen = true)
     }
 }

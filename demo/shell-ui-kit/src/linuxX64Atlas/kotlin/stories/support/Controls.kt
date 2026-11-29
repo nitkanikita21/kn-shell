@@ -22,7 +22,7 @@ import kotlin.math.hypot
 import kotlin.math.pow
 import kotlin.math.roundToInt
 
-private const val SAMPLE_HUE = 150f
+private const val SAMPLE_HUE = 250f
 private const val DEFAULT_RADIUS = 8
 
 /** Below this chroma a colour counts as grey, and the theme stays neutral. */
@@ -31,7 +31,7 @@ private const val GREY = 0.02f
 /** The accent of the hue [hue], at the strength the swatches are shown in. */
 private fun accentOf(hue: Float): Color = Color.oklchFitted(0.7f, 0.14f, hue)
 
-private val accents = listOf(SAMPLE_HUE, 250f, 300f, 20f, 80f).map(::accentOf) + Color.hex(0x8A8A8A)
+private val accents = listOf(SAMPLE_HUE, 150f, 300f, 20f, 80f).map(::accentOf) + Color.hex(0x8A8A8A)
 
 /** A sample wallpaper, so that the catalog shows the kit tinted as a real shell would be. */
 fun samplePalette(hue: Float = SAMPLE_HUE): WallpaperPalette = WallpaperPalette(
@@ -78,17 +78,17 @@ fun sampleTokens(isDark: Boolean, hue: Float = SAMPLE_HUE): DesignTokens =
     tokens(isDark, samplePalette(hue), DEFAULT_RADIUS)
 
 val kitControls = controls {
-    section("Тема")
-    val mode by choice("Режим", listOf("Dark", "Light"), "Dark")
+    section("Theme")
+    val mode by choice("Mode", listOf("Dark", "Light"), "Dark")
     val accent by color(
-        "Акцент",
+        "Accent",
         accentOf(SAMPLE_HUE),
         accents,
-        hint = "Палітра рахується з відтінку, як зі шпалер. Сірий дає нейтральну тему.",
+        hint = "The palette comes from the hue, as from a wallpaper. Grey gives a neutral theme.",
     )
 
-    section("Форма", "Стосується всіх компонентів.")
-    val radius by int("Заокруглення", DEFAULT_RADIUS, 0..24, hint = "0 дає прямі кути")
+    section("Form", "Applies to all components.")
+    val radius by int("Corner radius", DEFAULT_RADIUS, 0..24, hint = "0 gives square corners")
 
     golden("Dark") { mode set "Dark" }
     golden("Light") { mode set "Light" }

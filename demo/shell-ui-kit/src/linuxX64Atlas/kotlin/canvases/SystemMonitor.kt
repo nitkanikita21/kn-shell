@@ -89,31 +89,31 @@ private class Resource(
     fun text(share: Float): String = format(share * max)
 }
 
-private fun percent(value: Float) = "${value.roundToInt()} %"
+private fun percent(value: Float) = "${value.roundToInt()}%"
 
 private fun oneDecimal(value: Float): String {
     val tenths = (value * 10).roundToInt()
-    return "${tenths / 10},${tenths % 10}"
+    return "${tenths / 10}.${tenths % 10}"
 }
 
 private val resources = listOf(
-    Resource("Процесор", "16 потоків · 4,2 ГГц", Lucide.Cpu, 0.34f, 0.22f, 100f, ::percent),
-    Resource("Відеокарта", "8 ГБ · 120 Вт", Lucide.Gpu, 0.72f, 0.12f, 100f, ::percent),
-    Resource("Пам'ять", "з 32 ГБ", Lucide.MemoryStick, 0.56f, 0.03f, 32f) { "${oneDecimal(it)} ГБ" },
-    Resource("Температура", "вентилятори 1400 об/хв", Lucide.Thermometer, 0.88f, 0.04f, 100f) {
+    Resource("Processor", "16 threads · 4.2 GHz", Lucide.Cpu, 0.34f, 0.22f, 100f, ::percent),
+    Resource("Graphics card", "8 GB · 120 W", Lucide.Gpu, 0.72f, 0.12f, 100f, ::percent),
+    Resource("Memory", "of 32 GB", Lucide.MemoryStick, 0.56f, 0.03f, 32f) { "${oneDecimal(it)} GB" },
+    Resource("Temperature", "fans at 1400 rpm", Lucide.Thermometer, 0.88f, 0.04f, 100f) {
         "${it.roundToInt()} °C"
     },
-    Resource("Мережа: прийом", "шкала до 20 МБ/с", Lucide.ArrowDown, 0.22f, 0.18f, 20f) { "${oneDecimal(it)} МБ/с" },
-    Resource("Мережа: віддача", "шкала до 20 МБ/с", Lucide.ArrowUp, 0.07f, 0.05f, 20f) { "${oneDecimal(it)} МБ/с" },
+    Resource("Network: down", "scale up to 20 MB/s", Lucide.ArrowDown, 0.22f, 0.18f, 20f) { "${oneDecimal(it)} MB/s" },
+    Resource("Network: up", "scale up to 20 MB/s", Lucide.ArrowUp, 0.07f, 0.05f, 20f) { "${oneDecimal(it)} MB/s" },
 )
 
 private class Process(val name: String, val cpu: Int, val memory: String)
 
 private val processes = listOf(
-    Process("compositor", 6, "412 МБ"),
-    Process("browser", 18, "2,9 ГБ"),
-    Process("gradle", 41, "3,6 ГБ"),
-    Process("terminal", 2, "96 МБ"),
+    Process("compositor", 6, "412 MB"),
+    Process("browser", 18, "2.9 GB"),
+    Process("gradle", 41, "3.6 GB"),
+    Process("terminal", 2, "96 MB"),
 )
 
 /** The cores of the processor, each a share of its time. */
@@ -133,9 +133,9 @@ fun SystemMonitor() {
         }
     }
     ShellWindow(
-        "Системний монітор",
+        "System monitor",
         Lucide.Activity,
-        actions = { USwitch(live, { live = it }, label = "Живі дані", size = USize.Sm) },
+        actions = { USwitch(live, { live = it }, label = "Live data", size = USize.Sm) },
     ) {
         Column(spacing = 12, modifier = Modifier.hExpand()) {
             resources.chunked(3).forEach { row ->
@@ -143,7 +143,7 @@ fun SystemMonitor() {
                     row.forEach { StatTile(it, tick) }
                 }
             }
-            USeparator(label = "ядра")
+            USeparator(label = "cores")
             cores(tick).chunked(4).forEachIndexed { half, row ->
                 Row(spacing = 16, homogeneous = true, modifier = Modifier.hExpand()) {
                     row.forEachIndexed { index, share ->
@@ -153,7 +153,7 @@ fun SystemMonitor() {
                             // Four to a row, so narrower than a bar is by default.
                             UProgress(
                                 share,
-                                accessibleLabel = "Ядро $core",
+                                accessibleLabel = "Core $core",
                                 size = USize.Sm,
                                 modifier = Modifier.minWidth(60),
                             )
@@ -162,17 +162,17 @@ fun SystemMonitor() {
                     }
                 }
             }
-            USeparator(label = "процеси")
+            USeparator(label = "processes")
             Column(spacing = 4, modifier = Modifier.hExpand()) {
-                ProcessLine("Назва", "CPU", "Пам'ять", muted(11).extraBold(), onEnd = null)
+                ProcessLine("Name", "CPU", "Memory", muted(11).extraBold(), onEnd = null)
                 processes.filterNot { it.name in closed }.forEach { process ->
-                    ProcessLine(process.name, "${process.cpu} %", process.memory, Modifier.uFont(13)) {
+                    ProcessLine(process.name, "${process.cpu}%", process.memory, Modifier.uFont(13)) {
                         closed = closed + process.name
                     }
                 }
                 if (closed.isNotEmpty()) {
                     UButton(
-                        "Повернути завершені",
+                        "Bring back ended ones",
                         onClick = { closed = emptySet() },
                         variant = UVariant.Link,
                         size = USize.Sm,
@@ -198,7 +198,7 @@ private fun ProcessLine(name: String, cpu: String, memory: String, text: Modifie
                 color = UColor.Error,
                 size = USize.Xs,
                 leadingIcon = Lucide.X,
-                accessibleLabel = "Завершити $name",
+                accessibleLabel = "End $name",
                 modifier = Modifier.width(26),
             )
         }
@@ -231,8 +231,8 @@ private fun StatTile(resource: Resource, tick: Int) {
                 )
                 Label(resource.name, align = 0f, ellipsize = true, modifier = muted().hExpand())
                 when (color) {
-                    UColor.Error -> UBadge("Гаряче", color = color, leadingIcon = Lucide.TriangleAlert, size = USize.Xs)
-                    UColor.Warning -> UBadge("Високо", color = color, leadingIcon = Lucide.ArrowUp, size = USize.Xs)
+                    UColor.Error -> UBadge("Hot", color = color, leadingIcon = Lucide.TriangleAlert, size = USize.Xs)
+                    UColor.Warning -> UBadge("High", color = color, leadingIcon = Lucide.ArrowUp, size = USize.Xs)
                     else -> Unit
                 }
             }
@@ -241,7 +241,7 @@ private fun StatTile(resource: Resource, tick: Int) {
             Sparkline(
                 history,
                 tokens.colors.primaryText,
-                label = "${resource.name} за останні $SAMPLES секунд",
+                label = "${resource.name} over the last $SAMPLES seconds",
                 pointed = pointed,
                 modifier = Modifier
                     .onPointerMove { x, _ ->
@@ -254,7 +254,7 @@ private fun StatTile(resource: Resource, tick: Int) {
                 if (moment == null) {
                     resource.detail
                 } else {
-                    "${SAMPLES - 1 - moment} с тому: ${resource.text(history[moment])}"
+                    "${SAMPLES - 1 - moment} s ago: ${resource.text(history[moment])}"
                 },
                 align = 0f,
                 ellipsize = true,
@@ -310,7 +310,7 @@ private fun Sparkline(
 /** The same readings as a bar has room for: an icon and a number each. */
 @Composable
 fun BarIndicators() {
-    UCard(accessibleLabel = "Індикатори", modifier = Modifier.hExpand()) {
+    UCard(accessibleLabel = "Indicators", modifier = Modifier.hExpand()) {
         Column(spacing = 10, modifier = Modifier.hExpand()) {
             Row(spacing = 8, modifier = Modifier.align(h = Align.Start)) {
                 resources.take(4).forEach { resource ->
@@ -327,9 +327,9 @@ fun BarIndicators() {
                 }
             }
             Row(spacing = 8, modifier = Modifier.align(h = Align.Start)) {
-                UBadge("1,4 МБ/с", leadingIcon = Lucide.ArrowDown, color = UColor.Neutral, variant = UVariant.Outline)
-                UBadge("0,3 МБ/с", leadingIcon = Lucide.ArrowUp, color = UColor.Neutral, variant = UVariant.Outline)
-                UBadge("214 ГБ вільно", leadingIcon = Lucide.HardDrive, color = UColor.Neutral, variant = UVariant.Outline)
+                UBadge("1.4 MB/s", leadingIcon = Lucide.ArrowDown, color = UColor.Neutral, variant = UVariant.Outline)
+                UBadge("0.3 MB/s", leadingIcon = Lucide.ArrowUp, color = UColor.Neutral, variant = UVariant.Outline)
+                UBadge("214 GB free", leadingIcon = Lucide.HardDrive, color = UColor.Neutral, variant = UVariant.Outline)
                 Box(Modifier.weight())
             }
         }

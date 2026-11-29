@@ -48,11 +48,11 @@ private fun SampleCheckbox(
 
 val uCheckboxStories = group("UCheckbox", category = "Form") {
     docs(
-        "Незалежний вибір так чи ні, з проміжним станом. Роль checkbox. Space перемикає (Mixed і Off " +
-            "стають увімкненими), Enter не чіпає. Tab іде по кожному прапорцю окремо.",
+        "An independent yes or no, with a mixed state. Role checkbox. Space toggles (Mixed and Off" +
+            "become on), Enter does nothing. Tab stops at each checkbox.",
     )
 
-    val label by string("Дозволити сповіщення")
+    val label by string("Allow notifications")
     val description by string("")
     val checked by enum(UChecked.On)
     val color by enum(UColor.Primary)
@@ -80,19 +80,19 @@ val uCheckboxStories = group("UCheckbox", category = "Form") {
 
     story("States", states = listOf(InteractionState.Hover, InteractionState.Focus), stateTarget = "field") {
         Samples {
-            SampleRow("вимкнено, увімкнено, частково") {
-                SampleCheckbox(UChecked.Off, "вимкнено", modifier = Modifier.testTag("field"))
-                UCheckbox(checked = UChecked.On, onCheckedChange = {}, label = "увімкнено")
-                UCheckbox(checked = UChecked.Mixed, onCheckedChange = {}, label = "частково")
+            SampleRow("off, on, mixed") {
+                SampleCheckbox(UChecked.Off, "off", modifier = Modifier.testTag("field"))
+                UCheckbox(checked = UChecked.On, onCheckedChange = {}, label = "on")
+                UCheckbox(checked = UChecked.Mixed, onCheckedChange = {}, label = "mixed")
             }
-            SampleRow("з описом, disabled") {
+            SampleRow("with a description, disabled") {
                 UCheckbox(
                     checked = UChecked.On,
                     onCheckedChange = {},
-                    label = "Оновлення",
-                    description = "Встановлювати вночі.",
+                    label = "Updates",
+                    description = "Install overnight.",
                 )
-                UCheckbox(checked = UChecked.Off, onCheckedChange = {}, label = "Вимкнено", disabled = true)
+                UCheckbox(checked = UChecked.Off, onCheckedChange = {}, label = "Disabled", disabled = true)
             }
         }
     }
@@ -104,7 +104,7 @@ val uCheckboxStories = group("UCheckbox", category = "Form") {
             expect("terms").focused().checked("false")
             press(Key.Space)
             expect("terms").checked("true")
-            expect("echo").text("Згода: так")
+            expect("echo").text("Agreed: yes")
             // Enter is the form's: it does not toggle a checkbox.
             press(Key.Enter)
             expect("terms").checked("true")
@@ -122,74 +122,74 @@ val uCheckboxStories = group("UCheckbox", category = "Form") {
         var terms by remember { mutableStateOf(UChecked.Off) }
         var mixed by remember { mutableStateOf(UChecked.Mixed) }
         Samples {
-            SampleRow("Space перемикає, Enter ні") {
+            SampleRow("Space toggles, Enter does not") {
                 UCheckbox(
                     checked = terms,
                     onCheckedChange = { terms = if (it) UChecked.On else UChecked.Off },
                     modifier = Modifier.testTag("terms"),
-                    label = "Згода з умовами",
+                    label = "I accept the terms",
                 )
                 UCheckbox(
                     checked = mixed,
                     onCheckedChange = { mixed = if (it) UChecked.On else UChecked.Off },
                     modifier = Modifier.testTag("mixed"),
-                    label = "Усі пункти",
+                    label = "All items",
                 )
                 UCheckbox(
                     checked = UChecked.Off,
                     onCheckedChange = {},
                     modifier = Modifier.testTag("off"),
-                    label = "Недоступно",
+                    label = "Unavailable",
                     disabled = true,
                 )
                 UCheckbox(
                     checked = UChecked.Off,
                     onCheckedChange = {},
                     modifier = Modifier.testTag("after"),
-                    label = "Далі",
+                    label = "Next",
                 )
             }
-            Label("Згода: ${if (terms == UChecked.On) "так" else "ні"}", align = 0f, modifier = Modifier.testTag("echo"))
+            Label("Agreed: ${if (terms == UChecked.On) "yes" else "no"}", align = 0f, modifier = Modifier.testTag("echo"))
         }
     }
 
     story(
         "Accessibility",
         play = Play {
-            expect("plain").role("checkbox").name("Дозволити сповіщення").checked("false")
+            expect("plain").role("checkbox").name("Allow notifications").checked("false")
             expect("on").checked("true")
             expect("mixed").checked("mixed")
-            expect("described").description("Встановлювати вночі.")
+            expect("described").description("Install overnight.")
             expect("off").state("disabled", "true").enabled(false)
         },
     ) {
         Samples {
-            SampleRow("назва, стани, опис") {
+            SampleRow("name, states, description") {
                 UCheckbox(
                     checked = UChecked.Off,
                     onCheckedChange = {},
                     modifier = Modifier.testTag("plain"),
-                    label = "Дозволити сповіщення",
+                    label = "Allow notifications",
                 )
-                UCheckbox(checked = UChecked.On, onCheckedChange = {}, modifier = Modifier.testTag("on"), label = "Увімкнено")
+                UCheckbox(checked = UChecked.On, onCheckedChange = {}, modifier = Modifier.testTag("on"), label = "On")
                 UCheckbox(
                     checked = UChecked.Mixed,
                     onCheckedChange = {},
                     modifier = Modifier.testTag("mixed"),
-                    label = "Частково",
+                    label = "Partly",
                 )
                 UCheckbox(
                     checked = UChecked.On,
                     onCheckedChange = {},
                     modifier = Modifier.testTag("described"),
-                    label = "Оновлення",
-                    description = "Встановлювати вночі.",
+                    label = "Updates",
+                    description = "Install overnight.",
                 )
                 UCheckbox(
                     checked = UChecked.Off,
                     onCheckedChange = {},
                     modifier = Modifier.testTag("off"),
-                    label = "Недоступно",
+                    label = "Unavailable",
                     disabled = true,
                 )
             }
@@ -198,9 +198,9 @@ val uCheckboxStories = group("UCheckbox", category = "Form") {
 
     story("Examples") {
         Samples {
-            SampleRow("стандарти з теми: UThemeConfig(UCheckboxDefaults(…))") {
+            SampleRow("defaults from the theme: UThemeConfig(UCheckboxDefaults(…))") {
                 UTheme(config = UThemeConfig(UCheckboxDefaults(color = UColor.Success))) {
-                    SampleCheckbox(UChecked.On, "Зелений прапорець")
+                    SampleCheckbox(UChecked.On, "A green checkbox")
                 }
             }
         }

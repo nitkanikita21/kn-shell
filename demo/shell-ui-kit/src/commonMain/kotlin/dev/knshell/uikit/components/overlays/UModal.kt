@@ -59,7 +59,7 @@ data class UModalUi(
 
 data class UModalDefaults(
     /** The accessible name of the close button. */
-    val closeLabel: String = "Закрити",
+    val closeLabel: String = "Close",
     val ui: UModalUi = UModalUi(),
 ) : UComponentDefaults
 

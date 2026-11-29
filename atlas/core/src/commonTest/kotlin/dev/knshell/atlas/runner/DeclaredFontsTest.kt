@@ -28,6 +28,6 @@ class DeclaredFontsTest {
         golden.check()
 
         assertFalse(golden.running)
-        assertEquals("перевірка неможлива: fonts are missing: x: offline", golden.problem)
+        assertEquals("cannot check: fonts are missing: x: offline", golden.problem)
     }
 }

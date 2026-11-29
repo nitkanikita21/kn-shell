@@ -73,7 +73,7 @@ internal fun DiffView(
                 }
             }
             if (acceptable.isNotEmpty()) {
-                ActionButton("Прийняти все в story", "golden:accept-story", enabled = golden.blocker(scope) == null) {
+                ActionButton("Accept all in story", "golden:accept-story", enabled = golden.blocker(scope) == null) {
                     golden.take(scope)
                 }
             }
@@ -99,16 +99,16 @@ private fun DiffCase(golden: GoldenController, story: String, case: CaseResult, 
             Label(caption.ifEmpty { story }, modifier = chromeText(AtlasTheme.fg))
             Label(describe(case), modifier = chromeText(case.status.badge().second))
             if (golden.report?.acceptable(one)?.isNotEmpty() == true) {
-                ActionButton("Прийняти", "golden:accept:${case.id}", enabled = golden.blocker(one) == null) {
+                ActionButton("Accept", "golden:accept:${case.id}", enabled = golden.blocker(one) == null) {
                     golden.take(one)
                 }
             }
         }
         val output = golden.report?.output.orEmpty()
-        val expected = Shot("Еталон", "$output/${case.expectedFile}", case.expectedWidth, case.expectedHeight)
-        val actual = Shot("Зараз", "$output/${case.actualFile}", case.width, case.height)
+        val expected = Shot("Golden", "$output/${case.expectedFile}", case.expectedWidth, case.expectedHeight)
+        val actual = Shot("Now", "$output/${case.actualFile}", case.width, case.height)
         val difference = Shot(
-            "Різниця",
+            "Diff",
             "$output/${case.diffFile}",
             maxOf(case.width, case.expectedWidth),
             maxOf(case.height, case.expectedHeight),
@@ -131,7 +131,7 @@ private fun DiffCase(golden: GoldenController, story: String, case: CaseResult, 
                 modifier = chromeText(AtlasTheme.failed),
             )
             CaseStatus.Orphan -> Label(
-                "еталон ${case.path} не відповідає жодній story",
+                "the golden ${case.path} matches no story",
                 align = 0f,
                 modifier = chromeText(AtlasTheme.dim),
             )
@@ -173,13 +173,13 @@ private fun describe(case: CaseResult): String = when (case.status) {
     CaseStatus.Changed -> {
         val resized = case.width != case.expectedWidth || case.height != case.expectedHeight
         val size = "${case.expectedWidth}x${case.expectedHeight} → ${case.width}x${case.height}"
-        "пікселів відрізняється: ${case.differingPixels}" + if (resized) ", розмір $size" else ""
+        "different pixels: ${case.differingPixels}" + if (resized) ", size $size" else ""
     }
-    CaseStatus.New -> "еталона ще немає"
-    CaseStatus.Error -> "не відрендерилась"
-    CaseStatus.PlayFailed -> "сценарій упав"
-    CaseStatus.Orphan -> "зайвий еталон"
-    CaseStatus.Same -> "без змін"
+    CaseStatus.New -> "no golden yet"
+    CaseStatus.Error -> "did not render"
+    CaseStatus.PlayFailed -> "script failed"
+    CaseStatus.Orphan -> "extra golden"
+    CaseStatus.Same -> "unchanged"
 }
 
 private fun chromeText(color: Color): Modifier = with(AtlasTheme) { Modifier.themedText().textColor(color, transitionMs = 0) }

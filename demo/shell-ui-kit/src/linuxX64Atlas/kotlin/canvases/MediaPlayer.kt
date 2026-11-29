@@ -49,10 +49,10 @@ import kotlinx.coroutines.delay
 private class Track(val title: String, val artist: String, val seconds: Int)
 
 private val queue = listOf(
-    Track("Нічний трамвай", "Тихі вулиці", 214),
-    Track("Дощ на підвіконні", "Тихі вулиці", 187),
-    Track("Світло з кухні", "Ранкова зміна", 243),
-    Track("Остання станція", "Ранкова зміна", 201),
+    Track("Night Tram", "Quiet Streets", 214),
+    Track("Rain on the Sill", "Quiet Streets", 187),
+    Track("Kitchen Light", "Morning Shift", 243),
+    Track("Last Stop", "Morning Shift", 201),
 )
 
 /** What is playing and where in it. */
@@ -106,7 +106,7 @@ fun MediaPlayer() {
     var liked by remember { mutableStateOf(false) }
     val track = playback.track
 
-    ShellWindow("Плеєр", Lucide.Music) {
+    ShellWindow("Player", Lucide.Music) {
         Column(spacing = 12, modifier = Modifier.hExpand()) {
             Cover(size = 200, icon = Lucide.Disc3, modifier = Modifier.align(h = Align.Center))
             Row(spacing = 8, modifier = Modifier.hExpand()) {
@@ -114,17 +114,17 @@ fun MediaPlayer() {
                     Label(track.title, align = 0f, ellipsize = true, modifier = Modifier.uFont(16).extraBold())
                     Label(track.artist, align = 0f, ellipsize = true, modifier = muted(13))
                 }
-                Toggle("Подобається", Lucide.Heart, liked) { liked = it }
+                Toggle("Like", Lucide.Heart, liked) { liked = it }
             }
             Column(spacing = 2, modifier = Modifier.hExpand()) {
                 USlider(
                     playback.position,
                     { playback.position = it },
-                    accessibleLabel = "Позиція в треку",
+                    accessibleLabel = "Position in the track",
                     range = 0f..track.seconds.toFloat(),
                     step = 1f,
                     size = USize.Sm,
-                    valueText = { "${time(it.toInt())} з ${time(track.seconds)}" },
+                    valueText = { "${time(it.toInt())} of ${time(track.seconds)}" },
                     modifier = Modifier.hExpand(),
                 )
                 Row(modifier = Modifier.hExpand()) {
@@ -134,11 +134,11 @@ fun MediaPlayer() {
                 }
             }
             Row(spacing = 8, modifier = Modifier.align(h = Align.Center)) {
-                Toggle("Перемішати", Lucide.Shuffle, playback.shuffle) { playback.shuffle = it }
-                Transport("Попередній", Lucide.SkipBack) { playback.select(playback.index - 1) }
+                Toggle("Shuffle", Lucide.Shuffle, playback.shuffle) { playback.shuffle = it }
+                Transport("Previous", Lucide.SkipBack) { playback.select(playback.index - 1) }
                 PlayButton(playback, USize.Lg)
-                Transport("Наступний", Lucide.SkipForward) { playback.select(playback.index + 1) }
-                Toggle("Повторювати", Lucide.Repeat, playback.repeat) { playback.repeat = it }
+                Transport("Next", Lucide.SkipForward) { playback.select(playback.index + 1) }
+                Toggle("Repeat", Lucide.Repeat, playback.repeat) { playback.repeat = it }
             }
             Row(spacing = 10, modifier = Modifier.hExpand()) {
                 Icon(
@@ -147,9 +147,9 @@ fun MediaPlayer() {
                     size = 16,
                     color = UTheme.tokens.colors.mutedForeground,
                 )
-                USlider(volume, { volume = it }, accessibleLabel = "Гучність плеєра", modifier = Modifier.hExpand())
+                USlider(volume, { volume = it }, accessibleLabel = "Player volume", modifier = Modifier.hExpand())
             }
-            USeparator(label = "черга")
+            USeparator(label = "queue")
             Column(spacing = 2, modifier = Modifier.hExpand()) {
                 queue.forEachIndexed { index, item ->
                     val current = index == playback.index
@@ -176,7 +176,7 @@ fun MediaPlayer() {
 fun MiniPlayer() {
     val playback = rememberPlayback()
     val track = playback.track
-    UCard(accessibleLabel = "Мініплеєр", modifier = Modifier.hExpand()) {
+    UCard(accessibleLabel = "Mini player", modifier = Modifier.hExpand()) {
         Column(spacing = 8, modifier = Modifier.hExpand()) {
             Row(spacing = 10, modifier = Modifier.hExpand()) {
                 Cover(size = 44, icon = Lucide.Music, modifier = Modifier.align(v = Align.Center))
@@ -184,13 +184,13 @@ fun MiniPlayer() {
                     Label(track.title, align = 0f, ellipsize = true, modifier = Modifier.extraBold())
                     Label(track.artist, align = 0f, ellipsize = true, modifier = muted())
                 }
-                Transport("Попередній", Lucide.SkipBack) { playback.select(playback.index - 1) }
+                Transport("Previous", Lucide.SkipBack) { playback.select(playback.index - 1) }
                 PlayButton(playback, USize.Md)
-                Transport("Наступний", Lucide.SkipForward) { playback.select(playback.index + 1) }
+                Transport("Next", Lucide.SkipForward) { playback.select(playback.index + 1) }
             }
             UProgress(
                 playback.position / track.seconds,
-                accessibleLabel = "Позиція в треку",
+                accessibleLabel = "Position in the track",
                 size = USize.Xs,
             )
         }
@@ -206,7 +206,7 @@ private fun Cover(size: Int, icon: IconRef, modifier: Modifier = Modifier) {
             .size(size, size)
             .gradient(tokens.colors.info, tokens.colors.success, angleDeg = 135f)
             .radius(tokens.radius.lg)
-            .semantics(Semantics(role = Role.Img, label = "Обкладинка"))
+            .semantics(Semantics(role = Role.Img, label = "Cover art"))
             .then(modifier),
     ) {
         // Expands downwards only: expanding sideways would widen the cover itself in a row.
@@ -220,7 +220,7 @@ private fun PlayButton(playback: Playback, size: USize) {
         onClick = { playback.playing = !playback.playing },
         size = size,
         leadingIcon = if (playback.playing) Lucide.Pause else Lucide.Play,
-        accessibleLabel = if (playback.playing) "Пауза" else "Грати",
+        accessibleLabel = if (playback.playing) "Pause" else "Play",
         modifier = Modifier.align(v = Align.Center),
     )
 }

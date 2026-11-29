@@ -39,18 +39,18 @@ class UToasterTest {
     @Test
     fun `add keeps the order and gives each toast its own id`() {
         val toaster = toaster()
-        val first = toaster.add(UToast("перша"))
-        val second = toaster.add(UToast("друга"))
+        val first = toaster.add(UToast("first"))
+        val second = toaster.add(UToast("second"))
         assertNotEquals(first, second)
-        assertEquals(listOf("перша", "друга"), toaster.toasts.map { it.title })
+        assertEquals(listOf("first", "second"), toaster.toasts.map { it.title })
     }
 
     @Test
     fun `update replaces the toast under the same id`() {
         val toaster = toaster()
-        val id = toaster.add(UToast("збірка"))
-        toaster.update(id, UToast("збірка готова"))
-        assertEquals(listOf("збірка готова"), toaster.toasts.map { it.title })
+        val id = toaster.add(UToast("build"))
+        toaster.update(id, UToast("build is ready"))
+        assertEquals(listOf("build is ready"), toaster.toasts.map { it.title })
     }
 
     @Test

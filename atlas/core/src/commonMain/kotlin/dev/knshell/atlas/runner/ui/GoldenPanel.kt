@@ -55,12 +55,12 @@ internal fun GoldenPanel(golden: GoldenController, view: ViewState) {
         if (golden.running) {
             Glance(golden.current) { view.showCheck = true }
         } else {
-            WideButton("Перевірити всі знімки", "golden:check", Lucide.Play, enabled = golden.available) {
+            WideButton("Check all snapshots", "golden:check", Lucide.Play, enabled = golden.available) {
                 view.confirmingCheck = true
             }
         }
         if (!golden.available) {
-            Message("немає налаштувань: збери атлас через Gradle", AtlasTheme.dim, "golden:unavailable")
+            Message("no settings: build the atlas with Gradle", AtlasTheme.dim, "golden:unavailable")
         }
         if (report != null && !golden.running) {
             Summary(report)
@@ -71,11 +71,11 @@ internal fun GoldenPanel(golden: GoldenController, view: ViewState) {
             }
             val stale = report.binary != golden.binaryStamp
             if (stale) {
-                Message("звіт застарів: перевір знову", AtlasTheme.changed, "golden:stale")
+                Message("report out of date: check again", AtlasTheme.changed, "golden:stale")
             }
             if (report.environmentDiffers) {
                 val changes = report.recorded!!.differencesTo(report.environment!!).joinToString("; ")
-                Message("інше середовище: $changes", AtlasTheme.changed, "golden:environment")
+                Message("different environment: $changes", AtlasTheme.changed, "golden:environment")
             }
             val filterable = storyStatuses(report).isNotEmpty()
             val acceptable = report.acceptable(AcceptScope.All).isNotEmpty()
@@ -84,7 +84,7 @@ internal fun GoldenPanel(golden: GoldenController, view: ViewState) {
                 Row(spacing = 4, modifier = Modifier.hExpand()) {
                     if (filterable) {
                         ToolButton(
-                            "лише змінені",
+                            "changed only",
                             "golden:only-changed",
                             icon = Lucide.ListFilter,
                             active = golden.onlyChanged,
@@ -93,7 +93,7 @@ internal fun GoldenPanel(golden: GoldenController, view: ViewState) {
                     Box(Modifier.weight())
                     if (acceptable) {
                         ToolButton(
-                            "Прийняти все",
+                            "Accept all",
                             "golden:accept-all",
                             icon = Lucide.CheckCheck,
                             enabled = blocker == null,
@@ -134,7 +134,7 @@ private fun Glance(check: CheckProgress?, onOpen: () -> Unit) {
         modifier = Modifier.hExpand().pointerCursor().onClick(onOpen).testTag("golden:running"),
     ) {
         Message(
-            if (check == null) "Перевірка: запуск…" else "Перевірка: ${check.done} / ${check.total}",
+            if (check == null) "Check: starting…" else "Check: ${check.done} / ${check.total}",
             AtlasTheme.accent,
             "golden:running-text",
         )
@@ -161,9 +161,9 @@ internal fun CheckBar(check: CheckProgress, tag: String) {
     }
 }
 
-/** A duration roughly: `≈ 40 с`, `≈ 6 хв`. */
+/** A duration roughly: `≈ 40 s`, `≈ 6 min`. */
 internal fun about(seconds: Long): String =
-    if (seconds < 90) "≈ $seconds с" else "≈ ${(seconds + 30) / 60} хв"
+    if (seconds < 90) "≈ $seconds s" else "≈ ${(seconds + 30) / 60} min"
 
 /** One line per kind of difference, marked as the stories in the tree are. */
 @Composable

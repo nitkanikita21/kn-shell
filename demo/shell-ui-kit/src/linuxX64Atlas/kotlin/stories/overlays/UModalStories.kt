@@ -28,10 +28,10 @@ import stories.support.sampleTokens
 private fun SampleModal(
     role: UModalRole = UModalRole.Dialog,
     dismissible: Boolean = true,
-    title: String = "Перейменувати простір",
-    description: String? = "Нову назву побачать у панелі та в перемикачі просторів.",
+    title: String = "Rename the workspace",
+    description: String? = "The new name shows in the bar and in the workspace switcher.",
     startOpen: Boolean = false,
-    confirm: String = "Зберегти",
+    confirm: String = "Save",
     confirmColor: UColor = UColor.Primary,
     extra: @Composable () -> Unit = {},
 ) {
@@ -42,8 +42,8 @@ private fun SampleModal(
         open = false
     }
     OverlayStage {
-        UButton("Відкрити", onClick = { open = true }, modifier = Modifier.testTag("trigger"))
-        Label("Відповідь: $result", align = 0f, modifier = Modifier.testTag("result"))
+        UButton("Open", onClick = { open = true }, modifier = Modifier.testTag("trigger"))
+        Label("Answer: $result", align = 0f, modifier = Modifier.testTag("result"))
     }
     UModal(
         open = open,
@@ -55,15 +55,15 @@ private fun SampleModal(
         ui = UModalUi(content = Modifier.testTag("dialog")),
         footer = {
             UButton(
-                "Скасувати",
-                onClick = { close("скасовано") },
+                "Cancel",
+                onClick = { close("cancelled") },
                 modifier = Modifier.testTag("cancel"),
                 color = UColor.Neutral,
                 variant = UVariant.Outline,
             )
             UButton(
                 confirm,
-                onClick = { close("збережено") },
+                onClick = { close("saved") },
                 modifier = Modifier.testTag("confirm"),
                 color = confirmColor,
             )
@@ -74,10 +74,10 @@ private fun SampleModal(
 }
 
 val uModalStories = group("UModal", category = "Overlays") {
-    docs("Діалог поверх вікна. Фокус лишається всередині; Escape або клік поруч закривають dismissible.")
+    docs("A dialog over the window. Focus stays inside; Escape or a click outside close a dismissible one.")
 
-    val title by string("Перейменувати простір")
-    val description by string("Нову назву побачать у панелі та в перемикачі просторів.")
+    val title by string("Rename the workspace")
+    val description by string("The new name shows in the bar and in the workspace switcher.")
     val role by enum(UModalRole.Dialog)
     val dismissible by boolean(true)
 
@@ -97,10 +97,10 @@ val uModalStories = group("UModal", category = "Overlays") {
     story("Alert dialog") {
         SampleModal(
             role = UModalRole.AlertDialog,
-            title = "Видалити простір?",
-            description = "Вікна переїдуть у перший простір.",
+            title = "Delete the workspace?",
+            description = "Its windows move to the first workspace.",
             startOpen = true,
-            confirm = "Видалити",
+            confirm = "Delete",
             confirmColor = UColor.Error,
         )
     }
@@ -132,7 +132,7 @@ val uModalStories = group("UModal", category = "Overlays") {
             press(Key.Tab)
             press(Key.Enter)
             expectAbsent("dialog")
-            expect("result").text("Відповідь: збережено")
+            expect("result").text("Answer: saved")
             expect("trigger").focused()
         },
     ) {
@@ -159,8 +159,8 @@ val uModalStories = group("UModal", category = "Overlays") {
             click("trigger")
             expect("dialog")
                 .role("dialog")
-                .name("Перейменувати простір")
-                .description("Нову назву побачать у панелі та в перемикачі просторів.")
+                .name("Rename the workspace")
+                .description("The new name shows in the bar and in the workspace switcher.")
                 .state("modal", "true")
         },
     ) {
@@ -179,11 +179,11 @@ val uModalStories = group("UModal", category = "Overlays") {
     ) {
         // The theme is chosen inside the story, whatever the environment: the open dialog follows.
         var isDark by remember { mutableStateOf(true) }
-        UTheme(sampleTokens(isDark, hue = 280f)) {
+        UTheme(sampleTokens(isDark, hue = 150f)) {
             USurface(Modifier.padding(all = 12)) {
                 SampleModal {
                     UButton(
-                        "Змінити тему",
+                        "Change theme",
                         onClick = { isDark = !isDark },
                         modifier = Modifier.testTag("switch-theme"),
                         color = UColor.Secondary,

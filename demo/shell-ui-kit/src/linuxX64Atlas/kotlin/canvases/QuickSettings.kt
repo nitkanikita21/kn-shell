@@ -47,21 +47,21 @@ import dev.knshell.uikit.theme.UTheme
 private class Device(val name: String, val detail: String, val icon: IconRef)
 
 private val networks = listOf(
-    Device("home-5G", "5 ГГц", Lucide.Wifi),
-    Device("office", "захищена", Lucide.Wifi),
-    Device("guest", "відкрита", Lucide.Wifi),
+    Device("home-5G", "5 GHz", Lucide.Wifi),
+    Device("office", "secured", Lucide.Wifi),
+    Device("guest", "open", Lucide.Wifi),
 )
 
 private val bluetoothDevices = listOf(
-    Device("Навушники", "заряд 80 %", Lucide.Headphones),
-    Device("Миша", "заряд 45 %", Lucide.Mouse),
-    Device("Телефон", "не підключено", Lucide.Smartphone),
+    Device("Headphones", "80% charged", Lucide.Headphones),
+    Device("Mouse", "45% charged", Lucide.Mouse),
+    Device("Phone", "not connected", Lucide.Smartphone),
 )
 
 private val outputs = listOf(
-    Device("Навушники", "Bluetooth", Lucide.Headphones),
-    Device("Динаміки", "вбудовані", Lucide.Speaker),
-    Device("HDMI-монітор", "DisplayPort", Lucide.Monitor),
+    Device("Headphones", "Bluetooth", Lucide.Headphones),
+    Device("Speakers", "built-in", Lucide.Speaker),
+    Device("HDMI monitor", "DisplayPort", Lucide.Monitor),
 )
 
 /** The quick settings of a shell, with the device list [expanded] open: `wifi`, `bluetooth`, `output`. */
@@ -78,25 +78,25 @@ fun QuickSettings(expanded: String? = null) {
     var gain by remember { mutableStateOf(40f) }
     var brightness by remember { mutableStateOf(80f) }
     var network by remember { mutableStateOf("home-5G") }
-    var connected by remember { mutableStateOf(setOf("Навушники", "Миша")) }
-    var output by remember { mutableStateOf("Навушники") }
+    var connected by remember { mutableStateOf(setOf("Headphones", "Mouse")) }
+    var output by remember { mutableStateOf("Headphones") }
     var open by remember { mutableStateOf(setOfNotNull(expanded)) }
 
     val wifiOn = wifi && !flight
     val bluetoothOn = bluetooth && !flight
 
     UCard(
-        accessibleLabel = "Швидкі налаштування",
+        accessibleLabel = "Quick settings",
         modifier = Modifier.hExpand(),
         header = { UserLine() },
     ) {
         Column(spacing = 14, modifier = Modifier.hExpand()) {
             Column(spacing = 8, modifier = Modifier.hExpand()) {
                 TileRow {
-                    Tile("Wi-Fi", if (wifiOn) network else "вимкнено", Lucide.Wifi, wifiOn, flight) { wifi = it }
+                    Tile("Wi-Fi", if (wifiOn) network else "off", Lucide.Wifi, wifiOn, flight) { wifi = it }
                     Tile(
                         "Bluetooth",
-                        if (bluetoothOn) "пристроїв: ${connected.size}" else "вимкнено",
+                        if (bluetoothOn) "devices: ${connected.size}" else "off",
                         if (bluetoothOn) Lucide.Bluetooth else Lucide.BluetoothOff,
                         bluetoothOn,
                         flight,
@@ -104,54 +104,54 @@ fun QuickSettings(expanded: String? = null) {
                 }
                 TileRow {
                     Tile(
-                        "Мікрофон",
-                        if (microphone) "увімкнено" else "вимкнено",
+                        "Microphone",
+                        if (microphone) "on" else "off",
                         if (microphone) Lucide.Mic else Lucide.MicOff,
                         microphone,
                     ) { microphone = it }
                     Tile(
-                        "Не турбувати",
-                        if (quiet) "увімкнено" else "вимкнено",
+                        "Do not disturb",
+                        if (quiet) "on" else "off",
                         if (quiet) Lucide.BellOff else Lucide.Bell,
                         quiet,
                     ) { quiet = it }
                 }
                 TileRow {
-                    Tile("Нічне світло", if (night) "3400 K" else "вимкнено", Lucide.Moon, night) { night = it }
-                    Tile("Режим польоту", if (flight) "увімкнено" else "вимкнено", Lucide.Plane, flight) { flight = it }
+                    Tile("Night light", if (night) "3400 K" else "off", Lucide.Moon, night) { night = it }
+                    Tile("Airplane mode", if (flight) "on" else "off", Lucide.Plane, flight) { flight = it }
                 }
             }
 
             Column(spacing = 10, modifier = Modifier.hExpand()) {
                 Level(
-                    "Гучність",
+                    "Volume",
                     if (sound) Lucide.Volume2 else Lucide.VolumeX,
                     volume,
                     { volume = it; sound = true },
                     disabled = false,
-                    muteLabel = if (sound) "Вимкнути звук" else "Увімкнути звук",
+                    muteLabel = if (sound) "Mute" else "Unmute",
                     onMute = { sound = !sound },
-                    shown = if (sound) "${volume.toInt()} %" else "без звуку",
+                    shown = if (sound) "${volume.toInt()}%" else "muted",
                 )
                 Level(
-                    "Мікрофон",
+                    "Microphone",
                     if (microphone) Lucide.Mic else Lucide.MicOff,
                     gain,
                     { gain = it },
                     disabled = !microphone,
-                    muteLabel = if (microphone) "Вимкнути мікрофон" else "Увімкнути мікрофон",
+                    muteLabel = if (microphone) "Mute microphone" else "Unmute microphone",
                     onMute = { microphone = !microphone },
-                    shown = if (microphone) "${gain.toInt()} %" else "вимкнено",
+                    shown = if (microphone) "${gain.toInt()}%" else "off",
                 )
                 Level(
-                    "Яскравість",
+                    "Brightness",
                     Lucide.Sun,
                     brightness,
                     { brightness = it },
                     disabled = false,
-                    muteLabel = "Повна яскравість",
+                    muteLabel = "Full brightness",
                     onMute = { brightness = 100f },
-                    shown = "${brightness.toInt()} %",
+                    shown = "${brightness.toInt()}%",
                 )
             }
 
@@ -159,9 +159,9 @@ fun QuickSettings(expanded: String? = null) {
 
             UAccordion(
                 listOf(
-                    UAccordionItem("wifi", "Мережі Wi-Fi", icon = Lucide.Wifi, disabled = !wifiOn),
-                    UAccordionItem("bluetooth", "Пристрої Bluetooth", icon = Lucide.Bluetooth, disabled = !bluetoothOn),
-                    UAccordionItem("output", "Вивід звуку: $output", icon = Lucide.Speaker),
+                    UAccordionItem("wifi", "Wi-Fi networks", icon = Lucide.Wifi, disabled = !wifiOn),
+                    UAccordionItem("bluetooth", "Bluetooth devices", icon = Lucide.Bluetooth, disabled = !bluetoothOn),
+                    UAccordionItem("output", "Sound output: $output", icon = Lucide.Speaker),
                 ),
                 open,
                 { open = it },
@@ -174,7 +174,7 @@ fun QuickSettings(expanded: String? = null) {
                                 device.icon,
                                 width = ROW_WIDTH,
                                 onClick = { network = device.name },
-                                trailing = if (network == device.name) "підключено" else device.detail,
+                                trailing = if (network == device.name) "connected" else device.detail,
                                 picked = network == device.name,
                             )
                         }
@@ -186,8 +186,8 @@ fun QuickSettings(expanded: String? = null) {
                                 device.icon,
                                 width = ROW_WIDTH,
                                 onClick = { connected = if (on) connected - device.name else connected + device.name },
-                                trailing = if (on) device.detail.takeUnless { it == "не підключено" } ?: "підключено"
-                                else "не підключено",
+                                trailing = if (on) device.detail.takeUnless { it == "not connected" } ?: "connected"
+                                else "not connected",
                                 picked = on,
                             )
                         }
@@ -216,18 +216,18 @@ private const val ROW_WIDTH = 276
 @Composable
 private fun UserLine() {
     Row(spacing = 8, modifier = Modifier.hExpand()) {
-        UAvatar("Анна Бойко", size = USize.Sm, modifier = Modifier.align(v = Align.Center))
-        Label("Анна", modifier = Modifier.extraBold().align(v = Align.Center))
+        UAvatar("Anna Boyko", size = USize.Sm, modifier = Modifier.align(v = Align.Center))
+        Label("Anna", modifier = Modifier.extraBold().align(v = Align.Center))
         UBadge(
-            "72 %",
+            "72%",
             leadingIcon = Lucide.BatteryMedium,
             color = UColor.Neutral,
             modifier = Modifier.align(v = Align.Center),
         )
         Box(Modifier.weight())
-        Action("Налаштування", Lucide.Settings)
-        Action("Заблокувати", Lucide.Lock)
-        Action("Вимкнути", Lucide.Power)
+        Action("Settings", Lucide.Settings)
+        Action("Lock", Lucide.Lock)
+        Action("Power off", Lucide.Power)
     }
 }
 
@@ -312,7 +312,7 @@ private fun Level(
             onValueChange,
             accessibleLabel = name,
             disabled = disabled,
-            valueText = { "${it.toInt()} %" },
+            valueText = { "${it.toInt()}%" },
             modifier = Modifier.hExpand(),
         )
         Label(shown, align = 1f, modifier = muted().width(64).align(v = Align.Center))

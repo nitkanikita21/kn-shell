@@ -101,7 +101,7 @@ fun UProgress(
         valueNow = value?.coerceIn(0f, max)?.toDouble(),
         valueMin = 0.0,
         valueMax = max.toDouble(),
-        valueText = fraction?.let { "${(it * 100).roundToInt()} %" },
+        valueText = fraction?.let { "${(it * 100).roundToInt()}%" },
         busy = true.takeIf { value == null },
     )
 

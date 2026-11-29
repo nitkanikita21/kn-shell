@@ -22,12 +22,12 @@ fun GoldenReport.acceptable(scope: AcceptScope): List<CaseResult> = cases.filter
  * environment only everything at once can be taken over, and only when everything rendered.
  */
 fun GoldenReport.acceptBlocker(scope: AcceptScope, binaryNow: String): String? = when {
-    !finished -> "перевірка ще триває"
-    binary != binaryNow -> "звіт застарів: атлас перезібрано, запусти перевірку знову"
-    environmentDiffers && scope != AcceptScope.All -> "інше середовище: можна лише «Прийняти все»"
+    !finished -> "a check is still running"
+    binary != binaryNow -> "the report is out of date: the atlas was rebuilt, run the check again"
+    environmentDiffers && scope != AcceptScope.All -> "different environment: only “Accept all” is possible"
     environmentDiffers && (count(CaseStatus.Error) > 0 || count(CaseStatus.PlayFailed) > 0) ->
-        "інше середовище, а частина story впала: спершу виправ їх"
-    acceptable(scope).isEmpty() -> "немає чого приймати"
+        "different environment and some stories failed: fix them first"
+    acceptable(scope).isEmpty() -> "nothing to accept"
     else -> null
 }
 
@@ -40,7 +40,7 @@ fun accept(report: GoldenReport, scope: AcceptScope, binaryNow: String): GoldenR
     val chosen = report.acceptable(scope)
     // Read everything first, so that a missing picture leaves the goldens as they were.
     val pictures = chosen.map { case ->
-        case to checkNotNull(readBytes("${report.output}/${case.actualFile}")) { "немає ${case.actualFile}" }
+        case to checkNotNull(readBytes("${report.output}/${case.actualFile}")) { "${case.actualFile} is missing" }
     }
     pictures.forEach { (case, picture) -> writeBytes("${report.goldens}/${case.path}", picture) }
 

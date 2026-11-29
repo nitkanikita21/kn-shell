@@ -128,13 +128,13 @@ private fun CanvasBar(service: AtlasHostService, canvas: StoryCanvas, state: Pan
         Label(canvas.title, modifier = chrome(AtlasTheme.fg).extraBold().align(v = Align.Center))
         // In a narrow window the count gives way to the buttons, as the hint does.
         Label(
-            "блоків: ${canvas.blocks.size}",
+            "blocks: ${canvas.blocks.size}",
             ellipsize = true,
             modifier = chrome(AtlasTheme.dim).align(v = Align.Center).testTag("canvas:count"),
         )
         // The hint takes the room that is left, and is cut first when there is little.
         Label(
-            "тло чи два пальці — рух · щипок — масштаб",
+            "drag or two fingers: pan · pinch: zoom",
             align = 1f,
             maxWidthChars = HINT_CHARS,
             ellipsize = true,
@@ -148,7 +148,7 @@ private fun CanvasBar(service: AtlasHostService, canvas: StoryCanvas, state: Pan
         ToolButton("−", "canvas:zoom:out", color = AtlasTheme.dim) { state.zoomBy(1 / ZOOM_STEP) }
         ToolButton("${(state.scale * 100).roundToInt()}%", "canvas:zoom:reset") { state.zoomTo(1f) }
         ToolButton("+", "canvas:zoom:in", color = AtlasTheme.dim) { state.zoomBy(ZOOM_STEP) }
-        ToolButton("вмістити все", "canvas:zoom:fit", color = AtlasTheme.dim) { state.fit() }
+        ToolButton("fit all", "canvas:zoom:fit", color = AtlasTheme.dim) { state.fit() }
         if (service.controls != null) {
             ToolButton(
                 "",
@@ -192,7 +192,7 @@ private fun Block(service: AtlasHostService, block: CanvasBlock) {
         ) {
             Label(block.title, align = 0f, modifier = chrome(AtlasTheme.fg).weight().align(v = Align.Center))
             if (content is CanvasContent.Included) {
-                ToolButton("відкрити", "canvas:open:${block.title}", color = AtlasTheme.dim) {
+                ToolButton("open", "canvas:open:${block.title}", color = AtlasTheme.dim) {
                     service.select(content.group, content.entry)
                 }
             }

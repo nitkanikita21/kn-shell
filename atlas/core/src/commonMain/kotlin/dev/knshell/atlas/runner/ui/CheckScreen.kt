@@ -67,7 +67,7 @@ internal fun CheckScreen(service: AtlasHostService, golden: GoldenController, mo
                 golden.problem?.let { Line(it, AtlasTheme.failed, "check:problem") }
                 if (golden.running) {
                     if (check == null) {
-                        Line("запуск…", AtlasTheme.dim, "golden:progress")
+                        Line("starting…", AtlasTheme.dim, "golden:progress")
                     } else {
                         Progress(check)
                         Now(golden, check)
@@ -97,17 +97,17 @@ private fun Bar(service: AtlasHostService, golden: GoldenController) {
             icon = Lucide.PanelLeft,
             color = if (view.sidebarHidden) AtlasTheme.accent else AtlasTheme.dim,
         ) { view.sidebarHidden = !view.sidebarHidden }
-        Label("Перевірка", modifier = chromeLabel(AtlasTheme.fg).extraBold().align(v = Align.Center))
+        Label("Check", modifier = chromeLabel(AtlasTheme.fg).extraBold().align(v = Align.Center))
         Label(
-            golden.lastFilter ?: "усі знімки",
+            golden.lastFilter ?: "all snapshots",
             align = 0f,
             ellipsize = true,
             modifier = chromeLabel(AtlasTheme.dim).weight().align(v = Align.Center).testTag("check:subject"),
         )
         if (golden.running) {
-            ToolButton("Зупинити", "golden:stop", icon = Lucide.Square) { golden.stop() }
+            ToolButton("Stop", "golden:stop", icon = Lucide.Square) { golden.stop() }
         } else {
-            ToolButton("Закрити", "check:close", icon = Lucide.X) { view.showCheck = false }
+            ToolButton("Close", "check:close", icon = Lucide.X) { view.showCheck = false }
         }
     }
 }
@@ -116,10 +116,10 @@ private fun Bar(service: AtlasHostService, golden: GoldenController) {
 private fun Progress(check: CheckProgress) {
     Column(spacing = 6, modifier = Modifier.hExpand()) {
         CheckBar(check, "golden:bar")
-        val left = check.secondsLeft?.let { " · ще ${about(it)}" }.orEmpty()
+        val left = check.secondsLeft?.let { " · ${about(it)} left" }.orEmpty()
         Line("${check.done} / ${check.total}$left", AtlasTheme.fg, "golden:progress")
         if (check.found.isEmpty()) {
-            Line("поки без відмінностей", AtlasTheme.dim, "golden:found")
+            Line("no differences so far", AtlasTheme.dim, "golden:found")
         } else {
             Differences(check.found)
         }
@@ -166,7 +166,7 @@ private fun Now(golden: GoldenController, check: CheckProgress) {
 private fun Outcome(service: AtlasHostService, golden: GoldenController) {
     val report = golden.report
     if (report == null) {
-        Line("ще нічого не перевірено", AtlasTheme.dim, "check:summary")
+        Line("nothing checked yet", AtlasTheme.dim, "check:summary")
         return
     }
     val filter = golden.lastFilter
@@ -202,11 +202,11 @@ private fun Found(
 ) {
     if (cases.isEmpty()) return
     Column(spacing = 8, modifier = Modifier.hExpand()) {
-        Line("Відмінності: ${cases.size}", AtlasTheme.fg, "check:count", bold = true)
+        Line("Differences: ${cases.size}", AtlasTheme.fg, "check:count", bold = true)
         Flow(spacing = 12, modifier = Modifier.hExpand()) {
             cases.take(SHOWN).forEach { case -> key(case.id) { Thumbnail(service, golden, case, output, density) } }
         }
-        if (cases.size > SHOWN) Line("і ще ${cases.size - SHOWN}", AtlasTheme.dim, "check:more")
+        if (cases.size > SHOWN) Line("and ${cases.size - SHOWN} more", AtlasTheme.dim, "check:more")
     }
 }
 

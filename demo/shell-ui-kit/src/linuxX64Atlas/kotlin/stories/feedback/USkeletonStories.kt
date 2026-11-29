@@ -12,7 +12,7 @@ import stories.support.SampleRow
 import stories.support.Samples
 
 val uSkeletonStories = group("USkeleton", category = "Feedback") {
-    docs("Місце під вміст, що ще завантажується. Пульсує, поки motion.animate увімкнено. Для скрінрідера прихований.")
+    docs("The place of content that is still loading. Pulses while motion.animate is on. Hidden from screen readers.")
 
     val fullWidth by boolean(true)
     val height by int(12, 4..48)
@@ -37,7 +37,7 @@ val uSkeletonStories = group("USkeleton", category = "Feedback") {
         },
     ) {
         Samples {
-            SampleRow("прихований від скрінрідера") {
+            SampleRow("hidden from screen readers") {
                 USkeleton(modifier = Modifier.testTag("skeleton"), width = 180)
             }
         }
@@ -45,7 +45,7 @@ val uSkeletonStories = group("USkeleton", category = "Feedback") {
 
     story("Examples") {
         Samples {
-            SampleRow("картка, що завантажується: аватар і два рядки") {
+            SampleRow("a loading card: an avatar and two lines") {
                 Row(spacing = 12) {
                     USkeleton(width = 40, height = 40, radius = 99)
                     Column(spacing = 8) {

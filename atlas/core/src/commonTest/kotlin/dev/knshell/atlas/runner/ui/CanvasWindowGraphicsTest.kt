@@ -55,7 +55,7 @@ class CanvasWindowGraphicsTest {
         settle()
 
         assertNull(service.selection.value)
-        assertEquals("блоків: 6", node("canvas:count").text)
+        assertEquals("blocks: 6", node("canvas:count").text)
         fun block(title: String) = node("canvas:block:$title").bounds
         val live = block("live")
         val beside = block("beside")

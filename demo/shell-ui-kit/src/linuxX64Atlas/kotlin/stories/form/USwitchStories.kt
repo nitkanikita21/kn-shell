@@ -47,8 +47,8 @@ private fun SampleSwitch(
 
 val uSwitchStories = group("USwitch", category = "Form") {
     docs(
-        "Перемикач, що діє одразу. Роль switch. Space, Enter і клік перемикають. Під час loading " +
-            "він зайнятий і не реагує на введення.",
+        "A switch that takes effect at once. Role switch. Space, Enter and a click toggle it. While loading" +
+            "it is busy and ignores input.",
     )
 
     val label by string("Wi-Fi")
@@ -78,14 +78,14 @@ val uSwitchStories = group("USwitch", category = "Form") {
 
     story("States", states = listOf(InteractionState.Hover, InteractionState.Focus), stateTarget = "field") {
         Samples {
-            SampleRow("вимкнено, увімкнено, фокус") {
+            SampleRow("off, on, focus") {
                 SampleSwitch(initial = false, label = "Bluetooth", modifier = Modifier.testTag("field"))
                 SampleSwitch(initial = true, label = "Wi-Fi")
             }
-            SampleRow("кольори, loading, disabled") {
-                SampleSwitch(initial = true, label = "Успіх", color = UColor.Success)
-                SampleSwitch(initial = true, label = "Зайнято", loading = true)
-                SampleSwitch(initial = false, label = "Недоступно", disabled = true)
+            SampleRow("colours, loading, disabled") {
+                SampleSwitch(initial = true, label = "Success", color = UColor.Success)
+                SampleSwitch(initial = true, label = "Busy", loading = true)
+                SampleSwitch(initial = false, label = "Unavailable", disabled = true)
             }
         }
     }
@@ -97,10 +97,10 @@ val uSwitchStories = group("USwitch", category = "Form") {
             expect("wifi").focused().checked("false")
             press(Key.Space)
             expect("wifi").checked("true")
-            expect("echo").text("Wi-Fi: увімкнено")
+            expect("echo").text("Wi-Fi: on")
             press(Key.Enter)
             expect("wifi").checked("false")
-            expect("echo").text("Wi-Fi: вимкнено")
+            expect("echo").text("Wi-Fi: off")
             // Loading ignores the keys and the click.
             press(Key.Tab)
             expect("busy").focused().checked("true")
@@ -110,7 +110,7 @@ val uSwitchStories = group("USwitch", category = "Form") {
     ) {
         var wifi by remember { mutableStateOf(false) }
         Samples {
-            SampleRow("Space і Enter перемикають") {
+            SampleRow("Space and Enter toggle") {
                 USwitch(
                     checked = wifi,
                     onCheckedChange = { wifi = it },
@@ -121,11 +121,11 @@ val uSwitchStories = group("USwitch", category = "Form") {
                     checked = true,
                     onCheckedChange = {},
                     modifier = Modifier.testTag("busy"),
-                    label = "Оновлення",
+                    label = "Updates",
                     loading = true,
                 )
             }
-            Label("Wi-Fi: ${if (wifi) "увімкнено" else "вимкнено"}", align = 0f, modifier = Modifier.testTag("echo"))
+            Label("Wi-Fi: ${if (wifi) "on" else "off"}", align = 0f, modifier = Modifier.testTag("echo"))
         }
     }
 
@@ -139,21 +139,21 @@ val uSwitchStories = group("USwitch", category = "Form") {
         },
     ) {
         Samples {
-            SampleRow("назва, стан, зайнятість, disabled") {
+            SampleRow("name, state, busy, disabled") {
                 USwitch(checked = true, onCheckedChange = {}, modifier = Modifier.testTag("on"), label = "Wi-Fi")
                 USwitch(checked = false, onCheckedChange = {}, modifier = Modifier.testTag("off"), label = "Bluetooth")
                 USwitch(
                     checked = true,
                     onCheckedChange = {},
                     modifier = Modifier.testTag("busy"),
-                    label = "Оновлення",
+                    label = "Updates",
                     loading = true,
                 )
                 USwitch(
                     checked = false,
                     onCheckedChange = {},
                     modifier = Modifier.testTag("gone"),
-                    label = "Недоступно",
+                    label = "Unavailable",
                     disabled = true,
                 )
             }
@@ -162,9 +162,9 @@ val uSwitchStories = group("USwitch", category = "Form") {
 
     story("Examples") {
         Samples {
-            SampleRow("стандарти з теми: UThemeConfig(USwitchDefaults(…))") {
+            SampleRow("defaults from the theme: UThemeConfig(USwitchDefaults(…))") {
                 UTheme(config = UThemeConfig(USwitchDefaults(color = UColor.Info, size = USize.Lg))) {
-                    SampleSwitch(initial = true, label = "Великий перемикач")
+                    SampleSwitch(initial = true, label = "A large switch")
                 }
             }
         }

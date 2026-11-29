@@ -33,9 +33,9 @@ private const val PATH_BYTES = 4096
 
 /** How the differing pictures of a case are shown. */
 enum class DiffMode(val title: String) {
-    Side("Поруч"),
-    Diff("Різниця"),
-    Flip("Перемикати"),
+    Side("Side by side"),
+    Diff("Diff"),
+    Flip("Flip"),
 }
 
 /** The worst status of every story that has something to show; stories that match are left out. */
@@ -47,14 +47,14 @@ fun storyStatuses(report: GoldenReport): Map<String, CaseStatus> {
 }
 
 private val STATUS_NAMES = listOf(
-    CaseStatus.Changed to "змінено",
-    CaseStatus.New to "нових",
-    CaseStatus.Error to "з помилкою",
-    CaseStatus.PlayFailed to "сценаріїв упало",
-    CaseStatus.Orphan to "зайвих",
+    CaseStatus.Changed to "changed",
+    CaseStatus.New to "new",
+    CaseStatus.Error to "errors",
+    CaseStatus.PlayFailed to "failed scripts",
+    CaseStatus.Orphan to "extra",
 )
 
-/** What differs after a run, one line per kind: `змінено: 2`. Empty when everything matches. */
+/** What differs after a run, one line per kind: `changed: 2`. Empty when everything matches. */
 fun differences(report: GoldenReport): List<Pair<CaseStatus, String>> = STATUS_NAMES
     .filter { report.count(it.first) > 0 }
     .map { (status, name) -> status to "$name: ${report.count(status)}" }
@@ -110,7 +110,7 @@ class CheckProgress(
 data class LiveRun(val story: String, val case: String, val control: LiveControl)
 
 /** How the message of a report of a stopped check begins. */
-internal const val STOPPED = "зупинено"
+internal const val STOPPED = "stopped"
 
 /** Cases to see before the pace says anything about the rest. */
 private const val PACE_AFTER = 3
@@ -119,7 +119,7 @@ private const val PACE_AFTER = 3
 fun summaryText(report: GoldenReport): String {
     if (!report.finished) return "${report.cases.size}/${report.total}"
     return differences(report).joinToString(" · ") { it.second }
-        .ifEmpty { "без змін: ${report.count(CaseStatus.Same)}" }
+        .ifEmpty { "unchanged: ${report.count(CaseStatus.Same)}" }
 }
 
 class GoldenController(
@@ -216,7 +216,7 @@ class GoldenController(
         if (running) return
         config.fontsProblem?.let {
             // Pictures in other fonts would all differ from the goldens.
-            problem = "перевірка неможлива: $it"
+            problem = "cannot check: $it"
             return
         }
         running = true
@@ -267,7 +267,7 @@ class GoldenController(
                         // The kill may have cut the file short: then the last report read counts.
                         stopRequested -> stopped(previous, done ?: seen, config, output)
                         else -> {
-                            problem = "прогін не завершився (код ${child.exitStatus}), деталі у виводі атласу"
+                            problem = "the run did not finish (exit code ${child.exitStatus}), see the output of the atlas"
                             report ?: previous
                         }
                     }
@@ -322,7 +322,7 @@ class GoldenController(
         if (partial == null || partial.cases.isEmpty()) return previous
         val done = partial.cases.map { it.caseId() }.distinct().size
         val merged = mergeReports(previous, partial, config.goldens, config.output, byCase = true)
-            .copy(finished = true, message = "$STOPPED: перевірено $done з ${partial.total}")
+            .copy(finished = true, message = "$STOPPED: checked $done of ${partial.total}")
         return keep(merged, partial, from)
     }
 
@@ -345,8 +345,8 @@ class GoldenController(
 
     /** Why [scope] cannot be accepted now, or `null` when it can. */
     fun blocker(scope: AcceptScope): String? = when {
-        running -> "перевірка ще триває"
-        else -> report?.acceptBlocker(scope, binaryStamp) ?: if (report == null) "ще нічого не перевірено" else null
+        running -> "a check is still running"
+        else -> report?.acceptBlocker(scope, binaryStamp) ?: if (report == null) "nothing checked yet" else null
     }
 
     /** Makes the new pictures of [scope] the goldens. */

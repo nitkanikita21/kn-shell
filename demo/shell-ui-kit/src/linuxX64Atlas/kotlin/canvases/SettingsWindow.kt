@@ -33,11 +33,11 @@ import dev.knshell.uikit.core.USize
 import dev.knshell.uikit.core.UVariant
 
 private val sections = listOf(
-    UTabItem("appearance", "Вигляд", icon = Lucide.Palette),
-    UTabItem("sound", "Звук", icon = Lucide.Volume2),
-    UTabItem("notifications", "Сповіщення", icon = Lucide.Bell),
-    UTabItem("power", "Живлення", icon = Lucide.BatteryMedium),
-    UTabItem("about", "Про систему", icon = Lucide.Info),
+    UTabItem("appearance", "Appearance", icon = Lucide.Palette),
+    UTabItem("sound", "Sound", icon = Lucide.Volume2),
+    UTabItem("notifications", "Notifications", icon = Lucide.Bell),
+    UTabItem("power", "Power", icon = Lucide.BatteryMedium),
+    UTabItem("about", "About", icon = Lucide.Info),
 )
 
 /** A window of settings, opened on the [section] with that id. */
@@ -45,7 +45,7 @@ private val sections = listOf(
 fun SettingsWindow(section: String = "appearance") {
     var selected by remember { mutableStateOf(section) }
     ShellWindow(
-        title = "Налаштування",
+        title = "Settings",
         icon = Lucide.Settings,
         actions = {
             UButton(
@@ -54,7 +54,7 @@ fun SettingsWindow(section: String = "appearance") {
                 color = UColor.Neutral,
                 size = USize.Sm,
                 leadingIcon = Lucide.X,
-                accessibleLabel = "Закрити налаштування",
+                accessibleLabel = "Close settings",
             )
         },
     ) {
@@ -63,7 +63,7 @@ fun SettingsWindow(section: String = "appearance") {
             selected,
             { selected = it },
             orientation = UOrientation.Vertical,
-            accessibleLabel = "Розділи налаштувань",
+            accessibleLabel = "Settings sections",
             modifier = Modifier.hExpand(),
         ) { item ->
             Column(spacing = 14, modifier = Modifier.hExpand()) {
@@ -87,57 +87,57 @@ private fun Appearance() {
     var animations by remember { mutableStateOf(true) }
     var wallpaperColors by remember { mutableStateOf(true) }
     SettingGroup(
-        "Тема",
+        "Theme",
         listOf(
             {
                 URadioGroup(
                     listOf(
-                        URadioItem("light", "Світла"),
-                        URadioItem("dark", "Темна"),
-                        URadioItem("auto", "За часом доби", description = "Темна після заходу сонця"),
+                        URadioItem("light", "Light"),
+                        URadioItem("dark", "Dark"),
+                        URadioItem("auto", "By time of day", description = "Dark after sunset"),
                     ),
                     mode,
                     { mode = it },
-                    legend = "Режим",
+                    legend = "Mode",
                 )
             },
             {
-                SettingRow("Кольори зі шпалер", "Палітра оновлюється разом із шпалерами") {
-                    USwitch(wallpaperColors, { wallpaperColors = it }, accessibleLabel = "Кольори зі шпалер")
+                SettingRow("Colours from the wallpaper", "The palette changes with the wallpaper") {
+                    USwitch(wallpaperColors, { wallpaperColors = it }, accessibleLabel = "Colours from the wallpaper")
                 }
             },
         ),
     )
     SettingGroup(
-        "Текст і рух",
+        "Text and motion",
         listOf(
             {
-                SettingRow("Шрифт") {
+                SettingRow("Font") {
                     USelect(
                         listOf("Adwaita Sans", "Inter", "JetBrains Mono"),
                         font,
                         { font = it },
                         label = { it },
-                        accessibleLabel = "Шрифт",
+                        accessibleLabel = "Font",
                     )
                 }
             },
             {
-                SettingRow("Масштаб", "${scale.toInt()} %") {
+                SettingRow("Scale", "${scale.toInt()}%") {
                     USlider(
                         scale,
                         { scale = it },
-                        accessibleLabel = "Масштаб",
+                        accessibleLabel = "Scale",
                         range = 75f..200f,
                         step = 25f,
-                        valueText = { "${it.toInt()} %" },
+                        valueText = { "${it.toInt()}%" },
                         modifier = Modifier.width(200),
                     )
                 }
             },
             {
-                SettingRow("Анімації") {
-                    USwitch(animations, { animations = it }, accessibleLabel = "Анімації")
+                SettingRow("Animations") {
+                    USwitch(animations, { animations = it }, accessibleLabel = "Animations")
                 }
             },
         ),
@@ -146,65 +146,65 @@ private fun Appearance() {
 
 @Composable
 private fun Sound() {
-    var output by remember { mutableStateOf<String?>("Навушники") }
-    var input by remember { mutableStateOf<String?>("Вбудований мікрофон") }
+    var output by remember { mutableStateOf<String?>("Headphones") }
+    var input by remember { mutableStateOf<String?>("Built-in microphone") }
     var volume by remember { mutableStateOf(65f) }
     var gain by remember { mutableStateOf(40f) }
     var noise by remember { mutableStateOf(true) }
     SettingGroup(
-        "Вихід",
+        "Output",
         listOf(
             {
-                SettingRow("Пристрій") {
+                SettingRow("Device") {
                     USelect(
-                        listOf("Навушники", "Динаміки", "HDMI-монітор"),
+                        listOf("Headphones", "Speakers", "HDMI monitor"),
                         output,
                         { output = it },
                         label = { it },
-                        accessibleLabel = "Пристрій виводу",
+                        accessibleLabel = "Output device",
                     )
                 }
             },
             {
-                SettingRow("Гучність", "${volume.toInt()} %") {
-                    USlider(volume, { volume = it }, accessibleLabel = "Гучність виводу", modifier = Modifier.width(200))
+                SettingRow("Volume", "${volume.toInt()}%") {
+                    USlider(volume, { volume = it }, accessibleLabel = "Output volume", modifier = Modifier.width(200))
                 }
             },
         ),
     )
     SettingGroup(
-        "Вхід",
+        "Input",
         listOf(
             {
-                SettingRow("Пристрій") {
+                SettingRow("Device") {
                     USelect(
-                        listOf("Вбудований мікрофон", "USB-мікрофон"),
+                        listOf("Built-in microphone", "USB microphone"),
                         input,
                         { input = it },
                         label = { it },
-                        accessibleLabel = "Пристрій введення",
+                        accessibleLabel = "Input device",
                     )
                 }
             },
             {
-                SettingRow("Чутливість", "${gain.toInt()} %") {
-                    USlider(gain, { gain = it }, accessibleLabel = "Чутливість мікрофона", modifier = Modifier.width(200))
+                SettingRow("Sensitivity", "${gain.toInt()}%") {
+                    USlider(gain, { gain = it }, accessibleLabel = "Microphone sensitivity", modifier = Modifier.width(200))
                 }
             },
             {
                 // Made-up signal: the level a microphone would report.
-                SettingRow("Рівень сигналу") {
+                SettingRow("Signal level") {
                     UProgress(
                         gain / 100f * 0.8f,
-                        accessibleLabel = "Рівень сигналу мікрофона",
+                        accessibleLabel = "Microphone signal level",
                         color = UColor.Success,
                         modifier = Modifier.width(200),
                     )
                 }
             },
             {
-                SettingRow("Прибирати шум", "Трохи навантажує процесор") {
-                    USwitch(noise, { noise = it }, accessibleLabel = "Прибирати шум")
+                SettingRow("Noise suppression", "Uses a little more CPU") {
+                    USwitch(noise, { noise = it }, accessibleLabel = "Noise suppression")
                 }
             },
         ),
@@ -214,36 +214,36 @@ private fun Sound() {
 @Composable
 private fun NotificationSettings() {
     var quiet by remember { mutableStateOf(false) }
-    var allowed by remember { mutableStateOf(setOf("Чат", "Пошта", "Календар")) }
+    var allowed by remember { mutableStateOf(setOf("Chat", "Mail", "Calendar")) }
     var position by remember { mutableStateOf("top") }
     SettingGroup(
-        "Загальні",
+        "General",
         listOf(
             {
-                SettingRow("Не турбувати", "Показувати лише термінові") {
-                    USwitch(quiet, { quiet = it }, accessibleLabel = "Не турбувати")
+                SettingRow("Do not disturb", "Show urgent ones only") {
+                    USwitch(quiet, { quiet = it }, accessibleLabel = "Do not disturb")
                 }
             },
             {
                 URadioGroup(
-                    listOf(URadioItem("top", "Згори праворуч"), URadioItem("bottom", "Знизу праворуч")),
+                    listOf(URadioItem("top", "Top right"), URadioItem("bottom", "Bottom right")),
                     position,
                     { position = it },
-                    legend = "Де показувати",
+                    legend = "Position",
                 )
             },
         ),
     )
     SettingGroup(
-        "Програми",
-        listOf("Чат", "Пошта", "Календар", "Оновлення").map { app ->
+        "Apps",
+        listOf("Chat", "Mail", "Calendar", "Updates").map { app ->
             {
                 SettingRow(app) {
                     USwitch(
                         app in allowed,
                         { on -> allowed = if (on) allowed + app else allowed - app },
                         disabled = quiet,
-                        accessibleLabel = "Сповіщення: $app",
+                        accessibleLabel = "Notifications: $app",
                     )
                 }
             }
@@ -254,52 +254,52 @@ private fun NotificationSettings() {
 @Composable
 private fun Power() {
     var profile by remember { mutableStateOf("balanced") }
-    var sleep by remember { mutableStateOf<String?>("15 хвилин") }
+    var sleep by remember { mutableStateOf<String?>("15 minutes") }
     var dim by remember { mutableStateOf(true) }
     SettingGroup(
-        "Акумулятор",
+        "Battery",
         listOf(
             {
-                SettingRow("Заряд 72 %", "Приблизно 4 год 10 хв") {
-                    UProgress(0.72f, accessibleLabel = "Заряд акумулятора", modifier = Modifier.width(200))
+                SettingRow("72% charged", "About 4 h 10 min") {
+                    UProgress(0.72f, accessibleLabel = "Battery charge", modifier = Modifier.width(200))
                 }
             },
         ),
     )
     SettingGroup(
-        "Режим",
+        "Mode",
         listOf(
             {
                 URadioGroup(
                     listOf(
-                        URadioItem("saver", "Ощадний", description = "Довше без розетки"),
-                        URadioItem("balanced", "Збалансований"),
-                        URadioItem("performance", "Продуктивний", description = "Гучніші вентилятори"),
+                        URadioItem("saver", "Power saver", description = "Longer without a socket"),
+                        URadioItem("balanced", "Balanced"),
+                        URadioItem("performance", "Performance", description = "Louder fans"),
                     ),
                     profile,
                     { profile = it },
-                    legend = "Профіль живлення",
+                    legend = "Power profile",
                 )
             },
         ),
     )
     SettingGroup(
-        "Екран",
+        "Screen",
         listOf(
             {
-                SettingRow("Присипляти через") {
+                SettingRow("Suspend after") {
                     USelect(
-                        listOf("5 хвилин", "15 хвилин", "30 хвилин", "Ніколи"),
+                        listOf("5 minutes", "15 minutes", "30 minutes", "Never"),
                         sleep,
                         { sleep = it },
                         label = { it },
-                        accessibleLabel = "Присипляти через",
+                        accessibleLabel = "Suspend after",
                     )
                 }
             },
             {
-                SettingRow("Пригасати перед сном") {
-                    USwitch(dim, { dim = it }, accessibleLabel = "Пригасати перед сном")
+                SettingRow("Dim before sleep") {
+                    USwitch(dim, { dim = it }, accessibleLabel = "Dim before sleep")
                 }
             },
         ),
@@ -309,23 +309,23 @@ private fun Power() {
 @Composable
 private fun About() {
     SettingGroup(
-        "Комп'ютер",
+        "Computer",
         listOf(
-            "Система" to "Arch Linux",
-            "Ядро" to "Linux 7.1",
-            "Процесор" to "8 ядер, 16 потоків",
-            "Пам'ять" to "32 ГБ",
+            "System" to "Arch Linux",
+            "Kernel" to "Linux 7.1",
+            "Processor" to "8 cores, 16 threads",
+            "Memory" to "32 GB",
         ).map { (name, value) -> { SettingRow(name) { Label(value, modifier = muted(13)) } } },
     )
     SettingGroup(
-        "Шел",
+        "Shell",
         listOf(
             {
-                SettingRow("kn-shell", "Приклад на kn-shell UI kit") {
-                    UBadge("Актуальна версія", color = UColor.Success, leadingIcon = Lucide.Check)
+                SettingRow("kn-shell", "An example on the kn-shell UI kit") {
+                    UBadge("Up to date", color = UColor.Success, leadingIcon = Lucide.Check)
                 }
             },
-            { SettingRow("Пошук налаштувань") { UKbd(listOf("Super", "I")) } },
+            { SettingRow("Search settings") { UKbd(listOf("Super", "I")) } },
         ),
     )
 }

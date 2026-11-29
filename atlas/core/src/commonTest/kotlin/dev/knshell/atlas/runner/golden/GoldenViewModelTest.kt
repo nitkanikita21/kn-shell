@@ -32,9 +32,9 @@ class GoldenViewModelTest {
 
     @Test
     fun `the summary names what differs`() {
-        assertEquals("без змін: 1", summaryText(report("G/A" to CaseStatus.Same)))
+        assertEquals("unchanged: 1", summaryText(report("G/A" to CaseStatus.Same)))
         assertEquals(
-            "змінено: 1 · нових: 1",
+            "changed: 1 · new: 1",
             summaryText(report("G/A" to CaseStatus.Changed, "G/B" to CaseStatus.New)),
         )
         assertEquals("1/1", summaryText(report("G/A" to CaseStatus.Same, finished = false)))
