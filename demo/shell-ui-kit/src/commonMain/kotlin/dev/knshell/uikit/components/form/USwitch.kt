@@ -72,7 +72,7 @@ private const val DESCRIPTION_GAP = 2
  * A setting that takes effect at once, on or off. Space, Enter and a click toggle it. While
  * [loading] it says it is busy and ignores input.
  *
- * It needs a [label] or an [accessibleLabel]. The track is drawn by the kit, so [color] paints the
+ * A screen reader hears [accessibleLabel], else [label]. The track is drawn by the kit, so [color] paints the
  * track when it is on.
  */
 @Composable
@@ -89,7 +89,6 @@ fun USwitch(
     accessibleLabel: String? = null,
     ui: USwitchUi = USwitchUi(),
 ) {
-    require(label != null || accessibleLabel != null) { "a USwitch needs a label or an accessibleLabel" }
     val tokens = UTheme.tokens
     val themed = uSwitchDefaults().ui
     val set = tokens.colors.colorSet(color)

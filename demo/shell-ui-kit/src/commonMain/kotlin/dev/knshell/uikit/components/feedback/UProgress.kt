@@ -70,7 +70,7 @@ private fun USize.trackHeight(): Int = when (this) {
 @Composable
 fun UProgress(
     value: Float?,
-    accessibleLabel: String,
+    accessibleLabel: String? = null,
     modifier: Modifier = Modifier,
     max: Float = 1f,
     color: UColor = uProgressDefaults().color,

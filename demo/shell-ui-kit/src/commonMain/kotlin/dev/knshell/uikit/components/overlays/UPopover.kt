@@ -51,7 +51,7 @@ fun uPopoverDefaults(): UPopoverDefaults = UTheme.config.find() ?: UPopoverDefau
 fun UPopover(
     open: Boolean,
     onOpenChange: (Boolean) -> Unit,
-    accessibleLabel: String,
+    accessibleLabel: String? = null,
     modifier: Modifier = Modifier,
     side: USide = uPopoverDefaults().side,
     align: UAlign = uPopoverDefaults().align,

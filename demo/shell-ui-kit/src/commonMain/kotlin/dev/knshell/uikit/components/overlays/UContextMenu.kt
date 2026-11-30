@@ -31,17 +31,16 @@ import dev.knshell.uikit.theme.UTheme
  * because a context menu opens only from those gestures. Enter, Space or a click on an item run it and
  * close the menu; Escape or Tab closes it, and the focus goes back to the content.
  *
- * [accessibleLabel] names the menu for assistive technology and is required.
+ * [accessibleLabel] names the menu for assistive technology.
  */
 @Composable
 fun UContextMenu(
     items: List<List<UMenuItem>>,
     modifier: Modifier = Modifier,
-    accessibleLabel: String,
+    accessibleLabel: String? = null,
     ui: UDropdownMenuUi = UDropdownMenuUi(),
     content: @Composable (UTrigger) -> Unit,
 ) {
-    require(accessibleLabel.isNotBlank()) { "a UContextMenu needs an accessibleLabel" }
     val themed = uDropdownMenuDefaults().ui
     var open by remember { mutableStateOf(false) }
     var session by remember { mutableStateOf(0) }

@@ -67,7 +67,7 @@ fun uToolbarDefaults(): UToolbarDefaults = UTheme.config.find() ?: UToolbarDefau
 @Composable
 fun UToolbar(
     items: List<List<UToolbarItem>>,
-    accessibleLabel: String,
+    accessibleLabel: String? = null,
     modifier: Modifier = Modifier,
     size: USize = uToolbarDefaults().size,
     ui: UToolbarUi = UToolbarUi(),

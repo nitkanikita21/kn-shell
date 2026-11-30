@@ -56,10 +56,12 @@ fun UBadge(
 - Lists are data (`items: List<U…Item>`) plus a content slot.
 - Slots merge in the order “theme → variant → `defaults.ui` → the instance's `ui` → `modifier`”; the
   later modifier wins: `.….then(themed.base).then(ui.base).then(modifier)`.
-- `accessibleLabel` is required where there is no visible text (`require` with an explanation).
+- `accessibleLabel` is optional everywhere: a component never fails for the lack of a name. It takes
+  the name from what is there already (visible text, a form field, a placeholder, a tooltip). Its
+  stories still give every control a name and check it.
 - Texts a screen reader hears that the caller does not pass (“Close”, for example) live in `Defaults`.
 - Only components, their types and the theme are public. Everything else is `private` or `internal`.
-- KDoc on a component: what it does, which keys it takes, when `accessibleLabel` is needed.
+- KDoc on a component: what it does, which keys it takes, where its name comes from.
 
 ## Theme
 

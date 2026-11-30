@@ -70,7 +70,7 @@ private const val MIN_TEXT_WIDTH = 240
  * A text field of several lines, [rows] lines tall; longer text scrolls inside it. Enter starts a new
  * line and Tab leaves the field. [placeholder] is shown while [value] is empty; a click on it moves the
  * focus into the field. Inside a `UFormField` the field takes its name from there; elsewhere
- * [accessibleLabel] is required.
+ * [accessibleLabel] names it, else its placeholder.
  */
 @Composable
 fun UTextarea(
@@ -87,10 +87,9 @@ fun UTextarea(
     ui: UTextareaUi = UTextareaUi(),
 ) {
     require(rows >= 1) { "rows $rows is below 1" }
-    require(accessibleLabel != null || LocalUField.current != null) {
-        "a UTextarea outside a UFormField needs an accessibleLabel"
-    }
     val tokens = UTheme.tokens
+    // With no name and no field around it to give one, the placeholder names the text area.
+    val unnamed = placeholder.takeIf { LocalUField.current == null && it.isNotBlank() }
     val themed = uTextareaDefaults().ui
     val set = tokens.colors.colorSet(color)
     val metrics = size.metrics
@@ -131,7 +130,7 @@ fun UTextarea(
                     .uFieldControl(
                         Semantics(
                             role = Role.TextBox,
-                            label = accessibleLabel,
+                            label = accessibleLabel ?: unnamed,
                             disabled = true.takeIf { disabled },
                             invalid = true.takeIf { invalid },
                         ),

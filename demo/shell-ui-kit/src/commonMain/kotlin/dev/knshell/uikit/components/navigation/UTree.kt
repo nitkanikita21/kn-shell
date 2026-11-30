@@ -121,7 +121,7 @@ fun <T : Any> UTree(
     onExpandedChange: (Set<T>) -> Unit,
     selected: T?,
     onSelect: (T) -> Unit,
-    accessibleLabel: String,
+    accessibleLabel: String? = null,
     modifier: Modifier = Modifier,
     color: UColor = uTreeDefaults().color,
     ui: UTreeUi = UTreeUi(),

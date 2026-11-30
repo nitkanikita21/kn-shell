@@ -88,8 +88,8 @@ internal fun <T> uComboboxMatches(items: List<T>, query: String, value: T?, labe
  * The focus stays in the field. Down opens the list, or moves the highlight down; Up moves it up;
  * Enter picks the highlighted item and closes the list; Escape closes the list, and a second Escape
  * clears the text (the value stays until another item is picked). Tab closes the list and goes on.
- * Clicking an item picks it. Without a visible text, the field needs [accessibleLabel], unless a
- * `UFormField` names it.
+ * Clicking an item picks it. A `UFormField` names the field; elsewhere [accessibleLabel] does, else
+ * the placeholder.
  */
 @Composable
 fun <T : Any> UCombobox(
@@ -106,9 +106,6 @@ fun <T : Any> UCombobox(
     accessibleLabel: String? = null,
     ui: UComboboxUi = UComboboxUi(),
 ) {
-    require(accessibleLabel != null || LocalUField.current != null) {
-        "a UCombobox outside a UFormField needs an accessibleLabel"
-    }
     val tokens = UTheme.tokens
     val defaults = uComboboxDefaults()
     val themed = defaults.ui
@@ -200,7 +197,7 @@ fun <T : Any> UCombobox(
                     .semantics(
                         Semantics(
                             role = Role.ListBox,
-                            label = accessibleLabel,
+                            label = accessibleLabel ?: placeholder.takeIf { field == null && it.isNotBlank() },
                             labelledBy = if (accessibleLabel == null) field?.label else null,
                         ),
                     )

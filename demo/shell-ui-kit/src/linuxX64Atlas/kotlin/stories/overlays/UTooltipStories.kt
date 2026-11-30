@@ -125,6 +125,34 @@ val uTooltipStories = group("UTooltip", category = "Overlays") {
         SampleTooltip("Copy")
     }
 
+    story(
+        "Names an icon button",
+        play = Play {
+            // Without a label of its own the button takes the text of the tooltip as its name,
+            expect("icon").role("button").name("Paste").description(null)
+            // and a button that has a name keeps it, with the tooltip as its description.
+            expect("named").name("Copy the link").description("Copy")
+        },
+    ) {
+        SampleRow("an icon button needs no accessibleLabel inside a tooltip") {
+            UTooltip("Paste") { trigger ->
+                UButton(
+                    onClick = trigger.onClick,
+                    modifier = Modifier.testTag("icon").then(trigger.modifier),
+                    leadingIcon = Lucide.Clipboard,
+                )
+            }
+            UTooltip("Copy") { trigger ->
+                UButton(
+                    onClick = trigger.onClick,
+                    modifier = Modifier.testTag("named").then(trigger.modifier),
+                    leadingIcon = Lucide.Copy,
+                    accessibleLabel = "Copy the link",
+                )
+            }
+        }
+    }
+
     story("Examples") {
         Samples {
             SampleRow("below, no delay, with keys") {

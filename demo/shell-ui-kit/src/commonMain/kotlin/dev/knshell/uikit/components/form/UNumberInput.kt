@@ -77,7 +77,7 @@ private const val PAGE_STEPS = 10
  * Page Up and Page Down by ten steps, Home and End go to [min] and [max]. Typed text is applied as
  * soon as it reads as a whole number in range; until then the field keeps the text, and Enter puts
  * the value back into it. Inside a `UFormField` the field takes its name from there; elsewhere
- * [accessibleLabel] is required.
+ * [accessibleLabel] names it.
  */
 @Composable
 fun UNumberInput(
@@ -95,9 +95,6 @@ fun UNumberInput(
 ) {
     require(min <= max) { "min $min is above max $max" }
     require(step > 0) { "step $step is not positive" }
-    require(accessibleLabel != null || LocalUField.current != null) {
-        "a UNumberInput outside a UFormField needs an accessibleLabel"
-    }
     val tokens = UTheme.tokens
     val defaults = uNumberInputDefaults()
     val themed = defaults.ui

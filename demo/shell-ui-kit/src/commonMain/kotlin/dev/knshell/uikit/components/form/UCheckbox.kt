@@ -66,8 +66,8 @@ private const val DESCRIPTION_GAP = 2
  * An independent yes or no, with a mixed state for a group of things. Space toggles it, and so does
  * a click; Enter does not, it is left to the form. [UChecked.Mixed] and [UChecked.Off] turn it on.
  *
- * It needs a [label] or an [accessibleLabel]. Inside a `UFormField` the field's name and message
- * are attached as well.
+ * A screen reader hears [accessibleLabel], else [label]. Inside a `UFormField` the field's name and
+ * message are attached as well.
  */
 @Composable
 fun UCheckbox(
@@ -82,7 +82,6 @@ fun UCheckbox(
     accessibleLabel: String? = null,
     ui: UCheckboxUi = UCheckboxUi(),
 ) {
-    require(label != null || accessibleLabel != null) { "a UCheckbox needs a label or an accessibleLabel" }
     val tokens = UTheme.tokens
     val themed = uCheckboxDefaults().ui
     val set = tokens.colors.colorSet(color)

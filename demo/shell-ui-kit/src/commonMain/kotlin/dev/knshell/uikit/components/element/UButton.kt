@@ -1,6 +1,7 @@
 package dev.knshell.uikit.components.element
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import dev.knshell.compose.Align
 import dev.knshell.compose.Button
 import dev.knshell.compose.Icon
@@ -26,6 +27,7 @@ import dev.knshell.uikit.core.uFocusRing
 import dev.knshell.uikit.core.uFont
 import dev.knshell.uikit.core.uVariant
 import dev.knshell.uikit.core.variantStyle
+import dev.knshell.uikit.overlay.LocalUTooltipName
 import dev.knshell.uikit.theme.UComponentDefaults
 import dev.knshell.uikit.theme.UTheme
 
@@ -51,8 +53,9 @@ fun uButtonDefaults(): UButtonDefaults = UTheme.config.find() ?: UButtonDefaults
 /**
  * An action. Enter, Space or a click run [onClick].
  *
- * A button without visible text (only icons) needs [accessibleLabel]. While [loading] it stays
- * focusable, says it is busy and ignores clicks; a [disabled] one takes no input at all.
+ * A button without visible text (only icons) is named by [accessibleLabel], else by the `UTooltip`
+ * around it. While [loading] it stays focusable, says it is busy and ignores clicks; a [disabled]
+ * one takes no input at all.
  * [content] adds widgets after the label.
  */
 @Composable
@@ -72,7 +75,14 @@ fun UButton(
     content: (@Composable () -> Unit)? = null,
 ) {
     val iconOnly = label == null && content == null
-    require(!iconOnly || accessibleLabel != null) { "a UButton without text needs an accessibleLabel" }
+    // A button with nothing to read takes the text of the tooltip around it as its name.
+    val tooltip = LocalUTooltipName.current.takeIf { iconOnly && accessibleLabel == null }
+    if (tooltip != null) {
+        DisposableEffect(tooltip) {
+            tooltip.taken = true
+            onDispose { tooltip.taken = false }
+        }
+    }
     val tokens = UTheme.tokens
     val themed = uButtonDefaults().ui
     val style = tokens.colors.variantStyle(color, variant)
@@ -95,7 +105,7 @@ fun UButton(
             .enabled(!disabled)
             .semantics(
                 Semantics(
-                    label = accessibleLabel ?: label,
+                    label = accessibleLabel ?: label ?: tooltip?.text,
                     disabled = true.takeIf { disabled },
                     busy = true.takeIf { loading },
                 ),

@@ -68,7 +68,7 @@ fun UMeter(
     critical: Float? = null,
     color: UColor = uMeterDefaults().color,
     size: USize = uMeterDefaults().size,
-    accessibleLabel: String,
+    accessibleLabel: String? = null,
     valueText: String? = null,
     ui: UMeterUi = UMeterUi(),
 ) {

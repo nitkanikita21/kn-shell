@@ -59,7 +59,7 @@ private const val PAGE_FRACTION = 0.1f
 fun USlider(
     value: Float,
     onValueChange: (Float) -> Unit,
-    accessibleLabel: String,
+    accessibleLabel: String? = null,
     modifier: Modifier = Modifier,
     range: ClosedFloatingPointRange<Float> = 0f..100f,
     step: Float = 1f,

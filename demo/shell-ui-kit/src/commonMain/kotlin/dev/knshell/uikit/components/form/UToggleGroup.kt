@@ -84,7 +84,7 @@ fun <T : Any> UToggleGroup(
     items: List<UToggleItem<T>>,
     selected: T,
     onSelect: (T) -> Unit,
-    accessibleLabel: String,
+    accessibleLabel: String? = null,
     modifier: Modifier = Modifier,
     color: UColor = uToggleGroupDefaults().color,
     size: USize = uToggleGroupDefaults().size,

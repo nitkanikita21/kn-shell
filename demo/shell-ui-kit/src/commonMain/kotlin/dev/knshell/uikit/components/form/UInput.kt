@@ -67,8 +67,8 @@ private const val MIN_TEXT_WIDTH = 240
  * the text uses (letters, Backspace, arrows, Enter) stay with it. Escape is not caught.
  *
  * The field is coloured by [color] while the focus is inside it, and red when [invalid]. Inside a
- * `UFormField` the field takes its name, help and error from there; elsewhere [accessibleLabel] is
- * required. [modifier] goes to the text entry, where the test tag belongs.
+ * `UFormField` the field takes its name, help and error from there; elsewhere [accessibleLabel] names
+ * it, else its placeholder. [modifier] goes to the text entry, where the test tag belongs.
  */
 @Composable
 fun UInput(
@@ -86,10 +86,9 @@ fun UInput(
     accessibleLabel: String? = null,
     ui: UInputUi = UInputUi(),
 ) {
-    require(accessibleLabel != null || LocalUField.current != null) {
-        "a UInput outside a UFormField needs an accessibleLabel"
-    }
     val tokens = UTheme.tokens
+    // With no name and no field around it to give one, the placeholder names the entry.
+    val unnamed = placeholder.takeIf { LocalUField.current == null && it.isNotBlank() }
     val themed = uInputDefaults().ui
     val set = tokens.colors.colorSet(color)
     val metrics = size.metrics
@@ -134,7 +133,7 @@ fun UInput(
                 .uFieldControl(
                     Semantics(
                         role = Role.TextBox,
-                        label = accessibleLabel,
+                        label = accessibleLabel ?: unnamed,
                         disabled = true.takeIf { disabled },
                         invalid = true.takeIf { invalid },
                     ),

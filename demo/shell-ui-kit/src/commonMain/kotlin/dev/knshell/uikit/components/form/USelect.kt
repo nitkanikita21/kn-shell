@@ -89,8 +89,8 @@ private const val LIST_GAP = 2
  * Enter, Space and a click open it, as do Down and Up. Inside the list the arrows and Home and End
  * move the active option, a letter jumps to the next option whose label starts with it, Enter or
  * Space choose it and close the list, and Tab chooses the active option and goes on from the
- * trigger. Escape closes without a change. Without a visible text, the trigger needs
- * [accessibleLabel], unless a `UFormField` names it.
+ * trigger. Escape closes without a change. A `UFormField` names the trigger; elsewhere
+ * [accessibleLabel] does, else the placeholder.
  */
 @Composable
 fun <T : Any> USelect(
@@ -107,9 +107,6 @@ fun <T : Any> USelect(
     accessibleLabel: String? = null,
     ui: USelectUi = USelectUi(),
 ) {
-    require(accessibleLabel != null || LocalUField.current != null) {
-        "a USelect outside a UFormField needs an accessibleLabel"
-    }
     val tokens = UTheme.tokens
     val themed = uSelectDefaults().ui
     val metrics = size.metrics
@@ -150,7 +147,7 @@ fun <T : Any> USelect(
                     .semantics(
                         Semantics(
                             role = Role.ListBox,
-                            label = accessibleLabel,
+                            label = accessibleLabel ?: placeholder.takeIf { field == null && it.isNotBlank() },
                             labelledBy = if (accessibleLabel == null) field?.label else null,
                         ),
                     )
@@ -190,7 +187,7 @@ fun <T : Any> USelect(
                     .uFieldControl(
                         Semantics(
                             role = Role.Combobox,
-                            label = accessibleLabel,
+                            label = accessibleLabel ?: placeholder.takeIf { field == null && it.isNotBlank() },
                             valueText = text,
                             expanded = open,
                             hasPopup = true,

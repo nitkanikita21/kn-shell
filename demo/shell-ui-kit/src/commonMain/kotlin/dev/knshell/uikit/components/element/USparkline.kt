@@ -64,7 +64,7 @@ fun USparkline(
     min: Float = 0f,
     max: Float = 1f,
     color: UColor = uSparklineDefaults().color,
-    accessibleLabel: String,
+    accessibleLabel: String? = null,
     ui: USparklineUi = USparklineUi(),
 ) {
     require(max > min) { "a USparkline needs a max above its min" }

@@ -1,6 +1,7 @@
 package dev.knshell.uikit.components.overlays
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -19,21 +20,23 @@ import dev.knshell.compose.onKey
 import dev.knshell.compose.padding
 import dev.knshell.compose.semantics
 import dev.knshell.shell.Popup
-import dev.knshell.uikit.core.UAlign
-import dev.knshell.uikit.core.USize
 import dev.knshell.uikit.components.element.UKbd
+import dev.knshell.uikit.core.UAlign
 import dev.knshell.uikit.core.USide
+import dev.knshell.uikit.core.USize
 import dev.knshell.uikit.core.uFill
 import dev.knshell.uikit.core.uFont
 import dev.knshell.uikit.core.uTextColor
+import dev.knshell.uikit.overlay.LocalUTooltipName
 import dev.knshell.uikit.overlay.UPopupSurface
+import dev.knshell.uikit.overlay.UTooltipName
 import dev.knshell.uikit.overlay.UTrigger
 import dev.knshell.uikit.overlay.toPopupAlign
 import dev.knshell.uikit.overlay.toPopupSide
 import dev.knshell.uikit.theme.UComponentDefaults
 import dev.knshell.uikit.theme.UTheme
-import kotlinx.coroutines.delay
 import kotlin.time.Duration.Companion.milliseconds
+import kotlinx.coroutines.delay
 
 /** Slots of [UTooltip] an application can restyle. */
 data class UTooltipUi(
@@ -62,7 +65,8 @@ private const val TEXT_CHARS = 40
  * on a click and on Escape, which keeps the focus where it is.
  *
  * The tooltip is not interactive and takes no focus. [text] becomes the description of the control,
- * which the trigger applies together with [UTrigger.modifier] and [UTrigger.onClick]. [kbds] are shown
+ * which the trigger applies together with [UTrigger.modifier] and [UTrigger.onClick]. A `UButton` with
+ * only icons and no label of its own takes [text] as its name instead. [kbds] are shown
  * after the text as key caps.
  */
 @Composable
@@ -122,29 +126,30 @@ fun UTooltip(
             }
         },
     ) {
-        trigger(
-            UTrigger(
-                modifier = Modifier
-                    .semantics(Semantics(description = text))
-                    .onFocusChange {
-                        focused = it
+        val name = remember(text) { UTooltipName(text) }
+        val described = text.takeUnless { name.taken }
+        val parts = UTrigger(
+            modifier = Modifier
+                .semantics(Semantics(description = described))
+                .onFocusChange {
+                    focused = it
+                    dismissed = false
+                }
+                .onHover(
+                    onEnter = {
+                        hovered = true
                         dismissed = false
-                    }
-                    .onHover(
-                        onEnter = {
-                            hovered = true
-                            dismissed = false
-                        },
-                        onExit = { hovered = false },
-                    )
-                    .onKey { event ->
-                        // Escape only hides a visible tooltip; with none shown it belongs to the window.
-                        val hide = event.key == Key.Escape && visible
-                        if (hide) dismissed = true
-                        hide
                     },
-                onClick = { dismissed = true },
-            ),
+                    onExit = { hovered = false },
+                )
+                .onKey { event ->
+                    // Escape only hides a visible tooltip; with none shown it belongs to the window.
+                    val hide = event.key == Key.Escape && visible
+                    if (hide) dismissed = true
+                    hide
+                },
+            onClick = { dismissed = true },
         )
+        CompositionLocalProvider(LocalUTooltipName provides name) { trigger(parts) }
     }
 }

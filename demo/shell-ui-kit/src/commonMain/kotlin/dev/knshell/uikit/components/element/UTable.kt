@@ -90,7 +90,7 @@ fun <T> UTable(
     columns: List<UColumn<T>>,
     rows: List<T>,
     key: (T) -> Any,
-    accessibleLabel: String,
+    accessibleLabel: String? = null,
     modifier: Modifier = Modifier,
     selected: Any? = null,
     onSelect: ((T) -> Unit)? = null,

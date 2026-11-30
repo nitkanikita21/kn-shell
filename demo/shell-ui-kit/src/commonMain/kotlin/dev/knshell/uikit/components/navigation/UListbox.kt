@@ -91,7 +91,7 @@ fun <T : Any> UListbox(
     items: List<UListItem<T>>,
     selected: T?,
     onSelect: (T) -> Unit,
-    accessibleLabel: String,
+    accessibleLabel: String? = null,
     modifier: Modifier = Modifier,
     color: UColor = uListboxDefaults().color,
     size: USize = uListboxDefaults().size,

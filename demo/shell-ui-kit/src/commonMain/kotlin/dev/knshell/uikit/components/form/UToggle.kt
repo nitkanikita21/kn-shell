@@ -48,7 +48,8 @@ fun uToggleDefaults(): UToggleDefaults = UTheme.config.find() ?: UToggleDefaults
 /**
  * A button that stays pressed. [pressed] is what it shows; Enter, Space or a click report the flipped
  * state to [onPressedChange]. Pressed, it is solid in [color]; released, a soft neutral. The pressed
- * state is announced as `pressed`. A toggle without visible text needs [accessibleLabel].
+ * state is announced as `pressed`. [accessibleLabel] names a toggle
+ * without visible text.
  */
 @Composable
 fun UToggle(
@@ -63,7 +64,6 @@ fun UToggle(
     accessibleLabel: String? = null,
     ui: UToggleUi = UToggleUi(),
 ) {
-    require(label != null || accessibleLabel != null) { "a UToggle needs a label or an accessibleLabel" }
     val themed = uToggleDefaults().ui
     UButton(
         label = label,
