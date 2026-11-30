@@ -5,6 +5,7 @@
 //! `Vec<i32>`, and the UI draws them on a cairo canvas. If cava exits (no audio device,
 //! compositor restart) it is respawned with a short backoff.
 
+use crate::listeners::{Audience, SPECTRUM};
 use std::io::{BufRead, BufReader};
 use std::path::PathBuf;
 use std::process::{Child, Command, Stdio};
@@ -59,12 +60,18 @@ fn run() {
     }
 
     loop {
+        // CAVA keeps the audio device busy: it runs only while someone listens.
+        SPECTRUM.wait_for_listeners();
         match spawn_cava(&path) {
             Some(mut child) => {
                 eprintln!("[rust/spectrum] cava started");
                 read_frames(&mut child);
                 let _ = child.kill();
                 let _ = child.wait();
+                if SPECTRUM.is_empty() {
+                    eprintln!("[rust/spectrum] no listeners; cava stopped");
+                    continue;
+                }
                 eprintln!("[rust/spectrum] cava exited; restarting in 2 s");
             }
             None => eprintln!("[rust/spectrum] cava not available; retrying in 2 s"),
@@ -104,5 +111,8 @@ fn read_frames(child: &mut Child) {
             eprintln!("[rust/spectrum] first frame: {} bars", bars.len());
         }
         publish_spectrum(bars);
+        if SPECTRUM.is_empty() {
+            return;
+        }
     }
 }

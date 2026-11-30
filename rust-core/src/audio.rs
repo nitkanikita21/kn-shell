@@ -6,6 +6,7 @@
 //! mainloop integration into the shell core. The CLI dependency is documented in
 //! the README as a known limitation.
 
+use crate::listeners::{Audience, VOLUME};
 use std::sync::OnceLock;
 use std::time::Duration;
 
@@ -25,6 +26,10 @@ pub(crate) fn ensure_started() {
 fn poll_loop() {
     let mut last = None;
     loop {
+        // A listener that comes after a pause gets the volume even when it did not change.
+        if VOLUME.wait_for_listeners() {
+            last = None;
+        }
         let current = query_volume();
         if current.is_some() && current != last {
             if let Some(volume) = current {

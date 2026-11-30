@@ -43,7 +43,7 @@ mod workspaces;
 uniffi::setup_scaffolding!();
 
 pub use api::*;
-pub use config::{ConfigEvent, ConfigListener};
+pub use config::{ConfigEvent, ConfigListener, SettingValue, SettingsError};
 pub use listeners::{
     BatteryListener, CpuListener, DiskListener, GpuListener, HyprlandListener, MediaListener,
     MemoryListener, NetworkListener, NotificationListener, SpectrumListener, TemperatureListener,

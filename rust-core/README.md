@@ -26,7 +26,7 @@ for the thin reactive wrappers the UI actually talks to).
 | `src/lib.rs` | crate docs, `mod` tree, `uniffi::setup_scaffolding!()`, re-exports — the facade |
 | `src/types.rs` | `uniffi::Record` value types shared with Kotlin |
 | `src/listeners.rs` | `callback_interface` traits, their registries and `publish_*` helpers |
-| `src/api.rs` | `subscribe_*` / action functions (`toggle_play_pause`, `hyprctl_dispatch`, `spawn_command`, `focus_workspace`, `set_volume`, …) |
+| `src/api.rs` | `subscribe_*` (each returns the id `unsubscribe` takes; a thread without listeners sleeps), `watch_config` / `load_config` (config layers merged), action functions (`toggle_play_pause`, `hyprctl_dispatch`, `spawn_command`, `focus_workspace`, `set_volume`, …) |
 | `src/windows.rs` | toplevel list via `ext-foreign-toplevel-list-v1` (smithay + wayland-client) |
 | `src/workspaces.rs` | Hyprland workspaces and submap over its IPC socket |
 | `src/hyprland.rs` | raw Hyprland dispatcher (`hyprctl`/IPC Lua) |

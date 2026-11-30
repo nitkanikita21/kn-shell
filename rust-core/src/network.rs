@@ -4,6 +4,7 @@
 //! is published as bytes per second. This is the "current speed" a bar shows, not a
 //! speedtest: it measures whatever the machine is actually transferring.
 
+use crate::listeners::{Audience, NETWORK};
 use std::fs;
 use std::path::Path;
 use std::process::Command;
@@ -181,6 +182,11 @@ fn poll_loop() {
     let mut logged = false;
 
     loop {
+        // After a pause the counters start again, so the first rate is not an average over it.
+        if NETWORK.wait_for_listeners() {
+            (last_rx, last_tx) = read_counters(&interface);
+            last_at = Instant::now();
+        }
         std::thread::sleep(POLL);
         ticks += 1;
         // Re-resolve occasionally: the default route can move (wifi -> ethernet, VPN up/down).

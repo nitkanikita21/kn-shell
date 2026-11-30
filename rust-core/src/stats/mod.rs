@@ -18,17 +18,21 @@ mod fixture;
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::sync::OnceLock;
+
+use crate::listeners::Audience;
 use std::time::{Duration, Instant};
 
 /// How often every service samples the machine.
 pub(crate) const POLL: Duration = Duration::from_secs(1);
 
-/// Starts the thread of a service once: `sample` is called every [`POLL`] with the current time.
+/// Starts the thread of a service once: `sample` is called every [`POLL`] with the current time,
+/// while [`audience`] has listeners. Without any the thread sleeps until the next subscription.
 ///
 /// `prime`, where rates are computed from counters, takes the first sample one interval before
-/// the first published one.
+/// the first published one, and again after a pause, whose counters would give an average over it.
 pub(crate) fn start_poller<T: 'static>(
     started: &'static OnceLock<()>,
+    audience: &'static dyn Audience,
     name: &str,
     init: fn() -> T,
     prime: Option<fn(&mut T, Instant)>,
@@ -39,11 +43,16 @@ pub(crate) fn start_poller<T: 'static>(
             .name(name.into())
             .spawn(move || {
                 let mut sampler = init();
-                if let Some(prime) = prime {
-                    prime(&mut sampler, Instant::now());
-                    std::thread::sleep(POLL);
-                }
+                let mut fresh = true;
                 loop {
+                    fresh |= audience.wait_for_listeners();
+                    if fresh {
+                        fresh = false;
+                        if let Some(prime) = prime {
+                            prime(&mut sampler, Instant::now());
+                            std::thread::sleep(POLL);
+                        }
+                    }
                     sample(&mut sampler, Instant::now());
                     std::thread::sleep(POLL);
                 }

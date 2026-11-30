@@ -2,14 +2,15 @@
 //!
 //! Every service follows the same shape: Kotlin passes a callback interface into a
 //! `subscribe_*` export (see the API module), it is boxed into an `Arc<dyn …Listener>`
-//! and appended to a `OnceLock<Mutex<Vec<_>>>` registry defined here. The service
+//! and added to a [`Registry`] defined here, under an id that `unsubscribe` takes back. The service
 //! thread never locks the registry while calling out — it clones the vector first — so
 //! callbacks may subscribe or unsubscribe from inside a callback without deadlocking.
 //!
 //! `publish_*` is the crate-internal alias each service module calls to fan a value out
 //! to every registered listener; it is the only entry point into these registries.
 
-use std::sync::{Arc, Mutex, OnceLock};
+use std::sync::atomic::{AtomicU64, Ordering};
+use std::sync::{Arc, Condvar, Mutex};
 
 use crate::types::{
     ActiveWindow, BatteryState, CpuStats, DiskStats, GpuStats, MediaState, MemoryStats,
@@ -127,88 +128,104 @@ pub trait NotificationListener: Send + Sync {
 // Listener registries
 // ---------------------------------------------------------------------------
 
-/// Global registry of [`WindowListener`]s.
-pub(crate) fn window_listeners() -> &'static Mutex<Vec<Arc<dyn WindowListener>>> {
-    static REGISTRY: OnceLock<Mutex<Vec<Arc<dyn WindowListener>>>> = OnceLock::new();
-    REGISTRY.get_or_init(|| Mutex::new(Vec::new()))
+/// Ids of subscriptions, unique across every registry, so one `unsubscribe(id)` finds its listener.
+static NEXT_ID: AtomicU64 = AtomicU64::new(1);
+
+/// The listeners of one service, each under the id its subscription returned.
+///
+/// A service thread asks [`Audience::wait_for_listeners`] before it does any work, so a service
+/// nobody listens to sleeps instead of sampling the machine or running a helper process.
+pub(crate) struct Registry<L: ?Sized> {
+    listeners: Mutex<Vec<(u64, Arc<L>)>>,
+    changed: Condvar,
 }
 
-/// Global registry of [`MediaListener`]s.
-pub(crate) fn media_listeners() -> &'static Mutex<Vec<Arc<dyn MediaListener>>> {
-    static REGISTRY: OnceLock<Mutex<Vec<Arc<dyn MediaListener>>>> = OnceLock::new();
-    REGISTRY.get_or_init(|| Mutex::new(Vec::new()))
+impl<L: ?Sized> Registry<L> {
+    pub(crate) const fn new() -> Self {
+        Self { listeners: Mutex::new(Vec::new()), changed: Condvar::new() }
+    }
+
+    /// Adds [listener] and returns the id that removes it again.
+    pub(crate) fn add(&self, listener: Arc<L>) -> u64 {
+        let id = NEXT_ID.fetch_add(1, Ordering::Relaxed);
+        self.listeners.lock().unwrap().push((id, listener));
+        self.changed.notify_all();
+        id
+    }
+
+    /// Removes the listener of [id]; `false` when this registry does not hold it.
+    pub(crate) fn remove(&self, id: u64) -> bool {
+        let mut listeners = self.listeners.lock().unwrap();
+        let before = listeners.len();
+        listeners.retain(|(each, _)| *each != id);
+        listeners.len() != before
+    }
+
+    /// The listeners at this moment. Callers fan out without holding the lock, so a callback may
+    /// subscribe or unsubscribe.
+    pub(crate) fn snapshot(&self) -> Vec<Arc<L>> {
+        self.listeners.lock().unwrap().iter().map(|(_, listener)| listener.clone()).collect()
+    }
 }
 
-/// Global registry of [`VolumeListener`]s.
-pub(crate) fn volume_listeners() -> &'static Mutex<Vec<Arc<dyn VolumeListener>>> {
-    static REGISTRY: OnceLock<Mutex<Vec<Arc<dyn VolumeListener>>>> = OnceLock::new();
-    REGISTRY.get_or_init(|| Mutex::new(Vec::new()))
+/// Whether anyone listens to a service, for the thread that does the work.
+pub(crate) trait Audience: Sync {
+    /// Whether the service has no listener now.
+    fn is_empty(&self) -> bool;
+
+    /// Blocks while the service has no listener. Returns `true` when it had to wait, so the caller
+    /// knows its earlier readings are stale.
+    fn wait_for_listeners(&self) -> bool;
 }
 
-/// Global registry of [`WorkspaceListener`]s.
-pub(crate) fn workspace_listeners() -> &'static Mutex<Vec<Arc<dyn WorkspaceListener>>> {
-    static REGISTRY: OnceLock<Mutex<Vec<Arc<dyn WorkspaceListener>>>> = OnceLock::new();
-    REGISTRY.get_or_init(|| Mutex::new(Vec::new()))
+impl<L: ?Sized + Send + Sync> Audience for Registry<L> {
+    fn is_empty(&self) -> bool {
+        self.listeners.lock().unwrap().is_empty()
+    }
+
+    fn wait_for_listeners(&self) -> bool {
+        let mut listeners = self.listeners.lock().unwrap();
+        if !listeners.is_empty() {
+            return false;
+        }
+        while listeners.is_empty() {
+            listeners = self.changed.wait(listeners).unwrap();
+        }
+        true
+    }
 }
 
-/// Global registry of [`CpuListener`]s.
-pub(crate) fn cpu_listeners() -> &'static Mutex<Vec<Arc<dyn CpuListener>>> {
-    static REGISTRY: OnceLock<Mutex<Vec<Arc<dyn CpuListener>>>> = OnceLock::new();
-    REGISTRY.get_or_init(|| Mutex::new(Vec::new()))
-}
+pub(crate) static WINDOWS: Registry<dyn WindowListener> = Registry::new();
+pub(crate) static MEDIA: Registry<dyn MediaListener> = Registry::new();
+pub(crate) static VOLUME: Registry<dyn VolumeListener> = Registry::new();
+pub(crate) static WORKSPACES: Registry<dyn WorkspaceListener> = Registry::new();
+pub(crate) static CPU: Registry<dyn CpuListener> = Registry::new();
+pub(crate) static MEMORY: Registry<dyn MemoryListener> = Registry::new();
+pub(crate) static GPUS: Registry<dyn GpuListener> = Registry::new();
+pub(crate) static DISKS: Registry<dyn DiskListener> = Registry::new();
+pub(crate) static TEMPERATURES: Registry<dyn TemperatureListener> = Registry::new();
+pub(crate) static SPECTRUM: Registry<dyn SpectrumListener> = Registry::new();
+pub(crate) static BATTERY: Registry<dyn BatteryListener> = Registry::new();
+pub(crate) static HYPRLAND: Registry<dyn HyprlandListener> = Registry::new();
+pub(crate) static NETWORK: Registry<dyn NetworkListener> = Registry::new();
+pub(crate) static NOTIFICATIONS: Registry<dyn NotificationListener> = Registry::new();
 
-/// Global registry of [`MemoryListener`]s.
-pub(crate) fn memory_listeners() -> &'static Mutex<Vec<Arc<dyn MemoryListener>>> {
-    static REGISTRY: OnceLock<Mutex<Vec<Arc<dyn MemoryListener>>>> = OnceLock::new();
-    REGISTRY.get_or_init(|| Mutex::new(Vec::new()))
-}
-
-/// Global registry of [`GpuListener`]s.
-pub(crate) fn gpu_listeners() -> &'static Mutex<Vec<Arc<dyn GpuListener>>> {
-    static REGISTRY: OnceLock<Mutex<Vec<Arc<dyn GpuListener>>>> = OnceLock::new();
-    REGISTRY.get_or_init(|| Mutex::new(Vec::new()))
-}
-
-/// Global registry of [`DiskListener`]s.
-pub(crate) fn disk_listeners() -> &'static Mutex<Vec<Arc<dyn DiskListener>>> {
-    static REGISTRY: OnceLock<Mutex<Vec<Arc<dyn DiskListener>>>> = OnceLock::new();
-    REGISTRY.get_or_init(|| Mutex::new(Vec::new()))
-}
-
-/// Global registry of [`TemperatureListener`]s.
-pub(crate) fn temperature_listeners() -> &'static Mutex<Vec<Arc<dyn TemperatureListener>>> {
-    static REGISTRY: OnceLock<Mutex<Vec<Arc<dyn TemperatureListener>>>> = OnceLock::new();
-    REGISTRY.get_or_init(|| Mutex::new(Vec::new()))
-}
-
-/// Global registry of [`SpectrumListener`]s.
-pub(crate) fn spectrum_listeners() -> &'static Mutex<Vec<Arc<dyn SpectrumListener>>> {
-    static REGISTRY: OnceLock<Mutex<Vec<Arc<dyn SpectrumListener>>>> = OnceLock::new();
-    REGISTRY.get_or_init(|| Mutex::new(Vec::new()))
-}
-
-/// Global registry of [`BatteryListener`]s.
-pub(crate) fn battery_listeners() -> &'static Mutex<Vec<Arc<dyn BatteryListener>>> {
-    static REGISTRY: OnceLock<Mutex<Vec<Arc<dyn BatteryListener>>>> = OnceLock::new();
-    REGISTRY.get_or_init(|| Mutex::new(Vec::new()))
-}
-
-/// Global registry of [`HyprlandListener`]s.
-pub(crate) fn hyprland_listeners() -> &'static Mutex<Vec<Arc<dyn HyprlandListener>>> {
-    static REGISTRY: OnceLock<Mutex<Vec<Arc<dyn HyprlandListener>>>> = OnceLock::new();
-    REGISTRY.get_or_init(|| Mutex::new(Vec::new()))
-}
-
-/// Global registry of [`NetworkListener`]s.
-pub(crate) fn network_listeners() -> &'static Mutex<Vec<Arc<dyn NetworkListener>>> {
-    static REGISTRY: OnceLock<Mutex<Vec<Arc<dyn NetworkListener>>>> = OnceLock::new();
-    REGISTRY.get_or_init(|| Mutex::new(Vec::new()))
-}
-
-/// Global registry of [`NotificationListener`]s.
-pub(crate) fn notification_listeners() -> &'static Mutex<Vec<Arc<dyn NotificationListener>>> {
-    static REGISTRY: OnceLock<Mutex<Vec<Arc<dyn NotificationListener>>>> = OnceLock::new();
-    REGISTRY.get_or_init(|| Mutex::new(Vec::new()))
+/// Removes the subscription [id] from whichever registry holds it; `false` for an unknown id.
+pub(crate) fn remove_listener(id: u64) -> bool {
+    WINDOWS.remove(id)
+        || MEDIA.remove(id)
+        || VOLUME.remove(id)
+        || WORKSPACES.remove(id)
+        || CPU.remove(id)
+        || MEMORY.remove(id)
+        || GPUS.remove(id)
+        || DISKS.remove(id)
+        || TEMPERATURES.remove(id)
+        || SPECTRUM.remove(id)
+        || BATTERY.remove(id)
+        || HYPRLAND.remove(id)
+        || NETWORK.remove(id)
+        || NOTIFICATIONS.remove(id)
 }
 
 // ---------------------------------------------------------------------------
@@ -217,7 +234,7 @@ pub(crate) fn notification_listeners() -> &'static Mutex<Vec<Arc<dyn Notificatio
 
 /// Delivers a window-list snapshot to every registered listener.
 pub(crate) fn broadcast_windows(windows: Vec<WindowInfo>) {
-    let listeners: Vec<Arc<dyn WindowListener>> = window_listeners().lock().unwrap().clone();
+    let listeners: Vec<Arc<dyn WindowListener>> = WINDOWS.snapshot();
     for listener in listeners {
         listener.on_windows(windows.clone());
     }
@@ -225,7 +242,7 @@ pub(crate) fn broadcast_windows(windows: Vec<WindowInfo>) {
 
 /// Delivers a media state to every registered listener.
 pub(crate) fn broadcast_media(state: MediaState) {
-    let listeners: Vec<Arc<dyn MediaListener>> = media_listeners().lock().unwrap().clone();
+    let listeners: Vec<Arc<dyn MediaListener>> = MEDIA.snapshot();
     for listener in listeners {
         listener.on_media(state.clone());
     }
@@ -233,7 +250,7 @@ pub(crate) fn broadcast_media(state: MediaState) {
 
 /// Delivers the default-sink volume to every registered listener.
 pub(crate) fn broadcast_volume(volume: i32) {
-    let listeners: Vec<Arc<dyn VolumeListener>> = volume_listeners().lock().unwrap().clone();
+    let listeners: Vec<Arc<dyn VolumeListener>> = VOLUME.snapshot();
     for listener in listeners {
         listener.on_volume(volume);
     }
@@ -241,7 +258,7 @@ pub(crate) fn broadcast_volume(volume: i32) {
 
 /// Delivers a workspace-list snapshot to every registered listener.
 pub(crate) fn broadcast_workspaces(workspaces: Vec<WorkspaceInfo>) {
-    let listeners: Vec<Arc<dyn WorkspaceListener>> = workspace_listeners().lock().unwrap().clone();
+    let listeners: Vec<Arc<dyn WorkspaceListener>> = WORKSPACES.snapshot();
     for listener in listeners {
         listener.on_workspaces(workspaces.clone());
     }
@@ -249,7 +266,7 @@ pub(crate) fn broadcast_workspaces(workspaces: Vec<WorkspaceInfo>) {
 
 /// Delivers a sample to every registered [`CpuListener`].
 pub(crate) fn broadcast_cpu(stats: CpuStats) {
-    let listeners: Vec<Arc<dyn CpuListener>> = cpu_listeners().lock().unwrap().clone();
+    let listeners: Vec<Arc<dyn CpuListener>> = CPU.snapshot();
     for listener in listeners {
         listener.on_cpu(stats.clone());
     }
@@ -257,7 +274,7 @@ pub(crate) fn broadcast_cpu(stats: CpuStats) {
 
 /// Delivers a sample to every registered [`MemoryListener`].
 pub(crate) fn broadcast_memory(stats: MemoryStats) {
-    let listeners: Vec<Arc<dyn MemoryListener>> = memory_listeners().lock().unwrap().clone();
+    let listeners: Vec<Arc<dyn MemoryListener>> = MEMORY.snapshot();
     for listener in listeners {
         listener.on_memory(stats.clone());
     }
@@ -265,7 +282,7 @@ pub(crate) fn broadcast_memory(stats: MemoryStats) {
 
 /// Delivers a sample to every registered [`GpuListener`].
 pub(crate) fn broadcast_gpus(gpus: Vec<GpuStats>) {
-    let listeners: Vec<Arc<dyn GpuListener>> = gpu_listeners().lock().unwrap().clone();
+    let listeners: Vec<Arc<dyn GpuListener>> = GPUS.snapshot();
     for listener in listeners {
         listener.on_gpus(gpus.clone());
     }
@@ -273,7 +290,7 @@ pub(crate) fn broadcast_gpus(gpus: Vec<GpuStats>) {
 
 /// Delivers a sample to every registered [`DiskListener`].
 pub(crate) fn broadcast_disks(stats: DiskStats) {
-    let listeners: Vec<Arc<dyn DiskListener>> = disk_listeners().lock().unwrap().clone();
+    let listeners: Vec<Arc<dyn DiskListener>> = DISKS.snapshot();
     for listener in listeners {
         listener.on_disks(stats.clone());
     }
@@ -281,7 +298,7 @@ pub(crate) fn broadcast_disks(stats: DiskStats) {
 
 /// Delivers a sample to every registered [`TemperatureListener`].
 pub(crate) fn broadcast_temperatures(readings: Vec<TemperatureReading>) {
-    let listeners: Vec<Arc<dyn TemperatureListener>> = temperature_listeners().lock().unwrap().clone();
+    let listeners: Vec<Arc<dyn TemperatureListener>> = TEMPERATURES.snapshot();
     for listener in listeners {
         listener.on_temperatures(readings.clone());
     }
@@ -289,7 +306,7 @@ pub(crate) fn broadcast_temperatures(readings: Vec<TemperatureReading>) {
 
 /// Delivers one spectrum frame to every registered listener.
 pub(crate) fn broadcast_spectrum(bars: Vec<i32>) {
-    let listeners: Vec<Arc<dyn SpectrumListener>> = spectrum_listeners().lock().unwrap().clone();
+    let listeners: Vec<Arc<dyn SpectrumListener>> = SPECTRUM.snapshot();
     for listener in listeners {
         listener.on_spectrum(bars.clone());
     }
@@ -297,7 +314,7 @@ pub(crate) fn broadcast_spectrum(bars: Vec<i32>) {
 
 /// Delivers a battery state to every registered listener.
 pub(crate) fn broadcast_battery(state: BatteryState) {
-    let listeners: Vec<Arc<dyn BatteryListener>> = battery_listeners().lock().unwrap().clone();
+    let listeners: Vec<Arc<dyn BatteryListener>> = BATTERY.snapshot();
     for listener in listeners {
         listener.on_battery(state.clone());
     }
@@ -305,7 +322,7 @@ pub(crate) fn broadcast_battery(state: BatteryState) {
 
 /// Delivers the newly focused window to every registered listener.
 pub(crate) fn broadcast_active_window(window: ActiveWindow) {
-    let listeners: Vec<Arc<dyn HyprlandListener>> = hyprland_listeners().lock().unwrap().clone();
+    let listeners: Vec<Arc<dyn HyprlandListener>> = HYPRLAND.snapshot();
     for listener in listeners {
         listener.on_active_window(window.clone());
     }
@@ -313,7 +330,7 @@ pub(crate) fn broadcast_active_window(window: ActiveWindow) {
 
 /// Delivers a submap change to every registered listener.
 pub(crate) fn broadcast_submap(name: String) {
-    let listeners: Vec<Arc<dyn HyprlandListener>> = hyprland_listeners().lock().unwrap().clone();
+    let listeners: Vec<Arc<dyn HyprlandListener>> = HYPRLAND.snapshot();
     for listener in listeners {
         listener.on_submap(name.clone());
     }
@@ -321,7 +338,7 @@ pub(crate) fn broadcast_submap(name: String) {
 
 /// Delivers a network-state sample to every registered listener.
 pub(crate) fn broadcast_network(state: NetworkState) {
-    let listeners: Vec<Arc<dyn NetworkListener>> = network_listeners().lock().unwrap().clone();
+    let listeners: Vec<Arc<dyn NetworkListener>> = NETWORK.snapshot();
     for listener in listeners {
         listener.on_network(state.clone());
     }
@@ -330,7 +347,7 @@ pub(crate) fn broadcast_network(state: NetworkState) {
 /// Delivers a new notification to every registered listener.
 pub(crate) fn broadcast_notification(notification: NotificationInfo) {
     let listeners: Vec<Arc<dyn NotificationListener>> =
-        notification_listeners().lock().unwrap().clone();
+        NOTIFICATIONS.snapshot();
     for listener in listeners {
         listener.on_notification(notification.clone());
     }
@@ -339,7 +356,7 @@ pub(crate) fn broadcast_notification(notification: NotificationInfo) {
 /// Delivers a notification-closed event to every registered listener.
 pub(crate) fn broadcast_notification_closed(id: u64, reason: u32) {
     let listeners: Vec<Arc<dyn NotificationListener>> =
-        notification_listeners().lock().unwrap().clone();
+        NOTIFICATIONS.snapshot();
     for listener in listeners {
         listener.on_notification_closed(id, reason);
     }
@@ -365,3 +382,44 @@ pub(crate) use broadcast_temperatures as publish_temperatures;
 pub(crate) use broadcast_volume as publish_volume;
 pub(crate) use broadcast_windows as publish_windows;
 pub(crate) use broadcast_workspaces as publish_workspaces;
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::sync::atomic::AtomicBool;
+    use std::time::Duration;
+
+    trait Probe: Send + Sync {}
+    struct Listener;
+    impl Probe for Listener {}
+
+    #[test]
+    fn a_subscription_is_removed_by_its_id_only() {
+        let registry: Registry<dyn Probe> = Registry::new();
+        let first = registry.add(Arc::new(Listener));
+        let second = registry.add(Arc::new(Listener));
+        assert_ne!(first, second);
+        assert!(registry.remove(first));
+        assert!(!registry.remove(first));
+        assert_eq!(registry.snapshot().len(), 1);
+        assert!(registry.remove(second));
+        assert!(Audience::is_empty(&registry));
+    }
+
+    #[test]
+    fn a_thread_waits_until_someone_listens() {
+        static REGISTRY: Registry<dyn Probe> = Registry::new();
+        static WOKE: AtomicBool = AtomicBool::new(false);
+        let waiter = std::thread::spawn(|| {
+            let waited = REGISTRY.wait_for_listeners();
+            WOKE.store(true, Ordering::SeqCst);
+            waited
+        });
+        std::thread::sleep(Duration::from_millis(100));
+        assert!(!WOKE.load(Ordering::SeqCst), "the thread must sleep without listeners");
+        let id = REGISTRY.add(Arc::new(Listener));
+        assert!(waiter.join().unwrap(), "it reports that it waited");
+        assert!(!REGISTRY.wait_for_listeners(), "with a listener it does not wait");
+        REGISTRY.remove(id);
+    }
+}

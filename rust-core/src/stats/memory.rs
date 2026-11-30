@@ -33,6 +33,7 @@ pub(crate) fn ensure_started() {
     static STARTED: OnceLock<()> = OnceLock::new();
     start_poller(
         &STARTED,
+        &crate::listeners::MEMORY,
         "kn-memory",
         || PathBuf::from("/"),
         None,

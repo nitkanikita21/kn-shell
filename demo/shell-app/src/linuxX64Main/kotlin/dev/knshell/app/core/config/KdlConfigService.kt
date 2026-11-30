@@ -2,9 +2,8 @@ package dev.knshell.app.core.config
 
 import dev.knshell.core.ConfigEvent
 import dev.knshell.core.ConfigListener
-import dev.knshell.core.parseKdlConfig
+import dev.knshell.core.loadConfig
 import dev.knshell.core.watchConfig
-import dev.knshell.services.ShellService
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -12,14 +11,16 @@ import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
 
 /**
- * The shell's configuration read from the KDL file at [path], reloaded on every change.
+ * The shell's configuration read from the KDL files at [paths], reloaded on every change. The files are
+ * layers, the later over the earlier (`config.kdl`, then `settings.kdl`); rust-core merges them.
  *
- * A broken file keeps the last valid configuration and sets [problem]; a missing file means the defaults,
+ * A broken file keeps the last valid configuration and sets [problem]; missing files mean the defaults,
  * and a file that exists but cannot be read is reported as a problem, not as missing.
  */
-class KdlConfigService(val path: String) : ConfigService, ShellService {
+class KdlConfigService(val paths: List<String>) : ConfigService {
 
-    private val json = Json { }
+    // Strict, like the defaults: an unknown key in the tree is a bug of rust-core, not of the file.
+    private val json = Json
 
     private val _config = MutableStateFlow(defaultShellConfig())
     override val config: StateFlow<ShellConfig> = _config.asStateFlow()
@@ -35,19 +36,13 @@ class KdlConfigService(val path: String) : ConfigService, ShellService {
      * The watcher reports the current state first, so the same state arrives twice at startup;
      * [apply] drops the second one because nothing changed. Idempotent.
      */
-    override fun start() {
+    fun start() {
         if (started) return
         started = true
 
-        apply(
-            when (val text = readTextFile(path)) {
-                is FileText.Text -> parseKdlConfig(text.text, path)
-                is FileText.Missing -> ConfigEvent.Missing
-                is FileText.Error -> ConfigEvent.Failed(text.message)
-            },
-        )
+        apply(loadConfig(paths))
 
-        watchConfig(path, object : ConfigListener {
+        watchConfig(paths, object : ConfigListener {
             // Called from the Rust watcher thread.
             override fun onConfig(event: ConfigEvent) = apply(event)
         })
@@ -79,14 +74,14 @@ class KdlConfigService(val path: String) : ConfigService, ShellService {
         _problem.value = problem
         when {
             problem != null -> println("[config] $problem (keeping the last valid config)")
-            event is ConfigEvent.Missing -> println("[config] $path not found, using the defaults")
-            else -> println("[config] $path applied: ${next.bars.size} bar(s)")
+            event is ConfigEvent.Missing -> println("[config] ${paths.joinToString()} not found, using the defaults")
+            else -> println("[config] applied: ${next.bars.size} bar(s)")
         }
     }
 
     private fun decodeTree(tree: String): ConfigResult = try {
         decodeConfig(json.decodeFromString<KdlTree>(tree))
     } catch (e: SerializationException) {
-        ConfigResult.Invalid("$path: ${e.message}")
+        ConfigResult.Invalid("${paths.first()}: ${e.message}")
     }
 }

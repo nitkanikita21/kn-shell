@@ -40,8 +40,9 @@ class ThemeServiceTest {
             val expected = DesignTokens.fromPalette(WallpaperPalette.Achromatic, false, ThemeTuning.Off)
             val settled = withTimeout(SETTLE_TIMEOUT_MS) { service.tokens.first { it == expected } }
             assertEquals(expected, settled)
-            assertEquals(ThemeMode.Light, service.mode.value)
-            assertEquals(ThemeTuning.Off, service.tuning.value)
+            // mode and tuning are flows of their own, derived on another thread: they settle too, maybe later.
+            assertEquals(ThemeMode.Light, withTimeout(SETTLE_TIMEOUT_MS) { service.mode.first { it == ThemeMode.Light } })
+            assertEquals(ThemeTuning.Off, withTimeout(SETTLE_TIMEOUT_MS) { service.tuning.first { it == ThemeTuning.Off } })
         } finally {
             scope.coroutineContext[Job]?.cancel()
         }

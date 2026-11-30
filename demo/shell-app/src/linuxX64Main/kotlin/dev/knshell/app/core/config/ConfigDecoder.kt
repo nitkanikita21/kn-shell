@@ -1,5 +1,6 @@
 package dev.knshell.app.core.config
 
+import dev.knshell.app.core.surfaces.OutputTarget
 import dev.knshell.uikit.theme.ThemeMode
 import dev.knshell.uikit.theme.ThemeTuning
 import kotlinx.serialization.json.JsonElement
@@ -61,6 +62,7 @@ private class Decoder(private val file: String) {
             else -> fail(node, "bar takes one id, got ${node.args.size} arguments")
         }
         var position = BarPosition.Top
+        var output: OutputTarget = OutputTarget.Default
         for ((key, value) in node.props) {
             when (key) {
                 "position" -> position = when (stringValue(node, key, value)) {
@@ -68,6 +70,9 @@ private class Decoder(private val file: String) {
                     "bottom" -> BarPosition.Bottom
                     else -> fail(node, "bar position must be \"top\" or \"bottom\"")
                 }
+                "output" -> output = OutputTarget.parse(
+                    stringValue(node, key, value).ifBlank { fail(node, "bar output must be \"*\" or a monitor such as \"DP-1\"") },
+                )
                 else -> fail(node, "unknown property \"$key\" on bar")
             }
         }
@@ -86,6 +91,7 @@ private class Decoder(private val file: String) {
         return BarConfig(
             id = id,
             position = position,
+            output = output,
             start = sections["start"].orEmpty(),
             center = sections["center"].orEmpty(),
             end = sections["end"].orEmpty(),
@@ -130,7 +136,7 @@ private class Decoder(private val file: String) {
         (value as? JsonPrimitive)?.takeIf { it.isString }?.content
             ?: fail(node, "property \"$key\" must be a string")
 
-    private fun fail(node: KdlNode, what: String): Nothing = throw ConfigError("$file:${node.line}: $what")
+    private fun fail(node: KdlNode, what: String): Nothing = throw ConfigError("${node.file ?: file}:${node.line}: $what")
 
     private companion object {
         val SECTIONS = setOf("start", "center", "end")

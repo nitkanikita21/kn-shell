@@ -16,11 +16,10 @@ import dev.knshell.core.subscribeGpus
  */
 class GpuService : SampledService<List<GpuStats>>() {
 
-    override fun subscribe(onSample: (List<GpuStats>) -> Unit): Any {
+    override fun subscribe(onSample: (List<GpuStats>) -> Unit): Subscription {
         val listener = object : GpuListener {
             override fun onGpus(gpus: List<GpuStats>) = onSample(gpus)
         }
-        subscribeGpus(listener)
-        return listener
+        return Subscription(listener, subscribeGpus(listener))
     }
 }

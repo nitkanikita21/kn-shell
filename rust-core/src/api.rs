@@ -1,8 +1,9 @@
 //! Kotlin-callable actions: the `#[uniffi::export]` functions of the built-in services.
 //!
 //! Every `subscribe_*` function boxes the Kotlin callback interface into the matching
-//! registry (see the listener module) and starts the backing service thread lazily, so
-//! subscriptions are idempotent and safe to issue from any thread. The remaining
+//! registry (see the listener module), starts the backing service thread lazily and returns
+//! the id that [`unsubscribe`] takes. A service thread that has no listener left stops working
+//! until the next subscription: the samplers stop sampling, CAVA is stopped. The remaining
 //! functions are one-shot actions — media key, workspace switch, raw Hyprland dispatch,
 //! detached process spawn and default-sink volume — and never touch listener state.
 //!
@@ -12,14 +13,13 @@
 use std::sync::Arc;
 
 use crate::listeners::{
-    battery_listeners, cpu_listeners, disk_listeners, gpu_listeners, hyprland_listeners,
-    media_listeners, memory_listeners, network_listeners, notification_listeners,
-    spectrum_listeners, temperature_listeners, volume_listeners, window_listeners,
-    workspace_listeners, BatteryListener, CpuListener, DiskListener, GpuListener, HyprlandListener,
+    remove_listener, BatteryListener, CpuListener, DiskListener, GpuListener, HyprlandListener,
     MediaListener, MemoryListener, NetworkListener, NotificationListener, SpectrumListener,
-    TemperatureListener, VolumeListener, WindowListener, WorkspaceListener,
+    TemperatureListener, VolumeListener, WindowListener, WorkspaceListener, BATTERY, CPU, DISKS,
+    GPUS, HYPRLAND, MEDIA, MEMORY, NETWORK, NOTIFICATIONS, SPECTRUM, TEMPERATURES, VOLUME, WINDOWS,
+    WORKSPACES,
 };
-use crate::config::{self, ConfigEvent, ConfigListener};
+use crate::config::{self, ConfigEvent, ConfigListener, SettingValue, SettingsError};
 use crate::stats::{cpu, disks, gpu, memory, sensors};
 use crate::{audio, battery, hyprland, media, network, notifications, spectrum, windows, workspaces};
 
@@ -32,27 +32,30 @@ use crate::{audio, battery, hyprland, media, network, notifications, spectrum, w
 /// The first call spawns a dedicated Wayland thread that binds
 /// `ext-foreign-toplevel-list-v1` and pushes the full window list on every change.
 #[uniffi::export]
-pub fn subscribe_windows(listener: Box<dyn WindowListener>) {
-    window_listeners().lock().unwrap().push(Arc::from(listener));
+pub fn subscribe_windows(listener: Box<dyn WindowListener>) -> u64 {
+    let id = WINDOWS.add(Arc::from(listener));
     windows::ensure_started();
+    id
 }
 
 /// Subscribes to MPRIS media state.
 ///
 /// The first call spawns the `playerctl --follow` watcher thread.
 #[uniffi::export]
-pub fn subscribe_media(listener: Box<dyn MediaListener>) {
-    media_listeners().lock().unwrap().push(Arc::from(listener));
+pub fn subscribe_media(listener: Box<dyn MediaListener>) -> u64 {
+    let id = MEDIA.add(Arc::from(listener));
     media::ensure_started();
+    id
 }
 
 /// Subscribes to default-sink volume changes.
 ///
 /// The first call spawns the `pactl` polling thread (one sample every 500 ms).
 #[uniffi::export]
-pub fn subscribe_volume(listener: Box<dyn VolumeListener>) {
-    volume_listeners().lock().unwrap().push(Arc::from(listener));
+pub fn subscribe_volume(listener: Box<dyn VolumeListener>) -> u64 {
+    let id = VOLUME.add(Arc::from(listener));
     audio::ensure_started();
+    id
 }
 
 /// Subscribes to the Hyprland workspace list.
@@ -60,54 +63,60 @@ pub fn subscribe_volume(listener: Box<dyn VolumeListener>) {
 /// The first call starts the workspace watcher, which prefers the compositor event
 /// socket and falls back to polling `hyprctl`.
 #[uniffi::export]
-pub fn subscribe_workspaces(listener: Box<dyn WorkspaceListener>) {
-    workspace_listeners().lock().unwrap().push(Arc::from(listener));
+pub fn subscribe_workspaces(listener: Box<dyn WorkspaceListener>) -> u64 {
+    let id = WORKSPACES.add(Arc::from(listener));
     workspaces::ensure_started();
+    id
 }
 
 /// Subscribes to processor load, clock and temperature.
 ///
 /// The first call spawns the sampler thread, which publishes once per second.
 #[uniffi::export]
-pub fn subscribe_cpu(listener: Box<dyn CpuListener>) {
-    cpu_listeners().lock().unwrap().push(Arc::from(listener));
+pub fn subscribe_cpu(listener: Box<dyn CpuListener>) -> u64 {
+    let id = CPU.add(Arc::from(listener));
     cpu::ensure_started();
+    id
 }
 
 /// Subscribes to RAM and swap use.
 ///
 /// The first call spawns the sampler thread, which publishes once per second.
 #[uniffi::export]
-pub fn subscribe_memory(listener: Box<dyn MemoryListener>) {
-    memory_listeners().lock().unwrap().push(Arc::from(listener));
+pub fn subscribe_memory(listener: Box<dyn MemoryListener>) -> u64 {
+    let id = MEMORY.add(Arc::from(listener));
     memory::ensure_started();
+    id
 }
 
 /// Subscribes to the graphics cards.
 ///
 /// The first call spawns the sampler thread, which publishes once per second.
 #[uniffi::export]
-pub fn subscribe_gpus(listener: Box<dyn GpuListener>) {
-    gpu_listeners().lock().unwrap().push(Arc::from(listener));
+pub fn subscribe_gpus(listener: Box<dyn GpuListener>) -> u64 {
+    let id = GPUS.add(Arc::from(listener));
     gpu::ensure_started();
+    id
 }
 
 /// Subscribes to filesystems and disk throughput.
 ///
 /// The first call spawns the sampler thread, which publishes once per second.
 #[uniffi::export]
-pub fn subscribe_disks(listener: Box<dyn DiskListener>) {
-    disk_listeners().lock().unwrap().push(Arc::from(listener));
+pub fn subscribe_disks(listener: Box<dyn DiskListener>) -> u64 {
+    let id = DISKS.add(Arc::from(listener));
     disks::ensure_started();
+    id
 }
 
 /// Subscribes to the temperature sensors.
 ///
 /// The first call spawns the sampler thread, which publishes once per second.
 #[uniffi::export]
-pub fn subscribe_temperatures(listener: Box<dyn TemperatureListener>) {
-    temperature_listeners().lock().unwrap().push(Arc::from(listener));
+pub fn subscribe_temperatures(listener: Box<dyn TemperatureListener>) -> u64 {
+    let id = TEMPERATURES.add(Arc::from(listener));
     sensors::ensure_started();
+    id
 }
 
 /// Subscribes to audio spectrum frames.
@@ -115,9 +124,10 @@ pub fn subscribe_temperatures(listener: Box<dyn TemperatureListener>) {
 /// The first call spawns CAVA (respawning it if it dies) and forwards one frame per
 /// CAVA update.
 #[uniffi::export]
-pub fn subscribe_spectrum(listener: Box<dyn SpectrumListener>) {
-    spectrum_listeners().lock().unwrap().push(Arc::from(listener));
+pub fn subscribe_spectrum(listener: Box<dyn SpectrumListener>) -> u64 {
+    let id = SPECTRUM.add(Arc::from(listener));
     spectrum::ensure_started();
+    id
 }
 
 /// Subscribes to battery state changes.
@@ -125,9 +135,10 @@ pub fn subscribe_spectrum(listener: Box<dyn SpectrumListener>) {
 /// The first call spawns the `/sys/class/power_supply` polling thread (every 2 s);
 /// values are published only when they change.
 #[uniffi::export]
-pub fn subscribe_battery(listener: Box<dyn BatteryListener>) {
-    battery_listeners().lock().unwrap().push(Arc::from(listener));
+pub fn subscribe_battery(listener: Box<dyn BatteryListener>) -> u64 {
+    let id = BATTERY.add(Arc::from(listener));
     battery::ensure_started();
+    id
 }
 
 /// Subscribes to Hyprland focus events (active window and submap).
@@ -135,18 +146,20 @@ pub fn subscribe_battery(listener: Box<dyn BatteryListener>) {
 /// The first call starts the event-socket listener, with a polling fallback when the
 /// socket is unavailable.
 #[uniffi::export]
-pub fn subscribe_hyprland(listener: Box<dyn HyprlandListener>) {
-    hyprland_listeners().lock().unwrap().push(Arc::from(listener));
+pub fn subscribe_hyprland(listener: Box<dyn HyprlandListener>) -> u64 {
+    let id = HYPRLAND.add(Arc::from(listener));
     hyprland::ensure_started();
+    id
 }
 
 /// Subscribes to network throughput samples.
 ///
 /// The first call spawns the `/proc/net/dev` sampler thread (once per second).
 #[uniffi::export]
-pub fn subscribe_network(listener: Box<dyn NetworkListener>) {
-    network_listeners().lock().unwrap().push(Arc::from(listener));
+pub fn subscribe_network(listener: Box<dyn NetworkListener>) -> u64 {
+    let id = NETWORK.add(Arc::from(listener));
     network::ensure_started();
+    id
 }
 
 /// Subscribes to desktop notifications.
@@ -155,23 +168,65 @@ pub fn subscribe_network(listener: Box<dyn NetworkListener>) {
 /// notification server or, if another daemon owns the bus name, observes notifications
 /// passively.
 #[uniffi::export]
-pub fn subscribe_notifications(listener: Box<dyn NotificationListener>) {
-    notification_listeners().lock().unwrap().push(Arc::from(listener));
+pub fn subscribe_notifications(listener: Box<dyn NotificationListener>) -> u64 {
+    let id = NOTIFICATIONS.add(Arc::from(listener));
     notifications::ensure_started();
+    id
+}
+
+/// Ends the subscription [id] that a `subscribe_*` call returned. `false` when there is none.
+#[uniffi::export]
+pub fn unsubscribe(id: u64) -> bool {
+    remove_listener(id)
 }
 
 // ---------------------------------------------------------------------------
 // Config file
 // ---------------------------------------------------------------------------
 
-/// Watches the KDL config file at `path` and reports every change of its parsed state.
+/// Watches the KDL config files at `paths` and reports every change of their merged state.
 ///
-/// Each call starts its own thread, which reads the file immediately, then watches its
-/// directory and re-reads the file after changes (debounced by 150 ms). `on_config` is only
-/// called when the result differs from the previous one.
+/// The files are layers, the later over the earlier (`config.kdl`, then `settings.kdl`); see
+/// `config/layers.rs` for the rule. Each call starts its own thread, which reads the files
+/// immediately, then watches their directories and re-reads after changes (debounced by
+/// 150 ms). `on_config` is only called when the result differs from the previous one.
 #[uniffi::export]
-pub fn watch_config(path: String, listener: Box<dyn ConfigListener>) {
-    config::watch(path, listener);
+pub fn watch_config(paths: Vec<String>, listener: Box<dyn ConfigListener>) {
+    config::watch(paths, listener);
+}
+
+/// Reads and merges the config files at `paths` once, as [`watch_config`] does.
+#[uniffi::export]
+pub fn load_config(paths: Vec<String>) -> ConfigEvent {
+    config::read_layers(&paths.into_iter().map(std::path::PathBuf::from).collect::<Vec<_>>())
+}
+
+/// Sets the property `key` of the node `name` in the settings file at `path` (with the first
+/// argument `arg`, such as the id of a bar), adding the node when there is none. The rest of the
+/// file is kept as it is; a file that does not parse is not touched and the call fails.
+#[uniffi::export]
+pub fn settings_set(
+    path: String,
+    name: String,
+    arg: Option<String>,
+    key: String,
+    value: SettingValue,
+) -> Result<(), SettingsError> {
+    config::set_setting(std::path::Path::new(&path), &name, arg.as_deref(), &key, value)
+}
+
+/// Removes the property `key` of the node, or the whole node when `key` is null, from the
+/// settings file at `path`. A node left empty goes as well.
+#[uniffi::export]
+pub fn settings_unset(path: String, name: String, arg: Option<String>, key: Option<String>) -> Result<(), SettingsError> {
+    config::unset_setting(std::path::Path::new(&path), &name, arg.as_deref(), key.as_deref())
+}
+
+/// Replaces the children of the node in the settings file at `path` with the nodes of the KDL
+/// text `children` (an empty text removes them), e.g. `end { cpu; ram }` for a bar.
+#[uniffi::export]
+pub fn settings_set_children(path: String, name: String, arg: Option<String>, children: String) -> Result<(), SettingsError> {
+    config::set_setting_children(std::path::Path::new(&path), &name, arg.as_deref(), &children)
 }
 
 /// Converts KDL text into a [`ConfigEvent`] once; `file` names the source in the tree and in

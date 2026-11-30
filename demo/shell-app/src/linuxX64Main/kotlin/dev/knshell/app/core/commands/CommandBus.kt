@@ -7,8 +7,12 @@ import kotlinx.coroutines.flow.update
 /**
  * The commands of the shell, by namespace. Features register their [CommandProvider]s; the IPC server,
  * the CLI and the config's `on-click` all dispatch through here.
+ *
+ * In the app the bus starts empty and `main` registers the providers once the Koin graph is built: a
+ * provider may need something that needs the bus (`BarCommands` → `BarSurfaces` → bus), so collecting
+ * the providers while the bus is being created would never end.
  */
-class CommandBus(providers: List<CommandProvider>) {
+class CommandBus(providers: List<CommandProvider> = emptyList()) {
 
     private val registry = MutableStateFlow<Map<String, CommandProvider>>(emptyMap())
 

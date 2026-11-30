@@ -10,7 +10,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 
 /** Hyprland focus events: active window and current submap. */
-class HyprlandService() : ShellService {
+class HyprlandService() : RustService() {
 
     private val window = MutableStateFlow<ActiveWindow?>(null)
     private val submap = MutableStateFlow("")
@@ -21,12 +21,7 @@ class HyprlandService() : ShellService {
     /** Current keybind submap (empty string for the default). */
     val currentSubmap: StateFlow<String> = submap.asStateFlow()
 
-    private val retained = mutableListOf<Any>()
-    private var started = false
-
-    override fun start() {
-        if (started) return
-        started = true
+    override fun subscribe(): Subscription {
         val listener = object : HyprlandListener {
             override fun onActiveWindow(window: ActiveWindow) {
                 this@HyprlandService.window.value = window
@@ -36,7 +31,6 @@ class HyprlandService() : ShellService {
                 submap.value = name
             }
         }
-        retained += listener
-        subscribeHyprland(listener)
+        return Subscription(listener, subscribeHyprland(listener))
     }
 }

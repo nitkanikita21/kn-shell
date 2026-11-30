@@ -20,7 +20,7 @@ import kotlinx.coroutines.flow.asStateFlow
  * The shell does not replace the user's notification daemon: it only watches `Notify`
  * calls through the Rust service.
  */
-class NotificationsService() : ShellService {
+class NotificationsService() : RustService() {
 
     private val mutable = MutableStateFlow<List<NotificationInfo>>(emptyList())
 
@@ -32,12 +32,7 @@ class NotificationsService() : ShellService {
     /** Do-not-disturb flag, toggled from the bar; purely a UI preference for now. */
     val doNotDisturb: StateFlow<Boolean> = dnd.asStateFlow()
 
-    private val retained = mutableListOf<Any>()
-    private var started = false
-
-    override fun start() {
-        if (started) return
-        started = true
+    override fun subscribe(): Subscription {
         val listener = object : NotificationListener {
             override fun onNotification(notification: NotificationInfo) {
                 val current = mutable.value
@@ -53,8 +48,7 @@ class NotificationsService() : ShellService {
                 mutable.value = mutable.value.filterNot { it.id == id }
             }
         }
-        retained += listener
-        subscribeNotifications(listener)
+        return Subscription(listener, subscribeNotifications(listener))
     }
 
     /** True when the shell owns `org.freedesktop.Notifications` (control available). */

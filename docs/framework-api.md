@@ -31,7 +31,7 @@ is a separate Gradle module and Kotlin has no friend-module visibility.
 | `Grid(columns, spacing)` | table (`GtkGrid`): children fill it row by row, columns align |
 | `PixelImage(layers, width, height, density, zoom)` | renderings with `density` pixels per logical one, shown at that size (times `zoom`) and resampled once to exactly the screen's pixels, whatever its scale; needs GTK 4.24 (`gtk_snapshot_set_snap`) |
 | `Entry`, `TextArea`, `Switch`, `DropDown` | input widgets (see [Input widgets](#input-widgets)) |
-| `Modifier` + extensions | layout (`size`, `padding`, `margin`, `align`, `hExpand`, `fillWidth`, `minSize`, `maxWidth`), styling (`background`, `gradient`, `glow`, `radius`, `textColor`, `fontSize`, …), interaction (`onClick`, `onHover`, `cursor`, `pointerCursor`, `inputRegion`), animation (`transition`, `gradientStops`), `rawStyle`, `clipOverflow`, `testTag` (inspector name, see the Inspector section below) |
+| `Modifier` + extensions | layout (`size`, `padding`, `margin`, `align`, `hExpand`, `fillWidth`, `minSize`, `maxWidth`), styling (`background`, `gradient`, `glow`, `radius`, `textColor`, `fontSize`, …), interaction (`onClick`: with handlers nested, only the innermost one under the pointer runs; `onHover`, `cursor`, `pointerCursor`, `inputRegion`), animation (`transition`, `gradientStops`), `rawStyle`, `clipOverflow`, `testTag` (inspector name, see the Inspector section below) |
 | `Align`, `AnimatedAxis`, `Corner`, `Color` | supporting types |
 | `animatedWidth`, `animatedHeight`, `animatedSize` (Modifier extensions) | Compose-owned size animation (AnimationSpec + GTK frame clock; passive native layout manager) |
 | `Canvas`, `ShaderCanvas` | cairo / OpenGL drawing |
@@ -152,6 +152,7 @@ Benchmark: `scripts/anim-bench.sh` (`--help`).
 | `Shell.services` | same object as `Services` |
 | `Shell.Hyprland.focusWorkspace/spawn/dispatch` | compositor actions |
 | `HoverPopover { trigger }`, `Popup(…)` | popovers with their own Compose composition (see [Layers and popups](#layers-and-popups)) |
+| `ShellScope.monitors`, `Monitor` | the monitors of the display as a `StateFlow`, updated on hotplug; `BarWindowSpec.output` takes a `Monitor.connector` |
 | `BarAnchor`, `BarLayer`, `ExclusiveZone`, `Margins` | window spec types (`keyboardMode` takes a
   `GTK_LAYER_SHELL_KEYBOARD_MODE_*` constant, not a wrapper type) |
 
@@ -159,7 +160,9 @@ Benchmark: `scripts/anim-bench.sh` (`--help`).
 
 `Services.<name>.state` is a `StateFlow`; services start lazily on first access.
 `Shell.run` does not start any service. Services start on first access, or call
-`Services.startAll()` yourself to subscribe everything up front.
+`Services.startAll()` yourself to subscribe everything up front. Every service is a `ShellService`
+with `start()` and `stop()`; an instance of your own can be stopped when nothing shows it, and the
+Rust thread behind it then sleeps until the next subscriber.
 
 `cpu`, `memory`, `gpu`, `disks` and `sensors` extend `SampledService<T>`: besides `state`, which is
 `null` before the first sample, they have `history`, the last `HISTORY_SIZE` (60) samples taken once

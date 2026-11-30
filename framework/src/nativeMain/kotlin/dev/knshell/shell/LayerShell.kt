@@ -7,6 +7,7 @@ package dev.knshell.shell
 
 import kotlinx.cinterop.CPointer
 import kotlinx.cinterop.ExperimentalForeignApi
+import kn.gtk.GdkMonitor
 import kn.gtk.GtkWindow
 import kn.gtk.GTK_LAYER_SHELL_EDGE_BOTTOM
 import kn.gtk.GTK_LAYER_SHELL_EDGE_LEFT
@@ -20,6 +21,7 @@ import kn.gtk.gtk_layer_set_exclusive_zone
 import kn.gtk.gtk_layer_set_keyboard_mode
 import kn.gtk.gtk_layer_set_layer
 import kn.gtk.gtk_layer_set_margin
+import kn.gtk.gtk_layer_set_monitor
 import kn.gtk.gtk_layer_set_namespace
 
 /**
@@ -28,13 +30,21 @@ import kn.gtk.gtk_layer_set_namespace
  * Requires a wlroots-based compositor (Hyprland / Sway / Niri). On GNOME/Mutter the
  * protocol is not implemented and `gtk_layer_is_supported()` returns false.
  */
-internal fun configureLayerShell(window: CPointer<GtkWindow>, spec: BarWindowSpec) {
+internal fun configureLayerShell(window: CPointer<GtkWindow>, spec: BarWindowSpec, monitor: (String) -> CPointer<GdkMonitor>?) {
     if (gtk_layer_is_supported() == 0) {
         println("[shell-ui] gtk4-layer-shell not supported by this compositor; using a normal window")
         return
     }
     gtk_layer_init_for_window(window)
     gtk_layer_set_namespace(window, spec.namespace)
+    spec.output?.let { output ->
+        val monitor = monitor(output)
+        if (monitor != null) {
+            gtk_layer_set_monitor(window, monitor)
+        } else {
+            println("[shell-ui] no monitor \"$output\"; the compositor places the bar")
+        }
+    }
     gtk_layer_set_layer(window, spec.layer)
 
     if (BarAnchor.Top in spec.anchors) {

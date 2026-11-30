@@ -6,8 +6,8 @@ package dev.knshell.services
  * Entry point to the reactive shell services — the framework-style API.
  *
  * Every service is created and started lazily on first access, so merely reading
- * `Services.media.state` subscribes to the Rust backend. Callbacks stay alive for the
- * process lifetime.
+ * `Services.media.state` subscribes to the Rust backend. They run for the rest of the process;
+ * an app that wants services to stop when nothing uses them creates and stops its own instances.
  *
  * ```kotlin
  * val media by Services.media.state.collectAsState()

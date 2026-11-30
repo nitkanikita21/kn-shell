@@ -10,27 +10,21 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 
 /** Default sink volume in percent (0-150). */
-class AudioService() : ShellService {
+class AudioService() : RustService() {
 
     private val mutable = MutableStateFlow(0)
 
     /** Current default-sink volume, in percent (0-150). */
     val state: StateFlow<Int> = mutable.asStateFlow()
 
-    private val retained = mutableListOf<Any>()
-    private var started = false
-
-    override fun start() {
-        if (started) return
-        started = true
+    override fun subscribe(): Subscription {
         val listener = object : VolumeListener {
             override fun onVolume(volume: Int) {
                 mutable.value = volume
                 println("[services/audio] default sink volume = $volume%")
             }
         }
-        retained += listener
-        subscribeVolume(listener)
+        return Subscription(listener, subscribeVolume(listener))
     }
 
     /** Sets the default sink volume (0-150 %). */

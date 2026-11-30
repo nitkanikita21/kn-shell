@@ -10,7 +10,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 
 /** Live network throughput (RX/TX bytes per second, all non-loopback interfaces). */
-class NetworkService() : ShellService {
+class NetworkService() : RustService() {
 
     private val mutable = MutableStateFlow(
         NetworkState(
@@ -29,18 +29,12 @@ class NetworkService() : ShellService {
     /** Latest throughput and connection state. */
     val state: StateFlow<NetworkState> = mutable.asStateFlow()
 
-    private val retained = mutableListOf<Any>()
-    private var started = false
-
-    override fun start() {
-        if (started) return
-        started = true
+    override fun subscribe(): Subscription {
         val listener = object : NetworkListener {
             override fun onNetwork(state: NetworkState) {
                 mutable.value = state
             }
         }
-        retained += listener
-        subscribeNetwork(listener)
+        return Subscription(listener, subscribeNetwork(listener))
     }
 }

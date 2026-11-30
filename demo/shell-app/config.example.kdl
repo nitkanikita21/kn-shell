@@ -2,20 +2,21 @@
 // The shell reloads the file on every save; a broken file keeps the last valid config and shows a badge in the bar.
 
 // A bar. "main" is its id and must be unique. position is "top" or "bottom".
+// output="*" puts it on every monitor, output="DP-1" on one; without output the compositor chooses.
 bar "main" position="top" {
 // The islands of the bar. Each is optional and may appear once.
     start {
-        workspaces;
+        workspaces ;
     }
     center {
-        workspaces;
+        workspaces ;
     }
 // A widget is a node named by its id: workspaces, cpu, gpu, ram.
 // Any widget takes on-click="<command>", run when it is clicked, e.g. workspaces on-click="theme reload".
     end {
         cpu ;
         gpu ;
-        ram;
+        ram ;
     }
 }
 

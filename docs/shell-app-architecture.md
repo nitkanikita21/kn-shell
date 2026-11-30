@@ -1,6 +1,6 @@
 # shell-app architecture
 
-**Status:** steps 1–5 are implemented, steps 6–8 are not. See [Not done yet](#not-done-yet).
+**Status:** steps 1–7 are implemented, step 8 (the settings GUI) is not. See [Not done yet](#not-done-yet).
 
 `shell-app` is the real shell, a product built on `framework` and `shell-ui-kit`. It is no longer an
 example. Everything a user sees is configurable at runtime from a file, without recompiling.
@@ -49,6 +49,11 @@ its services.
   1. defaults, in code;
   2. `config.kdl`, written by hand; the shell never writes it;
   3. `settings.kdl`, written only by the GUI.
+- **Merge rule** (`rust-core/src/config/layers.rs`, no schema): a top-level node is identified by its
+  name and first string argument (`bar "main"`, `theme`). A later node with the same identity
+  overrides the properties key by key, and its arguments and children, when it has any, replace the
+  earlier ones whole. Other nodes are appended. Each node remembers its file for error messages. A
+  file that does not parse fails the whole config, so a half-merged state never shows.
 - **Pipeline:** `rust-core` parses KDL with the `kdl` crate, merges the layers, watches the files with
   inotify and hands over JSON. Kotlin decodes the JSON into `ShellConfig` with
   `kotlinx.serialization.json`. The KDL → JSON convention is written down and tested: repeated nodes
@@ -105,8 +110,13 @@ class CpuWidget(private val cpu: CpuService) : WidgetFactory<CpuParams> { … }
 
 ## Services
 
-A service starts on its first consumer and stops when no consumers are left (ref-counting). A widget or
-a feature declares the services it needs.
+A service starts on its first consumer and stops when no consumers are left (ref-counting). A widget
+declares the services it reads in `WidgetFactory.services`; `WidgetSlot` holds them through
+`ServiceUsage` while the widget is shown. The stop waits 5 s, so a reopened bar does not restart its
+services. `shell-app msg shell services` shows what runs and for how many widgets.
+
+Only the framework services are counted. The config and the theme are the app's own and run for the
+whole process.
 
 ## Changes outside shell-app
 
@@ -129,39 +139,44 @@ a feature declares the services it needs.
    for one monitor.
 4. **Config file — done.** rust-core: KDL → JSON, layers, inotify. Add `ConfigService`, hot reload and error handling.
 5. **Commands, IPC and the CLI — done.** Add `on-click` in the config.
-6. **Ref-counting of services.** Add `stop()` in framework and rust-core.
-7. **Several monitors** in framework and `SurfaceManager`.
+6. **Ref-counting of services — done.** `stop()` in framework, `unsubscribe` in rust-core, `ServiceUsage`.
+7. **Several monitors — done.** `ShellScope.monitors` and `BarWindowSpec.output` in framework;
+   `output` on a bar and `OutputTarget` in `core/surfaces`.
 8. **The settings GUI** on `settings.kdl`.
 
 ## Not done yet
 
 ### Steps still open
 
-- **Step 6, ref-counting of services.** Every service in `servicesModule` still starts in `main` and runs
-  for the whole session, whether a widget uses it or not. `ShellService` has no `stop()`, and the
-  listener registries in `rust-core` (`listeners.rs`) cannot unsubscribe.
-- **Step 7, several monitors.** `SurfaceManager` keys surfaces by `(owner, id, output)`, but `output` is
-  always the default one. The framework has no list of monitors and no hotplug events, so
-  `output="*"` is not supported.
-- **Step 8, the settings GUI.** Not started.
+- **Step 8, the settings GUI.** Not started. What it stands on is in place: `settings.kdl` is read
+  over `config.kdl`, and `SettingsStore` (`core/config/`) edits it one property or one node at a time,
+  keeping the rest of the file, comments included; a file that does not parse is never overwritten.
+  `shell-app msg config set bar:main position bottom` and `config unset …` do the same from the CLI.
 
 ### Gaps in the finished steps
 
-- **Config layers.** `rust-core` reads and watches only `config.kdl`. The merge with `settings.kdl` waits
-  for step 8.
+- **Event-driven services keep their thread.** After the last unsubscribe the samplers (CPU, memory,
+  GPU, disks, sensors, volume, battery, network) sleep, and CAVA and `playerctl` are stopped. The
+  Hyprland, workspace, window and notification threads keep listening and deliver to nobody; they
+  wait on events and cost nothing while idle. The notification server keeps the bus name.
+- **Hotplug not seen on a real desktop.** The monitor list and the bars per monitor are tested with
+  one headless output and with a fake list; plugging a monitor in and out on Hyprland was not tried.
 - **Errors are not notifications.** A config error shows a red `⚠ config` badge in the bar, not a
   notification. With zero bars it shows only in the log.
-- **`on-click` on widgets with their own clicks.** On `workspaces`, both the widget's click and
-  `on-click` may fire. Not checked.
-- **Not checked at runtime:** steps 3–5 pass their tests and build, but nobody has run them in a live
-  shell yet:
-  - hot reload;
-  - hiding a bar;
-  - `msg` commands;
-  - `shell quit` and the removal of the socket.
+- **`on-click` on widgets with their own clicks.** Nested `Modifier.onClick` handlers used to fire
+  together, so a click on a workspace also ran the bar entry's `on-click`. Now the innermost handler
+  claims the click: clicking a workspace switches to it, and `on-click` runs for clicks on the rest of
+  the widget. headless-compositor has no pointer, so this is not checked with a real click.
+- **Checked at runtime on headless-compositor only:** hot reload, `msg` commands, `config set` and a
+  broken `settings.kdl`, the services stopping and starting with their widgets, `output="*"` and a
+  named monitor that is absent, `shell quit`. Not yet on Hyprland: layer-shell placement per monitor,
+  hotplug, hiding a bar.
+- **The Koin graph has a cycle by nature:** `BarCommands` → `BarSurfaces` → `CommandBus`, and the bus
+  lists every `CommandProvider`. The bus is therefore created empty and `main` registers the
+  providers afterwards. Collecting them inside the bus's definition overflowed the stack at start
+  (the shell died with SIGSEGV before any window). `KoinGraphTest` resolves the graph as `main` does.
 
 ### Known bugs
 
 - **`RamIndicator` percent.** In `display=percent` mode it computes `totalBytes / usedBytes`: the ratio
   is inverted and uses integer division.
-- **A Json warning** in `KdlConfigService.kt`, left over from before.

@@ -1,11 +1,14 @@
 import dev.knshell.app.core.AppScope
 import dev.knshell.app.core.commands.CommandBus
+import dev.knshell.app.core.commands.CommandProvider
 import dev.knshell.app.core.commands.ShellCommands
+import dev.knshell.app.core.config.KdlConfigService
 import dev.knshell.app.core.di.initKoin
 import dev.knshell.app.core.ipc.UnixIpcServer
 import dev.knshell.app.core.ipc.ipcSocketPath
 import dev.knshell.app.core.ipc.isServerAlive
 import dev.knshell.app.core.ipc.send
+import dev.knshell.app.core.services.ServiceUsage
 import dev.knshell.app.core.surfaces.ShellScopeHost
 import dev.knshell.app.core.surfaces.SurfaceManager
 import dev.knshell.app.feature.bar.BarSurfaces
@@ -82,11 +85,12 @@ private fun runShell() {
 
     initKoin(listOf(themeModule, workspacesModule, systemModule, barModule))
     val koin = KoinPlatform.getKoin()
-    koin.getAll<ShellService>().forEach(ShellService::start)
-
-    val theme = koin.get<ThemeService>()
+    val bus = koin.get<CommandBus>().apply { koin.getAll<CommandProvider>().forEach(::register) }
+    // The config and the theme run for the whole process; the framework services run only while a
+    // widget shows them (ServiceUsage).
+    koin.get<KdlConfigService>().start()
+    val theme = koin.get<ThemeService>().apply { start() }
     val bars = koin.get<BarSurfaces>()
-    val bus = koin.get<CommandBus>()
     val app = koin.get<AppScope>()
     val server = UnixIpcServer(socket, app, bus)
 
@@ -95,8 +99,9 @@ private fun runShell() {
     try {
         Shell.run(exitWithLastWindow = false) {
             val surfaces = SurfaceManager(ShellScopeHost(this)) { content -> ShellTheme(theme) { content() } }
-            bars.attach(surfaces, coroutineScope)
-            bus.register(ShellCommands(this))
+            val usage = ServiceUsage.on(coroutineScope)
+            bars.attach(surfaces, monitors, usage, coroutineScope)
+            bus.register(ShellCommands(this, usage, koin.getAll<ShellService>()))
             server.start()
         }
     } finally {

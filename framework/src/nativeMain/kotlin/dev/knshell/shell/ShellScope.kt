@@ -10,6 +10,7 @@ import dev.knshell.compose.Color
 import kotlinx.cinterop.CPointer
 import kotlinx.cinterop.ExperimentalForeignApi
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.flow.StateFlow
 import kn.gtk.GTK_LAYER_SHELL_KEYBOARD_MODE_NONE
 import kn.gtk.GTK_LAYER_SHELL_LAYER_BACKGROUND
 import kn.gtk.GTK_LAYER_SHELL_LAYER_BOTTOM
@@ -73,6 +74,8 @@ data class BarWindowSpec(
     val exclusiveZone: ExclusiveZone = ExclusiveZone.Auto,
     val keyboardMode: UInt = GTK_LAYER_SHELL_KEYBOARD_MODE_NONE,
     val namespace: String = "kn-shell",
+    /** The [Monitor.connector] to show the bar on; null lets the compositor choose. */
+    val output: String? = null,
 )
 
 /**
@@ -148,6 +151,12 @@ class ShellScope internal constructor(private val runtime: ShellRuntime) {
      * Windows must be opened and closed on the GTK main thread: launch work that does so in this scope.
      */
     val coroutineScope: CoroutineScope get() = runtime.coroutineScope
+
+    /**
+     * The monitors of the display, updated when one is plugged in or unplugged. Collect it in
+     * [coroutineScope] to open and close windows per monitor.
+     */
+    val monitors: StateFlow<List<Monitor>> get() = runtime.monitorWatch.monitors
 
     /** Ends the GLib main loop, so the `Shell.run` call returns and the process ends. */
     fun quit() = runtime.quit()

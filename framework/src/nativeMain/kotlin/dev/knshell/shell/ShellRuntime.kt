@@ -116,6 +116,9 @@ internal class ShellRuntime private constructor() {
         ensureGtk()
     }
 
+    /** The monitors; read after [ensureGtk], which `init` runs. */
+    internal val monitorWatch: MonitorWatch by lazy { MonitorWatch() }
+
     /** True while at least one window is mounted. */
     val hasWindows: Boolean get() = windows.isNotEmpty()
 
@@ -199,7 +202,7 @@ internal class ShellRuntime private constructor() {
         GtkNode(widget).applyModifier(windowModifier)
 
         if (bar != null) {
-            configureLayerShell(window, bar)
+            configureLayerShell(window, bar, monitorWatch::find)
             // Layer-shell surfaces derive their natural size from the content. With an empty
             // bar GTK falls back to its 200 px default; pin the configured bar height.
         } else {

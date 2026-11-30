@@ -12,11 +12,10 @@ import dev.knshell.core.subscribeTemperatures
  */
 class SensorsService : SampledService<List<TemperatureReading>>() {
 
-    override fun subscribe(onSample: (List<TemperatureReading>) -> Unit): Any {
+    override fun subscribe(onSample: (List<TemperatureReading>) -> Unit): Subscription {
         val listener = object : TemperatureListener {
             override fun onTemperatures(readings: List<TemperatureReading>) = onSample(readings)
         }
-        subscribeTemperatures(listener)
-        return listener
+        return Subscription(listener, subscribeTemperatures(listener))
     }
 }

@@ -126,7 +126,12 @@ tagged `Modifier.inputRegion()`.
 `Services` (`dev.knshell.services.Services`) is the framework-style entry point: each
 service is a small object with a `state: StateFlow` fed from Rust plus its own actions.
 Services start **lazily on first access**, so touching `Services.media` subscribes it, and
-their UniFFI listener objects stay alive for the process lifetime.
+the ones in `Services` run for the rest of the process.
+
+Every service is a `ShellService` with `start()` and `stop()`, both idempotent. An app that wants a
+service to run only while something shows it creates its own instance and stops it (`shell-app`
+counts the widgets that use each service). A stopped service keeps its last state; in `rust-core`
+the thread behind it stops sampling, or stops CAVA, until the next subscriber.
 
 | Service | Flow | Type | Source |
 | --- | --- | --- | --- |
@@ -242,6 +247,14 @@ only parses `Notify` calls for history. Expiry timeouts are not implemented yet.
 
 `Shell.run` does not start any service. Lazy access starts the services a module touches, or call
 `Services.startAll()` yourself to subscribe everything. `Shell.services` refers to `Services`.
+
+## Monitors
+
+`ShellScope.monitors` is a `StateFlow<List<Monitor>>` of the display's monitors, updated when one is
+plugged in or unplugged. A `Monitor` has its `connector` (`DP-1`, as the compositor names it),
+`description`, logical geometry and `scale`. `BarWindowSpec(output = "DP-1")` puts a bar on that
+monitor; `null` lets the compositor choose. To keep a bar on every monitor, collect `monitors` in
+`coroutineScope` and open and close the windows per connector.
 
 ## Actions
 
@@ -519,11 +532,12 @@ Numbers: `dev.knshell.ui` has `Float.format(decimals)`, `.whole()`, `.percent(de
 
 **Rust service.** Follow the pattern in `rust-core/src/lib.rs`: a `#[derive(uniffi::Record)]`
 state struct, a `#[uniffi::export(callback_interface)]` trait (`Send + Sync`), a listener
-registry (`OnceLock<Mutex<Vec<Arc<dyn BatteryListener>>>>`), a `broadcast_*` that clones the
-list and invokes it, one named thread started on first subscription, and an exported
-`subscribe_battery(listener: Box<dyn BatteryListener>)`. Then add a
-`ShellService` implementation in `framework/.../services/` (a `MutableStateFlow` in the
-object, its UniFFI listener retained, `subscribe_*` in `start()`), register it in
+registry (`static BATTERY: Registry<dyn BatteryListener>` in `listeners.rs`, added to
+`remove_listener`), a `broadcast_*` over `BATTERY.snapshot()`, one named thread started on first
+subscription that calls `BATTERY.wait_for_listeners()` before its work, and an exported
+`subscribe_battery(listener: Box<dyn BatteryListener>) -> u64` returning `BATTERY.add(…)`. Then add
+a `RustService` subclass in `framework/.../services/` (a `MutableStateFlow` in the object,
+`subscribe()` returning `Subscription(listener, subscribeBattery(listener))`), register it in
 `Services` with `by lazy { … .also { it.start() } }` and collect its `state` in a
 composable. Gobley regenerates the `dev.knshell.core` bindings on build.
 

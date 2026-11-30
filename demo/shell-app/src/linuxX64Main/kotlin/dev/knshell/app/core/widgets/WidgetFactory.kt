@@ -1,6 +1,7 @@
 package dev.knshell.app.core.widgets
 
 import androidx.compose.runtime.Composable
+import dev.knshell.services.ShellService
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.Serializable
 
@@ -11,6 +12,9 @@ interface WidgetFactory<P : Any> {
 
     /** Decodes the params from the config; @Serializable defaults fill in what the config leaves out. */
     val params: KSerializer<P>
+
+    /** The services the widget reads. They run while at least one widget that needs them is shown. */
+    val services: List<ShellService> get() = emptyList()
 
     @Composable
     fun Content(params: P)

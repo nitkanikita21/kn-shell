@@ -1,10 +1,12 @@
 package dev.knshell.app.core.config
 
+import dev.knshell.app.core.surfaces.OutputTarget
 import dev.knshell.core.ConfigEvent
 import dev.knshell.core.parseKdlConfig
 import dev.knshell.uikit.theme.ThemeMode
 import dev.knshell.uikit.theme.ThemeTuning
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -17,6 +19,7 @@ private val EXAMPLE = """
 // The shell reloads the file on every save; a broken file keeps the last valid config and shows a badge in the bar.
 
 // A bar. "main" is its id and must be unique. position is "top" or "bottom".
+// output="*" puts it on every monitor, output="DP-1" on one; without output the compositor chooses.
 bar "main" position="top" {
 // The islands of the bar. Each is optional and may appear once.
     start {
@@ -95,6 +98,29 @@ class ConfigDecoderTest {
         assertEquals(JsonPrimitive("percent"), params.getValue("display"))
         assertEquals(JsonPrimitive(3), params.getValue("count"))
         assertEquals(JsonPrimitive(true), params.getValue("flag"))
+    }
+
+    @Test
+    fun barOutputIsEveryMonitorOneOrTheCompositorsChoice() {
+        val result = decode(kdl("bar \"a\" output=\"*\"", "bar \"b\" output=\"DP-1\"", "bar \"c\""))
+        assertIs<ConfigResult.Ok>(result)
+        assertEquals(
+            listOf(OutputTarget.All, OutputTarget.Named("DP-1"), OutputTarget.Default),
+            result.config.bars.map { it.output },
+        )
+        assertInvalid(kdl("bar \"a\" output=\"\""), line = 1)
+        assertInvalid(kdl("bar \"a\" output=1"), line = 1)
+    }
+
+    @Test
+    fun anErrorNamesTheLayerItCameFrom() {
+        val tree = KdlTree(
+            file = "config.kdl",
+            nodes = listOf(KdlNode(name = "theme", line = 4, file = "settings.kdl", props = JsonObject(mapOf("mode" to JsonPrimitive("pink"))))),
+        )
+        val result = decodeConfig(tree)
+        assertIs<ConfigResult.Invalid>(result)
+        assertTrue(result.message.startsWith("settings.kdl:4:"), result.message)
     }
 
     @Test

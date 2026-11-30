@@ -2,18 +2,21 @@ package dev.knshell.services
 
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 
 class SampledServiceTest {
 
     private class Fake : SampledService<Int>() {
         var subscriptions = 0
+        var ended = 0
         lateinit var send: (Int) -> Unit
 
-        override fun subscribe(onSample: (Int) -> Unit): Any {
+        override fun subscribe(onSample: (Int) -> Unit): Subscription {
             subscriptions++
             send = onSample
-            return onSample
+            return Subscription(onSample) { ended++ }
         }
     }
 
@@ -47,5 +50,23 @@ class SampledServiceTest {
         service.start()
         service.start()
         assertEquals(1, service.subscriptions)
+    }
+
+    @Test
+    fun stopsOnceAndStartsAgainWithItsHistory() {
+        val service = Fake()
+        service.start()
+        service.send(7)
+        service.stop()
+        service.stop()
+        assertEquals(1, service.ended)
+        assertFalse(service.isRunning)
+        assertEquals(7, service.state.value, "a stopped service keeps what it had")
+
+        service.start()
+        assertTrue(service.isRunning)
+        assertEquals(2, service.subscriptions)
+        service.send(8)
+        assertEquals(listOf(7, 8), service.history.value)
     }
 }

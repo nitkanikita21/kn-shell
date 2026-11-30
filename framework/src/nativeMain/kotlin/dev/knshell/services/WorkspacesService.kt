@@ -10,27 +10,21 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 
 /** Hyprland workspaces (event-driven socket, initial refresh on start). */
-class WorkspacesService() : ShellService {
+class WorkspacesService() : RustService() {
 
     private val mutable = MutableStateFlow<List<WorkspaceInfo>>(emptyList())
 
     /** All workspaces known to the compositor, in compositor order. */
     val state: StateFlow<List<WorkspaceInfo>> = mutable.asStateFlow()
 
-    private val retained = mutableListOf<Any>()
-    private var started = false
-
-    override fun start() {
-        if (started) return
-        started = true
+    override fun subscribe(): Subscription {
         val listener = object : WorkspaceListener {
             override fun onWorkspaces(workspaces: List<WorkspaceInfo>) {
                 mutable.value = workspaces
                 println("[services/workspaces] " + workspaces.joinToString { if (it.active) "[${it.name}]" else it.name })
             }
         }
-        retained += listener
-        subscribeWorkspaces(listener)
+        return Subscription(listener, subscribeWorkspaces(listener))
     }
 
     /** Focuses a workspace by name via the compositor IPC. */

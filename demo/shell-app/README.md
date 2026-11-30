@@ -43,10 +43,18 @@ The shell reads the first of these that is set:
 2. `$XDG_CONFIG_HOME/kn-shell/config.kdl`;
 3. `~/.config/kn-shell/config.kdl`.
 
-It reloads the file on every save; no restart is needed. The schema:
+It reloads the file on every save; no restart is needed. Next to it, `settings.kdl` (or
+`$KN_SHELL_SETTINGS`) is read over it: that file is for the settings GUI, the shell never writes
+`config.kdl`. A node of `settings.kdl` with the same name and first argument as one of `config.kdl`
+(`bar "main"`, `theme`) overrides its properties; if it has children, they replace the earlier
+children as a whole. Other nodes are added. `config path` prints both files.
+
+The schema:
 
 ```kdl
-bar "<id>" position="top" {        // repeatable; the id is unique; position is "top" or "bottom" (optional)
+bar "<id>" position="top" output="*" {   // repeatable; the id is unique; position is "top" or "bottom" (optional);
+                                         // output is "*" (every monitor), a monitor such as "DP-1",
+                                         // or left out (the compositor chooses)
     start  { cpu; ram display="percent" }   // start, center and end are each optional and at most once
     center { workspaces }
     end    { gpu }
@@ -116,8 +124,11 @@ Requests are limited to 64 KiB. `msg help` answers the list of commands.
 | `bar show [id]`, `bar hide [id]`, `bar toggle [id]` | shows or hides the bar `id`, or every bar when there is no id; `toggle` hides all of them if any is shown, and shows them all otherwise |
 | `theme reload` | re-reads the wallpaper and re-derives the theme |
 | `workspaces focus <name>` | switches to the workspace `name` |
-| `config path` | prints the path of the config file |
+| `config path` | prints the paths of the config files, `config.kdl` and `settings.kdl` |
 | `config problem` | prints what is wrong with the config file, or `ok` |
+| `config set <node[:arg]> <key> <value>` | writes a setting to `settings.kdl`, e.g. `config set bar:main position bottom`; the rest of the file stays |
+| `config unset <node[:arg]> [key]` | removes a setting, or a whole node, from `settings.kdl` |
+| `shell services` | lists the services, whether they run and how many widgets use them |
 | `shell quit` | stops the shell |
 
 ## Where things are
@@ -130,7 +141,8 @@ The code is in `src/linuxX64Main/kotlin/`:
 | `dev/knshell/app/core/` | process scope (`AppScope`), Koin (`di/`), the framework services module (`services/`), the command bus (`commands/`), the Unix socket server and CLI client (`ipc/`), formatting (`format/`) |
 | `dev/knshell/app/core/config/` | `ShellConfig`, the KDL tree and its decoder, the config file's path and watcher (`KdlConfigService`), the default config in code (`DefaultConfig.kt`) |
 | `dev/knshell/app/core/widgets/` | `WidgetFactory`, `WidgetRegistry` and `WidgetSlot`: widgets register by id and the config refers to them by that id |
-| `dev/knshell/app/core/surfaces/` | `SurfaceManager`: reconciles the windows a feature wants with the windows open (`SurfaceKey` = owner, id, output) |
+| `dev/knshell/app/core/surfaces/` | `SurfaceManager`: reconciles the windows a feature wants with the windows open (`SurfaceKey` = owner, id, output); `OutputTarget`: which monitors a surface is on |
+| `dev/knshell/app/core/services/` | the framework services in Koin, and `ServiceUsage`: a service runs while a widget that declares it is shown |
 | `dev/knshell/app/feature/bar/` | the islands and the layout of the bar |
 | `dev/knshell/app/feature/workspaces/` | the workspace switcher |
 | `dev/knshell/app/feature/system/` | CPU, GPU and RAM indicators |

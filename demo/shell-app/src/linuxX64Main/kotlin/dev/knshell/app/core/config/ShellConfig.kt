@@ -1,5 +1,6 @@
 package dev.knshell.app.core.config
 
+import dev.knshell.app.core.surfaces.OutputTarget
 import dev.knshell.uikit.theme.ThemeMode
 import dev.knshell.uikit.theme.ThemeTuning
 import kotlinx.serialization.json.JsonObject
@@ -21,10 +22,11 @@ data class ThemeConfig(
 
 enum class BarPosition { Top, Bottom }
 
-/** One bar: where it sits and which widgets it shows in each of its three islands. */
+/** One bar: where it sits, on which monitors, and which widgets it shows in each of its three islands. */
 data class BarConfig(
     val id: String,
     val position: BarPosition = BarPosition.Top,
+    val output: OutputTarget = OutputTarget.Default,
     val start: List<WidgetEntry> = emptyList(),
     val center: List<WidgetEntry> = emptyList(),
     val end: List<WidgetEntry> = emptyList(),

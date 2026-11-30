@@ -24,7 +24,9 @@ import org.koin.dsl.module
  * Koin owns the only instance of every framework service; the app never goes through the
  * framework's `Services` locator, which would create a second subscription to Rust. Every service keeps its concrete
  * registration (`get<WindowsService>()` still works) and is additionally bound to [ShellService],
- * so the whole collection is reachable via `getAll<ShellService>()` or `get<Set<ShellService>>()`.
+ * so the whole collection is reachable via `getAll<ShellService>()`.
+ *
+ * Nothing starts here: a service runs while a widget that declares it is shown (see [ServiceUsage]).
  */
 val servicesModule = module {
     single { WindowsService() } bind ShellService::class
@@ -41,7 +43,4 @@ val servicesModule = module {
     single { HyprlandService() } bind ShellService::class
     single { NetworkService() } bind ShellService::class
     single { NotificationsService() } bind ShellService::class
-
-    // The same singletons collected once, so the whole set can be injected as a value.
-    single<Set<ShellService>> { getAll<ShellService>().toSet() }
 }

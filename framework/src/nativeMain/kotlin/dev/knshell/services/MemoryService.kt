@@ -11,11 +11,10 @@ import dev.knshell.core.subscribeMemory
  */
 class MemoryService : SampledService<MemoryStats>() {
 
-    override fun subscribe(onSample: (MemoryStats) -> Unit): Any {
+    override fun subscribe(onSample: (MemoryStats) -> Unit): Subscription {
         val listener = object : MemoryListener {
             override fun onMemory(stats: MemoryStats) = onSample(stats)
         }
-        subscribeMemory(listener)
-        return listener
+        return Subscription(listener, subscribeMemory(listener))
     }
 }

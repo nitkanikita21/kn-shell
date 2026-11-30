@@ -8,9 +8,10 @@
 
 use std::io::{BufRead, BufReader};
 use std::process::{Child, Command, Stdio};
-use std::sync::OnceLock;
+use std::sync::{Arc, Mutex, OnceLock};
 use std::time::Duration;
 
+use crate::listeners::{Audience, MEDIA};
 use crate::{publish_media, MediaState};
 
 static STARTED: OnceLock<()> = OnceLock::new();
@@ -32,12 +33,27 @@ fn run() {
     let mut last: Option<MediaState> = None;
 
     loop {
+        // playerctl runs only while someone listens; a listener after a pause gets the state anew.
+        if MEDIA.wait_for_listeners() {
+            last = None;
+        }
         match spawn_follow() {
             Some(mut child) => {
                 eprintln!("[rust/media] playerctl --follow started");
-                read_lines(&mut child, &mut last);
-                let _ = child.kill();
-                let _ = child.wait();
+                let stdout = child.stdout.take();
+                let child = Arc::new(Mutex::new(Some(child)));
+                stop_when_unheard(child.clone());
+                if let Some(stdout) = stdout {
+                    read_lines(stdout, &mut last);
+                }
+                if let Some(mut child) = child.lock().unwrap().take() {
+                    let _ = child.kill();
+                    let _ = child.wait();
+                }
+                if MEDIA.is_empty() {
+                    eprintln!("[rust/media] no listeners; playerctl stopped");
+                    continue;
+                }
                 eprintln!("[rust/media] playerctl exited; restarting in 1 s");
             }
             None => eprintln!("[rust/media] playerctl not available; retrying in 1 s"),
@@ -59,6 +75,24 @@ fn run() {
     }
 }
 
+/// Kills `child` once nobody listens. Reading its output blocks until the next change, so the
+/// reading thread cannot notice by itself; this one looks every second and ends with the child.
+fn stop_when_unheard(child: Arc<Mutex<Option<Child>>>) {
+    let spawned = std::thread::Builder::new().name("kn-media-stop".into()).spawn(move || loop {
+        std::thread::sleep(Duration::from_secs(1));
+        let mut slot = child.lock().unwrap();
+        let Some(running) = slot.as_mut() else { return };
+        if MEDIA.is_empty() {
+            // The reader sees the end of the output, then reaps the child.
+            let _ = running.kill();
+            return;
+        }
+    });
+    if let Err(error) = spawned {
+        eprintln!("[rust/media] cannot watch playerctl: {error}");
+    }
+}
+
 fn spawn_follow() -> Option<Child> {
     Command::new("playerctl")
         .args(["--follow", "metadata", "--format", FORMAT])
@@ -68,10 +102,7 @@ fn spawn_follow() -> Option<Child> {
         .ok()
 }
 
-fn read_lines(child: &mut Child, last: &mut Option<MediaState>) {
-    let Some(stdout) = child.stdout.take() else {
-        return;
-    };
+fn read_lines(stdout: std::process::ChildStdout, last: &mut Option<MediaState>) {
     for line in BufReader::new(stdout).lines() {
         let Ok(line) = line else { return };
         let mut parts = line.split(SEP);

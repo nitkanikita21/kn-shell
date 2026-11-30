@@ -16,6 +16,8 @@ import kn.gtk.gtk_event_controller_motion_new
 import kn.gtk.gtk_event_controller_scroll_new
 import kn.gtk.gtk_gesture_click_new
 import kn.gtk.gtk_gesture_drag_new
+import kn.gtk.GtkEventSequenceState
+import kn.gtk.gtk_gesture_set_state
 import kn.gtk.gtk_gesture_single_set_button
 import kn.gtk.gtk_widget_add_controller
 import kn.gtk.gtk_widget_set_cursor_from_name
@@ -163,8 +165,14 @@ internal class InteractionState(private val widget: CPointer<GtkWidget>) {
         if (clickGesture != null) return
         val gesture = gtk_gesture_click_new() ?: return
         clickGesture = gesture
-        val released = staticCFunction { _: COpaquePointer?, _: Int, _: Double, _: Double, data: COpaquePointer? ->
-            data?.asStableRef<InteractionState>()?.get()?.clickHandler?.invoke()
+        val released = staticCFunction { gesture: COpaquePointer?, _: Int, _: Double, _: Double, data: COpaquePointer? ->
+            val handler = data?.asStableRef<InteractionState>()?.get()?.clickHandler
+            if (handler != null) {
+                // The click is this widget's: an ancestor with its own onClick does not get it too. Claimed
+                // on release, not on press, so a drag that starts here still reaches the ancestors.
+                gtk_gesture_set_state(gesture?.reinterpret(), GtkEventSequenceState.GTK_EVENT_SEQUENCE_CLAIMED)
+                handler()
+            }
             Unit
         }
         connectSignal(gesture, "released", this, released)
@@ -204,7 +212,10 @@ internal class InteractionState(private val widget: CPointer<GtkWidget>) {
     }
 }
 
-/** Click handler for any widget (gesture-based, not a Button). */
+/**
+ * Click handler for any widget (gesture-based, not a Button). With handlers nested, only the innermost
+ * one under the pointer runs.
+ */
 fun Modifier.onClick(handler: () -> Unit): Modifier = with(ClickElement(handler))
 
 /**

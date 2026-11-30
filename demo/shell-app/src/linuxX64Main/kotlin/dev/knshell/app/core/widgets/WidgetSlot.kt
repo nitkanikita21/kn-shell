@@ -8,6 +8,8 @@ import dev.knshell.app.core.commands.CommandBus
 import dev.knshell.app.core.commands.CommandResult
 import dev.knshell.app.core.commands.tokenize
 import dev.knshell.app.core.config.WidgetEntry
+import dev.knshell.app.core.services.ServiceUsage
+import dev.knshell.app.core.services.UseServices
 import dev.knshell.compose.Box
 import dev.knshell.compose.Modifier
 import dev.knshell.compose.onClick
@@ -22,10 +24,12 @@ import kotlinx.coroutines.launch
 /**
  * Renders one configured widget, or a red placeholder when its entry is invalid. A widget with an
  * `on-click` runs that command on click; an on-click that names no registered command is an invalid entry.
+ * The services of a widget that is shown are kept running through [usage].
  */
 @Composable
-fun WidgetSlot(registry: WidgetRegistry, bus: CommandBus, entry: WidgetEntry) {
+fun WidgetSlot(registry: WidgetRegistry, bus: CommandBus, usage: ServiceUsage, entry: WidgetEntry) {
     val resolved = remember(entry) { registry.resolve(entry) }
+    if (resolved is ResolvedWidget.Ok<*>) UseServices(usage, resolved.factory.services)
     val onClick = entry.onClick
     val clickTokens = remember(onClick) { onClick?.let { validOnClick(it, bus) } }
     when {

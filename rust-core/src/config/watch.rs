@@ -1,10 +1,10 @@
-//! Reads the config file and publishes its parsed state whenever it changes.
+//! Reads the config files and publishes their merged state whenever it changes.
 //!
 //! Editors usually save by writing a temporary file and renaming it over the original,
 //! which replaces the inode. Watching the file itself would lose it after the first save,
 //! so the watcher observes the parent directory and filters events by file name.
 
-use std::ffi::OsStr;
+use std::ffi::OsString;
 use std::fs;
 use std::io::ErrorKind;
 use std::path::{Path, PathBuf};
@@ -14,6 +14,7 @@ use std::time::{Duration, Instant};
 
 use notify::{RecursiveMode, Watcher};
 
+use super::layers::merge;
 use super::tree::kdl_to_json;
 
 /// Quiet period after the last relevant file event before the file is re-read.
@@ -40,10 +41,11 @@ pub trait ConfigListener: Send + Sync {
     fn on_config(&self, event: ConfigEvent);
 }
 
-/// Starts the watcher thread for the config file at `path`.
-pub(crate) fn watch(path: String, listener: Box<dyn ConfigListener>) {
+/// Starts the watcher thread for the config files at `paths`, the later layers over the earlier.
+pub(crate) fn watch(paths: Vec<String>, listener: Box<dyn ConfigListener>) {
     let listener: Arc<dyn ConfigListener> = Arc::from(listener);
-    thread::spawn(move || run(PathBuf::from(path), listener));
+    let paths = paths.into_iter().map(PathBuf::from).collect();
+    thread::spawn(move || run(paths, listener));
 }
 
 /// One-shot conversion of KDL text into a [`ConfigEvent`]; `file` names the source in
@@ -53,6 +55,29 @@ pub(crate) fn parse(text: &str, file: &str) -> ConfigEvent {
         Ok(tree) => ConfigEvent::Loaded { tree },
         Err(message) => ConfigEvent::Failed { message },
     }
+}
+
+/// Reads the config files at `paths` and merges them, the later over the earlier (see layers.rs).
+///
+/// A file that cannot be read or parsed fails the whole config, so a half applied state never
+/// shows. Missing files are left out; when every file is missing the result is
+/// [`ConfigEvent::Missing`].
+pub(crate) fn read_layers(paths: &[PathBuf]) -> ConfigEvent {
+    let mut trees = Vec::new();
+    for path in paths {
+        match read_file(path) {
+            ConfigEvent::Loaded { tree } => match serde_json::from_str(&tree) {
+                Ok(value) => trees.push(value),
+                Err(error) => return ConfigEvent::Failed { message: format!("{}: {error}", path.display()) },
+            },
+            ConfigEvent::Missing => {}
+            failed @ ConfigEvent::Failed { .. } => return failed,
+        }
+    }
+    if trees.is_empty() {
+        return ConfigEvent::Missing;
+    }
+    ConfigEvent::Loaded { tree: merge(&trees).to_string() }
 }
 
 /// Forwards events to the listener, skipping any event equal to the previous one.
@@ -71,51 +96,76 @@ impl Emitter {
     }
 }
 
-fn run(path: PathBuf, listener: Arc<dyn ConfigListener>) {
+fn run(paths: Vec<PathBuf>, listener: Arc<dyn ConfigListener>) {
     let mut emitter = Emitter {
         listener,
         last: None,
     };
-    emitter.emit(read_file(&path));
+    emitter.emit(read_layers(&paths));
 
-    let Some(file_name) = path.file_name().map(OsStr::to_owned) else {
-        eprintln!("[config] not a file path: {}", path.display());
-        return;
-    };
-    let directory = match path.parent() {
-        Some(parent) if !parent.as_os_str().is_empty() => parent.to_path_buf(),
-        _ => PathBuf::from("."),
-    };
+    let mut names: Vec<OsString> = Vec::new();
+    let mut unwatched: Vec<PathBuf> = Vec::new();
+    for path in &paths {
+        let Some(name) = path.file_name() else {
+            eprintln!("[config] not a file path: {}", path.display());
+            return;
+        };
+        names.push(name.to_owned());
+        let directory = match path.parent() {
+            Some(parent) if !parent.as_os_str().is_empty() => parent.to_path_buf(),
+            _ => PathBuf::from("."),
+        };
+        if !unwatched.contains(&directory) {
+            unwatched.push(directory);
+        }
+    }
 
     let (sender, events) = mpsc::channel();
-    // The watcher must stay alive for as long as the events are consumed.
-    let _watcher = loop {
-        if directory.is_dir() {
-            match watch_directory(&directory, sender.clone()) {
-                Ok(watcher) => break watcher,
+    // The watchers must stay alive for as long as the events are consumed.
+    let mut watchers = Vec::new();
+    loop {
+        // A directory that does not exist yet is looked for again every DIRECTORY_POLL.
+        let before = unwatched.len();
+        unwatched.retain(|directory| {
+            if !directory.is_dir() {
+                return true;
+            }
+            match watch_directory(directory, sender.clone()) {
+                Ok(watcher) => {
+                    watchers.push(watcher);
+                    false
+                }
                 Err(error) => {
                     eprintln!("[config] cannot watch {}: {error}", directory.display());
+                    true
                 }
             }
-        } else {
-            emitter.emit(ConfigEvent::Missing);
+        });
+        if unwatched.len() != before {
+            // A file may have changed before its directory was watched.
+            emitter.emit(read_layers(&paths));
         }
-        thread::sleep(DIRECTORY_POLL);
-    };
 
-    // The file may have changed between the first read and the start of the watch.
-    emitter.emit(read_file(&path));
-
-    loop {
-        match events.recv() {
-            Ok(Ok(event)) if concerns(&event.paths, &file_name) => {
-                wait_for_quiet(&events, &file_name);
-                emitter.emit(read_file(&path));
+        let event = if unwatched.is_empty() {
+            match events.recv() {
+                Ok(event) => event,
+                // All senders are gone: nothing can arrive any more.
+                Err(_) => return,
             }
-            Ok(Ok(_)) => {}
-            Ok(Err(error)) => eprintln!("[config] watcher error: {error}"),
-            // All senders are gone: the watcher has been dropped and nothing can arrive.
-            Err(_) => return,
+        } else {
+            match events.recv_timeout(DIRECTORY_POLL) {
+                Ok(event) => event,
+                Err(mpsc::RecvTimeoutError::Timeout) => continue,
+                Err(mpsc::RecvTimeoutError::Disconnected) => return,
+            }
+        };
+        match event {
+            Ok(event) if concerns(&event.paths, &names) => {
+                wait_for_quiet(&events, &names);
+                emitter.emit(read_layers(&paths));
+            }
+            Ok(_) => {}
+            Err(error) => eprintln!("[config] watcher error: {error}"),
         }
     }
 }
@@ -131,12 +181,12 @@ fn watch_directory(
 }
 
 /// Blocks until no relevant event has arrived for [`DEBOUNCE`].
-fn wait_for_quiet(events: &mpsc::Receiver<notify::Result<notify::Event>>, file_name: &OsStr) {
+fn wait_for_quiet(events: &mpsc::Receiver<notify::Result<notify::Event>>, names: &[OsString]) {
     let mut deadline = Instant::now() + DEBOUNCE;
     loop {
         let remaining = deadline.saturating_duration_since(Instant::now());
         match events.recv_timeout(remaining) {
-            Ok(Ok(event)) if concerns(&event.paths, file_name) => {
+            Ok(Ok(event)) if concerns(&event.paths, names) => {
                 deadline = Instant::now() + DEBOUNCE;
             }
             Ok(Ok(_)) => {}
@@ -148,8 +198,8 @@ fn wait_for_quiet(events: &mpsc::Receiver<notify::Result<notify::Event>>, file_n
     }
 }
 
-fn concerns(paths: &[PathBuf], file_name: &OsStr) -> bool {
-    paths.iter().any(|path| path.file_name() == Some(file_name))
+fn concerns(paths: &[PathBuf], names: &[OsString]) -> bool {
+    paths.iter().any(|path| path.file_name().is_some_and(|name| names.iter().any(|each| each == name)))
 }
 
 /// Reads and converts the file; a missing file is [`ConfigEvent::Missing`].
@@ -207,7 +257,7 @@ mod tests {
         let path = dir.join("shell.kdl");
 
         let (sender, events) = channel();
-        crate::watch_config(path.display().to_string(), Box::new(Forward(sender)));
+        crate::watch_config(vec![path.display().to_string()], Box::new(Forward(sender)));
 
         assert_eq!(next(&events), ConfigEvent::Missing);
 
@@ -232,6 +282,41 @@ mod tests {
 
         fs::remove_file(&path).unwrap();
         assert_eq!(next(&events), ConfigEvent::Missing);
+
+        fs::remove_dir_all(&dir).unwrap();
+    }
+
+    #[test]
+    fn merges_the_layers_and_follows_each_of_them() {
+        let unique = SystemTime::now().duration_since(UNIX_EPOCH).unwrap().as_nanos();
+        let dir = std::env::temp_dir().join(format!("kn-shell-layers-test-{}-{unique}", std::process::id()));
+        fs::create_dir_all(&dir).unwrap();
+        let config = dir.join("config.kdl");
+        let settings = dir.join("settings.kdl");
+        replace_file(&config, "theme mode=\"dark\" tuning=\"vivid\"\n");
+
+        let (sender, events) = channel();
+        crate::watch_config(
+            vec![config.display().to_string(), settings.display().to_string()],
+            Box::new(Forward(sender)),
+        );
+        let mode = |event: ConfigEvent| match event {
+            ConfigEvent::Loaded { tree } => {
+                let tree: serde_json::Value = serde_json::from_str(&tree).unwrap();
+                tree["nodes"][0]["props"]["mode"].as_str().unwrap().to_string()
+            }
+            other => panic!("expected a loaded config, got {other:?}"),
+        };
+        assert_eq!(mode(next(&events)), "dark");
+
+        replace_file(&settings, "theme mode=\"light\"\n");
+        assert_eq!(mode(next(&events)), "light");
+
+        replace_file(&settings, "theme {\n");
+        assert!(matches!(next(&events), ConfigEvent::Failed { ref message } if message.contains("settings.kdl")));
+
+        fs::remove_file(&settings).unwrap();
+        assert_eq!(mode(next(&events)), "dark");
 
         fs::remove_dir_all(&dir).unwrap();
     }

@@ -4,7 +4,6 @@ import dev.knshell.app.core.AppScope
 import dev.knshell.app.core.config.ConfigService
 import dev.knshell.app.feature.theme.palette.PaletteClient
 import dev.knshell.app.feature.theme.palette.PaletteJson
-import dev.knshell.services.ShellService
 import dev.knshell.uikit.theme.DesignTokens
 import dev.knshell.uikit.theme.NEUTRAL_HUE
 import dev.knshell.uikit.theme.PaletteSwatch
@@ -32,7 +31,10 @@ import kotlinx.serialization.json.Json
 /** How often the active wallpaper is re-read (ms). */
 private const val WALLPAPER_POLL_MS = 3_000L
 
-interface ThemeService : ShellService {
+interface ThemeService {
+
+    /** Starts following the wallpaper and the config; runs for the rest of the process. Idempotent. */
+    fun start()
 
     val tokens: StateFlow<DesignTokens>
 

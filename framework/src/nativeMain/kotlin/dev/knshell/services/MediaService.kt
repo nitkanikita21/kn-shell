@@ -10,19 +10,14 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 
 /** Active MPRIS player state and transport controls. */
-class MediaService() : ShellService {
+class MediaService() : RustService() {
 
     private val mutable = MutableStateFlow(MediaState("", "", false, "", false))
 
     /** Current player state; updates on every MPRIS change (`playerctl --follow`). */
     val state: StateFlow<MediaState> = mutable.asStateFlow()
 
-    private val retained = mutableListOf<Any>()
-    private var started = false
-
-    override fun start() {
-        if (started) return
-        started = true
+    override fun subscribe(): Subscription {
         val listener = object : MediaListener {
             override fun onMedia(state: MediaState) {
                 mutable.value = state
@@ -32,8 +27,7 @@ class MediaService() : ShellService {
                 )
             }
         }
-        retained += listener
-        subscribeMedia(listener)
+        return Subscription(listener, subscribeMedia(listener))
     }
 
     /** Toggles play/pause on the active player. */

@@ -12,11 +12,10 @@ import dev.knshell.core.subscribeCpu
  */
 class CpuService : SampledService<CpuStats>() {
 
-    override fun subscribe(onSample: (CpuStats) -> Unit): Any {
+    override fun subscribe(onSample: (CpuStats) -> Unit): Subscription {
         val listener = object : CpuListener {
             override fun onCpu(stats: CpuStats) = onSample(stats)
         }
-        subscribeCpu(listener)
-        return listener
+        return Subscription(listener, subscribeCpu(listener))
     }
 }

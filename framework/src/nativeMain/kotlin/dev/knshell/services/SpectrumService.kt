@@ -9,25 +9,19 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 
 /** CAVA audio spectrum: 16 bins, each 0..100, updated at ~30 fps. */
-class SpectrumService() : ShellService {
+class SpectrumService() : RustService() {
 
     private val mutable = MutableStateFlow(List(16) { 0 })
 
     /** Current bars, each 0..100. */
     val state: StateFlow<List<Int>> = mutable.asStateFlow()
 
-    private val retained = mutableListOf<Any>()
-    private var started = false
-
-    override fun start() {
-        if (started) return
-        started = true
+    override fun subscribe(): Subscription {
         val listener = object : SpectrumListener {
             override fun onSpectrum(bars: List<Int>) {
                 mutable.value = bars
             }
         }
-        retained += listener
-        subscribeSpectrum(listener)
+        return Subscription(listener, subscribeSpectrum(listener))
     }
 }

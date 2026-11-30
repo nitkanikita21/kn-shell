@@ -17,3 +17,21 @@ fun configPath(): String {
     val home = env("HOME") ?: "."
     return "$home/.config/kn-shell/config.kdl"
 }
+
+/**
+ * Where the settings the GUI writes live: `$KN_SHELL_SETTINGS` if set, else `settings.kdl` next to
+ * [configPath]. The shell reads it over the config file and never writes the config file itself.
+ */
+@OptIn(ExperimentalForeignApi::class)
+fun settingsPath(config: String = configPath()): String {
+    getenv("KN_SHELL_SETTINGS")?.toKString()?.takeIf { it.isNotEmpty() }?.let { return it }
+    val directory = config.substringBeforeLast('/', missingDelimiterValue = ".")
+    return "$directory/settings.kdl"
+}
+
+/** The config files in the order they apply, the later over the earlier. */
+fun configLayers(): List<String> {
+    val config = configPath()
+    return listOf(config, settingsPath(config))
+}
+

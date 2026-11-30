@@ -12,11 +12,10 @@ import dev.knshell.core.subscribeDisks
  */
 class DisksService : SampledService<DiskStats>() {
 
-    override fun subscribe(onSample: (DiskStats) -> Unit): Any {
+    override fun subscribe(onSample: (DiskStats) -> Unit): Subscription {
         val listener = object : DiskListener {
             override fun onDisks(stats: DiskStats) = onSample(stats)
         }
-        subscribeDisks(listener)
-        return listener
+        return Subscription(listener, subscribeDisks(listener))
     }
 }

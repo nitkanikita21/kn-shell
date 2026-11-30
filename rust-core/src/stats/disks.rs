@@ -209,6 +209,7 @@ pub(crate) fn ensure_started() {
     static STARTED: OnceLock<()> = OnceLock::new();
     start_poller(
         &STARTED,
+        &crate::listeners::DISKS,
         "kn-disks",
         || DiskSampler::new("/"),
         Some(|sampler: &mut DiskSampler, now| {

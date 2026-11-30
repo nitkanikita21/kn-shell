@@ -10,19 +10,14 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 
 /** Toplevel windows reported by the compositor (`ext-foreign-toplevel-list-v1`). */
-class WindowsService() : ShellService {
+class WindowsService() : RustService() {
 
     private val mutable = MutableStateFlow<List<WindowInfo>>(emptyList())
 
     /** All toplevel windows known to the compositor. */
     val state: StateFlow<List<WindowInfo>> = mutable.asStateFlow()
 
-    private val retained = mutableListOf<Any>()
-    private var started = false
-
-    override fun start() {
-        if (started) return
-        started = true
+    override fun subscribe(): Subscription {
         val listener = object : WindowListener {
             override fun onWindows(windows: List<WindowInfo>) {
                 mutable.value = windows
@@ -30,7 +25,6 @@ class WindowsService() : ShellService {
                 println("[services/windows] ${windows.size} toplevel(s): $summary")
             }
         }
-        retained += listener
-        subscribeWindows(listener)
+        return Subscription(listener, subscribeWindows(listener))
     }
 }

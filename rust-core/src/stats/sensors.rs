@@ -56,6 +56,7 @@ pub(crate) fn ensure_started() {
     static STARTED: OnceLock<()> = OnceLock::new();
     start_poller(
         &STARTED,
+        &crate::listeners::TEMPERATURES,
         "kn-sensors",
         || PathBuf::from("/"),
         None,

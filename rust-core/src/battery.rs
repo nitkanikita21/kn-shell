@@ -3,6 +3,7 @@
 //! Polls every 2 s; a value is published only when it changes, so the UI gets no wakeups
 //! while the charge stays constant.
 
+use crate::listeners::{Audience, BATTERY};
 use std::fs;
 use std::sync::OnceLock;
 use std::time::Duration;
@@ -57,6 +58,10 @@ fn query() -> BatteryState {
 fn poll_loop() {
     let mut last: Option<BatteryState> = None;
     loop {
+        // A listener that comes after a pause gets the state even when it did not change.
+        if BATTERY.wait_for_listeners() {
+            last = None;
+        }
         let current = query();
         if last.as_ref() != Some(&current) {
             if current.present {
