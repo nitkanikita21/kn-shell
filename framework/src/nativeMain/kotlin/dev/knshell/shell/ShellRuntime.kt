@@ -91,6 +91,18 @@ internal class ShellRuntime private constructor() {
     private val scope = CoroutineScope(SupervisorJob() + dispatcher + frameClock)
     private val recomposer = Recomposer(scope.coroutineContext)
 
+    /**
+     * The runtime's own scope, on the GTK main thread. Work that opens or closes windows must run
+     * here; see `ShellScope.coroutineScope`.
+     */
+    internal val coroutineScope: CoroutineScope get() = scope
+
+    /**
+     * Whether closing the last window ends the GLib loop (and so the process). `Shell.run` sets it
+     * before the content runs; `false` keeps the loop alive for apps that open windows later.
+     */
+    internal var exitWithLastWindow: Boolean = true
+
     private val windows = mutableListOf<RuntimeWindow>()
     private val installedCss = mutableSetOf<String>()
     private var nextWindowId = 0
@@ -286,10 +298,22 @@ internal class ShellRuntime private constructor() {
         }
     }
 
-    /** Blocks in the GLib main loop until the last window is closed. */
+    /** Blocks in the GLib main loop until [quit] is called, or until the last window closes if [exitWithLastWindow]. */
     fun run() {
+        if (quitRequested) return
         g_main_loop_run(loop)
     }
+
+    /**
+     * Ends the GLib main loop, so [run] returns. Called before [run] (e.g. from the content of
+     * `Shell.run`), it makes [run] return at once: GLib drops a quit of a loop that is not running.
+     */
+    fun quit() {
+        quitRequested = true
+        g_main_loop_quit(loop)
+    }
+
+    private var quitRequested = false
 
     /** Adds an application-level stylesheet once (duplicates are ignored). */
     fun installCss(css: String) {
@@ -326,7 +350,7 @@ internal class ShellRuntime private constructor() {
             "[shell-runtime] window #${record.id} \"${record.title}\" closed; " +
                 "${windows.size} window(s) remaining"
         )
-        if (windows.isEmpty()) {
+        if (windows.isEmpty() && exitWithLastWindow) {
             println("[shell-runtime] last window closed — quitting GLib main loop")
             g_main_loop_quit(loop)
         }

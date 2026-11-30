@@ -33,17 +33,44 @@ for the thin reactive wrappers the UI actually talks to).
 | `src/media.rs` | MPRIS player state and commands (D-Bus) |
 | `src/audio.rs` | default-sink volume through `pactl` |
 | `src/network.rs` | throughput from `/proc/net/dev` |
-| `src/system.rs` | CPU / memory percentages |
+| `src/stats/` | machine statistics: `cpu.rs`, `memory.rs`, `disks.rs`, `sensors.rs` and `gpu/` (NVML, `amdgpu`, `i915`); public for the example below |
+| `examples/stats_dump.rs` | prints what the statistics samplers read on this machine |
 | `src/battery.rs` | charge + status from `/sys/class/power_supply` |
 | `src/spectrum.rs` | `cava` audio bars |
 | `src/notifications/` | `mod.rs` (module docs, exports), `dbus.rs` (server on the session bus), `store.rs` (accepted notifications), `watch.rs` (observer for foreign notifications) |
+| `src/config/` | `mod.rs` (`ConfigEvent`, `ConfigListener`), `tree.rs` (KDL → JSON tree), `watch.rs` (file watcher and reload) |
 | `src/custom.rs` | extension host (`CustomExtension` / `register_extension`), used by `palette-core` under its `custom-host` feature |
 | `src/box_layout.rs`, `src/kn_box_layout.c` | the GTK `GtkLayoutManager` the DSL's boxes are packed with |
+
+## Config
+
+The shell's KDL config file is parsed here and handed to Kotlin as a JSON tree; Rust has no
+knowledge of the config schema (Kotlin maps the tree onto its config classes).
+
+* `watch_config(path, listener)` starts a thread for one config file. It reads the file at
+  once, then watches the parent directory (editors replace the file by renaming over it) and
+  re-reads it 150 ms after the last change. `ConfigListener.on_config` is called only when the
+  result differs from the previous one. A missing directory is polled every 2 s.
+* `parse_kdl_config(text, file)` converts KDL text once, without a file or watcher.
+* `ConfigEvent` is `Loaded { tree }` (the file parsed), `Missing` (no file, use defaults) or
+  `Failed { message }` (unreadable or invalid; the message is `<file>:<line>:<col>: <message>`).
+
+The tree is KDL 2.0 converted to JSON:
+
+```json
+{"file":"<file>","nodes":[NODE,...]}
+NODE = {"name":"bar","line":3,"args":[ARG,...],"props":{"key":ARG,...},"children":[NODE,...]}
+ARG  = JSON string | number | true/false | null
+```
+
+`line` is the 1-based line where the node starts. Type annotations are dropped, and a repeated
+property keeps the position of its first occurrence with the value of its last.
 
 ## Build & test
 
 ```sh
-cd rust-core && cargo test        # compiles the crate, 1 ignored doctest
+cd rust-core && cargo test        # statistics samplers against made up /proc and /sys trees
+cargo run --example stats_dump    # their readings on this machine
 cd ../palette-core && cargo test  # consumes `custom` through its bridge
 ```
 

@@ -38,7 +38,6 @@ IntelliJ IDEA starts Gradle directly; `Sync` works with no extra setup when the 
 ./gradlew :demo:shell-ui-kit:runAtlas -Pstory=UButton/Keyboard
 
 ./gradlew run                                          # the example shell, release
-./gradlew run -Pdemo                                   # and the demo window of the kit
 ./gradlew -t dev                                       # debug, restarted after every change
 ```
 

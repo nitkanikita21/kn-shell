@@ -101,7 +101,6 @@ cd kn-shell
 
 ./gradlew :demo:shell-ui-kit:runAtlas       # the component catalog in a window
 ./gradlew run                               # the example bar (needs a layer-shell compositor)
-./gradlew run -Pdemo                        # the same, plus a demo window of the kit
 ./gradlew -t dev                            # debug build, restarted after every change
 ```
 

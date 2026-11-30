@@ -25,6 +25,7 @@ mod api;
 mod audio;
 mod battery;
 mod box_layout;
+mod config;
 // Public extension host: external crates (e.g. palette-core's `custom_ext`
 // bridge) implement `CustomExtension` and call `register_extension`.
 pub mod custom;
@@ -34,7 +35,7 @@ mod media;
 mod network;
 mod notifications;
 mod spectrum;
-mod system;
+pub mod stats;
 mod types;
 mod windows;
 mod workspaces;
@@ -42,15 +43,18 @@ mod workspaces;
 uniffi::setup_scaffolding!();
 
 pub use api::*;
+pub use config::{ConfigEvent, ConfigListener};
 pub use listeners::{
-    BatteryListener, HyprlandListener, MediaListener, NetworkListener, NotificationListener,
-    SpectrumListener, SystemListener, VolumeListener, WindowListener, WorkspaceListener,
+    BatteryListener, CpuListener, DiskListener, GpuListener, HyprlandListener, MediaListener,
+    MemoryListener, NetworkListener, NotificationListener, SpectrumListener, TemperatureListener,
+    VolumeListener, WindowListener, WorkspaceListener,
 };
 pub use types::*;
 
 // Service modules publish through these aliases; they stay crate-private.
 pub(crate) use listeners::{
-    publish_active_window, publish_battery, publish_media, publish_network, publish_notification,
-    publish_notification_closed, publish_spectrum, publish_submap, publish_system_stats,
+    publish_active_window, publish_battery, publish_cpu, publish_disks, publish_gpus,
+    publish_media, publish_memory, publish_network, publish_notification,
+    publish_notification_closed, publish_spectrum, publish_submap, publish_temperatures,
     publish_volume, publish_windows, publish_workspaces,
 };

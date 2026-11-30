@@ -1,0 +1,179 @@
+package dev.knshell.app.core.config
+
+import dev.knshell.core.ConfigEvent
+import dev.knshell.core.parseKdlConfig
+import dev.knshell.uikit.theme.ThemeMode
+import dev.knshell.uikit.theme.ThemeTuning
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonPrimitive
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertIs
+import kotlin.test.assertTrue
+
+/** The same text as `config.example.kdl`; the first test checks that it still decodes to the defaults. */
+private val EXAMPLE = """
+// The kn-shell config. Copy it to ~/.config/kn-shell/config.kdl (or point ${'$'}KN_SHELL_CONFIG at another file).
+// The shell reloads the file on every save; a broken file keeps the last valid config and shows a badge in the bar.
+
+// A bar. "main" is its id and must be unique. position is "top" or "bottom".
+bar "main" position="top" {
+// The islands of the bar. Each is optional and may appear once.
+    start {
+        workspaces;
+    }
+    center {
+        workspaces;
+    }
+// A widget is a node named by its id: workspaces, cpu, gpu, ram.
+// Any widget takes on-click="<command>", run when it is clicked, e.g. workspaces on-click="theme reload".
+    end {
+        cpu ;
+        gpu ;
+        ram;
+    }
+}
+
+// The theme. mode is "auto" (follow the wallpaper), "dark" or "light".
+// tuning is how strongly the wallpaper tints the UI: "off", "subtle", "balanced" or "vivid".
+theme mode="dark" tuning="balanced"
+"""
+
+/** Joins lines so that the line numbers in the assertions are the ones of the file. */
+private fun kdl(vararg lines: String): String = lines.joinToString("\n")
+
+/** Parses with the real rust-core, which must succeed, then decodes the tree. */
+private fun decode(text: String): ConfigResult {
+    val event = parseKdlConfig(text, "test.kdl")
+    assertIs<ConfigEvent.Loaded>(event)
+    return decodeConfig(Json.decodeFromString<KdlTree>(event.tree))
+}
+
+private fun assertInvalid(text: String, line: Int) {
+    val result = decode(text)
+    assertIs<ConfigResult.Invalid>(result)
+    assertTrue(result.message.startsWith("test.kdl:$line:"), "unexpected message: ${result.message}")
+}
+
+class ConfigDecoderTest {
+
+    @Test
+    fun exampleConfigDecodesToTheDefaults() {
+        val result = decode(EXAMPLE)
+        assertIs<ConfigResult.Ok>(result)
+        assertEquals(defaultShellConfig(), result.config)
+    }
+
+    @Test
+    fun emptyDocumentHasNoBarsAndTheDefaultTheme() {
+        val result = decode("")
+        assertIs<ConfigResult.Ok>(result)
+        assertEquals(ShellConfig(), result.config)
+        assertEquals(emptyList(), result.config.bars)
+        assertEquals(ThemeConfig(), result.config.theme)
+    }
+
+    @Test
+    fun themeModeAndTuningAreDecoded() {
+        val result = decode(kdl("theme mode=\"light\" tuning=\"vivid\""))
+        assertIs<ConfigResult.Ok>(result)
+        assertEquals(ThemeConfig(ThemeMode.Light, ThemeTuning.Vivid), result.config.theme)
+    }
+
+    @Test
+    fun widgetPropsBecomeParamsWithTheirJsonTypes() {
+        val result = decode(
+            kdl(
+                "bar \"main\" {",
+                "    end { ram display=\"percent\" count=3 flag=#true }",
+                "}",
+            ),
+        )
+        assertIs<ConfigResult.Ok>(result)
+        val params = result.config.bars.single().end.single().params
+        assertEquals(listOf("display", "count", "flag"), params.keys.toList())
+        assertEquals(JsonPrimitive("percent"), params.getValue("display"))
+        assertEquals(JsonPrimitive(3), params.getValue("count"))
+        assertEquals(JsonPrimitive(true), params.getValue("flag"))
+    }
+
+    @Test
+    fun barOrderIsPreserved() {
+        val result = decode(kdl("bar \"second\"", "bar \"first\""))
+        assertIs<ConfigResult.Ok>(result)
+        assertEquals(listOf("second", "first"), result.config.bars.map { it.id })
+    }
+
+    @Test
+    fun unknownTopLevelNodeIsAnError() {
+        assertInvalid(kdl("theme", "foo"), line = 2)
+    }
+
+    @Test
+    fun barWithoutIdIsAnError() {
+        assertInvalid(kdl("", "bar {", "}"), line = 2)
+    }
+
+    @Test
+    fun barIdThatIsNotAStringIsAnError() {
+        assertInvalid(kdl("bar 1 {}"), line = 1)
+    }
+
+    @Test
+    fun badBarPositionIsAnError() {
+        assertInvalid(kdl("bar \"main\" position=\"left\""), line = 1)
+    }
+
+    @Test
+    fun duplicateBarIdsAreAnError() {
+        assertInvalid(kdl("bar \"a\"", "", "bar \"a\""), line = 3)
+    }
+
+    @Test
+    fun unknownBarChildIsAnError() {
+        assertInvalid(kdl("bar \"main\" {", "    tree { cpu }", "}"), line = 2)
+    }
+
+    @Test
+    fun widgetWithAnArgumentIsAnError() {
+        assertInvalid(kdl("bar \"main\" {", "    start { cpu \"x\" }", "}"), line = 2)
+    }
+
+    @Test
+    fun badThemeModeIsAnError() {
+        assertInvalid(kdl("theme mode=\"sepia\""), line = 1)
+    }
+
+    @Test
+    fun themeGivenTwiceIsAnError() {
+        assertInvalid(kdl("theme mode=\"dark\"", "theme mode=\"light\""), line = 2)
+    }
+
+    @Test
+    fun onClickIsExtractedFromTheParams() {
+        val result = decode(kdl("bar \"main\" {", "    end { cpu on-click=\"theme reload\" tooltip=\"cores\" }", "}"))
+        assertIs<ConfigResult.Ok>(result)
+        val entry = result.config.bars.single().end.single()
+        assertEquals("theme reload", entry.onClick)
+        assertEquals(listOf("tooltip"), entry.params.keys.toList())
+    }
+
+    @Test
+    fun widgetWithoutOnClickHasNoCommand() {
+        val result = decode(kdl("bar \"main\" {", "    end { cpu }", "}"))
+        assertIs<ConfigResult.Ok>(result)
+        assertEquals(null, result.config.bars.single().end.single().onClick)
+    }
+
+    @Test
+    fun nonStringOnClickIsAnError() {
+        assertInvalid(kdl("bar \"main\" {", "    end { cpu on-click=3 }", "}"), line = 2)
+    }
+
+    @Test
+    fun kdlSyntaxErrorFailsInRustCore() {
+        val event = parseKdlConfig(kdl("bar \"main\" {"), "test.kdl")
+        assertIs<ConfigEvent.Failed>(event)
+        assertTrue(event.message.contains("test.kdl:"), "unexpected message: ${event.message}")
+    }
+}

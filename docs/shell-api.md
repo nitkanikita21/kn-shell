@@ -43,6 +43,13 @@ fun main() = Shell.run {
 }
 ```
 
+An app that opens and closes its windows at runtime (from a config) passes
+`Shell.run(exitWithLastWindow = false) { … }`. It may declare no window at all, and closing the last
+window does not end the loop. Such an app ends the process with `ShellScope.quit()`. Inside the
+lambda, `ShellScope.coroutineScope` is the runtime's own scope on the GTK main thread: launch the work
+that opens or closes windows there. `exitWithLastWindow` defaults to `true`, which keeps the behaviour
+above.
+
 ## Windows and the bar surface
 
 `WindowSpec(title, width, height, background = null, decorations = true, cssClass = null)`
@@ -127,12 +134,74 @@ their UniFFI listener objects stay alive for the process lifetime.
 | `Services.workspaces` | `state` | `List<WorkspaceInfo>` | Hyprland event socket |
 | `Services.media` | `state` | `MediaState` | `playerctl --follow` (event-driven) |
 | `Services.volume` | `state` | `Int` (0–150) | `pactl` poll |
-| `Services.system` | `state` | `SystemStats` | `/proc` poll |
+| `Services.cpu` | `state`, `history` | `CpuStats?` | `/proc/stat`, cpufreq, `hwmon` (1 s) |
+| `Services.memory` | `state`, `history` | `MemoryStats?` | `/proc/meminfo` (1 s) |
+| `Services.gpu` | `state`, `history` | `List<GpuStats>?` | NVML (NVIDIA), sysfs (AMD, Intel), `i915` performance counters (1 s) |
+| `Services.disks` | `state`, `history` | `DiskStats?` | `/proc/diskstats` (1 s), `statvfs` (10 s) |
+| `Services.sensors` | `state`, `history` | `List<TemperatureReading>?` | `hwmon` (1 s) |
 | `Services.spectrum` | `state` | `List<Int>` (16 × 0..100) | CAVA raw stream |
 | `Services.battery` | `state` | `BatteryState` | `/sys/class/power_supply` poll (2 s) |
 | `Services.hyprland` | `activeWindow`, `currentSubmap` | `ActiveWindow?`, `String` | Hyprland event socket + safety refresh |
 | `Services.network` | `state` | `NetworkState` (rx/tx rates, totals, interface, `connection_type`, `ssid`, `signal_strength`, `ip_address`) | `/proc/net/dev` on the default-route interface (1 s) + `ip`/`nmcli` details (5 s) |
 | `Services.notifications` | `state` (id, app, summary, body, urgency, icon, actions), `doNotDisturb` | `List<NotificationInfo>`, `Boolean` | server: own `org.freedesktop.Notifications` (expiry timers, DND, actions, closed events); observer fallback: `dbus-monitor` |
+
+### Machine statistics
+
+`cpu`, `memory`, `gpu`, `disks` and `sensors` share one shape: `state` is the latest sample and
+`null` until the first one arrives (rates need two samples, so after a second), `history` holds the
+last 60 samples, the oldest first. A service samples from its start until the process ends.
+
+```kotlin
+val cpu by Services.cpu.state.collectAsState()
+val history by Services.cpu.history.collectAsState()
+
+Label(cpu?.usagePercent?.let { "${it.whole()}%" } ?: "—")
+Sparkline(history.map { it.usagePercent })
+```
+
+(`Sparkline` stands for a chart of your own.) A value the machine does not report is `null`, never
+zero. Sizes are in bytes, rates in bytes per second.
+
+| Type | Fields |
+|---|---|
+| `CpuStats` | `usagePercent`, `frequencyMhz`, `temperatureCelsius`, `cores` (`id`, `usagePercent`, `frequencyMhz` of each logical processor) |
+| `MemoryStats` | `totalBytes`, `usedBytes`, `availableBytes`, `swapTotalBytes`, `swapUsedBytes` |
+| `GpuStats` | `id` (PCI address), `vendor`, `name`, `state` (`ACTIVE`, `SUSPENDED`), `usagePercent`, `memoryUsedBytes`, `memoryTotalBytes`, `temperatureCelsius`, `frequencyMhz`, `powerWatts`, `encoderPercent`, `decoderPercent` |
+| `DiskStats` | `filesystems` (`device`, `mountPoint`, `fsType`, `totalBytes`, `usedBytes`, `availableBytes`), `disks` (`name`, `readBytesPerSec`, `writeBytesPerSec`) |
+| `TemperatureReading` | `id`, `chip`, `label`, `celsius` |
+
+Filesystems are those on block devices, one per device (the subvolumes of btrfs count once);
+network and virtual filesystems are left out. Rates are listed for physical disks only.
+
+#### Graphics cards
+
+| | NVIDIA | AMD | Intel |
+|---|---|---|---|
+| load | yes | yes | `i915` only, with the right to read performance counters |
+| video memory | yes | yes | no |
+| temperature, power | what NVML reports | what `amdgpu` reports | discrete cards |
+| clock | yes | yes | yes |
+| encoder, decoder | yes | no | no |
+
+NVIDIA cards need the proprietary driver: NVML is loaded at run time. AMD and Intel support is
+tested against made up `/sys` trees only.
+
+A card that runtime power management has powered down is listed as `SUSPENDED` without readings and
+is not woken. A card that is awake is read every second, which may keep it from ever getting idle
+enough to power down; that matters on a laptop running on battery.
+
+The load counters of Intel cards cover the whole machine, so the kernel gives them to a process with
+`CAP_PERFMON`, or to anyone after
+
+```bash
+sudo sysctl kernel.perf_event_paranoid=0
+```
+
+This lets every local user watch system-wide performance events, so decide whether you want that.
+Giving the capability to the shell itself with `setcap` is not recommended: such a program runs in
+secure-execution mode, where the dynamic loader and GLib ignore parts of the environment.
+
+`cargo run --example stats_dump` in `rust-core` prints what the services read on your machine.
 
 Workspaces are event-driven: the service listens on
 `$XDG_RUNTIME_DIR/hypr/$HYPRLAND_INSTANCE_SIGNATURE/.socket2.sock` and re-reads
@@ -171,8 +240,8 @@ the freedesktop spec (`Notify`, `CloseNotification`, `GetCapabilities`,
 swaync holds it and refuses replacement), the service degrades to a passive observer that
 only parses `Notify` calls for history. Expiry timeouts are not implemented yet.
 
-`Services.startAll()` subscribes everything; `Shell.run` calls it, and lazy access already
-starts the services a module touches. `Shell.services` refers to `Services`.
+`Shell.run` does not start any service. Lazy access starts the services a module touches, or call
+`Services.startAll()` yourself to subscribe everything. `Shell.services` refers to `Services`.
 
 ## Actions
 

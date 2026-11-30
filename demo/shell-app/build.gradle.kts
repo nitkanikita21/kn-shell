@@ -22,20 +22,26 @@ kotlin {
             }
         }
 
+        // Test binaries resolve the newer glibc symbols of the system libraries at runtime, as the app does.
+        // The Rust/palette archive is linked into every binary, the test ones included: the cinterop
+        // wrappers of the main code reference its symbols, and a test binary is not an `Executable`.
+        binaries.all {
+            linkerOpts("--allow-shlib-undefined")
+            linkerOpts(paletteArchiveFile.absolutePath)
+        }
+
         binaries {
             executable {
                 entryPoint = "main"
-            }
-
-            // Спільне для всіх executable модуля: Rust/palette архів і glibc-прапорець.
-            withType<Executable>().configureEach {
-                linkerOpts("--allow-shlib-undefined")
-                linkerOpts(paletteArchiveFile.absolutePath)
             }
         }
     }
 
     sourceSets {
+        nativeTest.dependencies {
+            implementation(kotlin("test"))
+        }
+
         nativeMain {
             dependencies {
                 implementation(project(":framework"))
@@ -53,8 +59,7 @@ kotlin {
     }
 }
 
-// `run` is the release build (slow to link, optimised), `dev` the debug one; `-Pdemo` with either
-// opens the demo window of the kit too.
+// `run` is the release build (slow to link, optimised), `dev` the debug one.
 tasks.register("run") {
     group = "application"
     description = "Builds the shell (Rust + UniFFI + Kotlin/Native) and launches the release build."

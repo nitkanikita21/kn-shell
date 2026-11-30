@@ -12,8 +12,8 @@
 use std::sync::{Arc, Mutex, OnceLock};
 
 use crate::types::{
-    ActiveWindow, BatteryState, MediaState, NetworkState, NotificationInfo, SystemStats,
-    WindowInfo, WorkspaceInfo,
+    ActiveWindow, BatteryState, CpuStats, DiskStats, GpuStats, MediaState, MemoryStats,
+    NetworkState, NotificationInfo, TemperatureReading, WindowInfo, WorkspaceInfo,
 };
 
 // ---------------------------------------------------------------------------
@@ -48,11 +48,39 @@ pub trait WorkspaceListener: Send + Sync {
     fn on_workspaces(&self, workspaces: Vec<WorkspaceInfo>);
 }
 
-/// Receives periodic CPU / memory statistics.
+/// Receives the load, clock and temperature of the processor.
 #[uniffi::export(callback_interface)]
-pub trait SystemListener: Send + Sync {
-    /// Called once per poll interval with the freshly sampled stats.
-    fn on_stats(&self, stats: SystemStats);
+pub trait CpuListener: Send + Sync {
+    /// Called once per second.
+    fn on_cpu(&self, stats: CpuStats);
+}
+
+/// Receives the use of RAM and swap.
+#[uniffi::export(callback_interface)]
+pub trait MemoryListener: Send + Sync {
+    /// Called once per second.
+    fn on_memory(&self, stats: MemoryStats);
+}
+
+/// Receives the graphics cards.
+#[uniffi::export(callback_interface)]
+pub trait GpuListener: Send + Sync {
+    /// Called once per second with every card of the machine.
+    fn on_gpus(&self, gpus: Vec<GpuStats>);
+}
+
+/// Receives filesystems and disk throughput.
+#[uniffi::export(callback_interface)]
+pub trait DiskListener: Send + Sync {
+    /// Called once per second.
+    fn on_disks(&self, stats: DiskStats);
+}
+
+/// Receives the temperature sensors.
+#[uniffi::export(callback_interface)]
+pub trait TemperatureListener: Send + Sync {
+    /// Called once per second with every sensor.
+    fn on_temperatures(&self, readings: Vec<TemperatureReading>);
 }
 
 /// Audio spectrum frames from CAVA (values in `0..=100`, one per bar).
@@ -123,9 +151,33 @@ pub(crate) fn workspace_listeners() -> &'static Mutex<Vec<Arc<dyn WorkspaceListe
     REGISTRY.get_or_init(|| Mutex::new(Vec::new()))
 }
 
-/// Global registry of [`SystemListener`]s.
-pub(crate) fn system_listeners() -> &'static Mutex<Vec<Arc<dyn SystemListener>>> {
-    static REGISTRY: OnceLock<Mutex<Vec<Arc<dyn SystemListener>>>> = OnceLock::new();
+/// Global registry of [`CpuListener`]s.
+pub(crate) fn cpu_listeners() -> &'static Mutex<Vec<Arc<dyn CpuListener>>> {
+    static REGISTRY: OnceLock<Mutex<Vec<Arc<dyn CpuListener>>>> = OnceLock::new();
+    REGISTRY.get_or_init(|| Mutex::new(Vec::new()))
+}
+
+/// Global registry of [`MemoryListener`]s.
+pub(crate) fn memory_listeners() -> &'static Mutex<Vec<Arc<dyn MemoryListener>>> {
+    static REGISTRY: OnceLock<Mutex<Vec<Arc<dyn MemoryListener>>>> = OnceLock::new();
+    REGISTRY.get_or_init(|| Mutex::new(Vec::new()))
+}
+
+/// Global registry of [`GpuListener`]s.
+pub(crate) fn gpu_listeners() -> &'static Mutex<Vec<Arc<dyn GpuListener>>> {
+    static REGISTRY: OnceLock<Mutex<Vec<Arc<dyn GpuListener>>>> = OnceLock::new();
+    REGISTRY.get_or_init(|| Mutex::new(Vec::new()))
+}
+
+/// Global registry of [`DiskListener`]s.
+pub(crate) fn disk_listeners() -> &'static Mutex<Vec<Arc<dyn DiskListener>>> {
+    static REGISTRY: OnceLock<Mutex<Vec<Arc<dyn DiskListener>>>> = OnceLock::new();
+    REGISTRY.get_or_init(|| Mutex::new(Vec::new()))
+}
+
+/// Global registry of [`TemperatureListener`]s.
+pub(crate) fn temperature_listeners() -> &'static Mutex<Vec<Arc<dyn TemperatureListener>>> {
+    static REGISTRY: OnceLock<Mutex<Vec<Arc<dyn TemperatureListener>>>> = OnceLock::new();
     REGISTRY.get_or_init(|| Mutex::new(Vec::new()))
 }
 
@@ -195,11 +247,43 @@ pub(crate) fn broadcast_workspaces(workspaces: Vec<WorkspaceInfo>) {
     }
 }
 
-/// Delivers CPU / memory stats to every registered listener.
-pub(crate) fn broadcast_system_stats(stats: SystemStats) {
-    let listeners: Vec<Arc<dyn SystemListener>> = system_listeners().lock().unwrap().clone();
+/// Delivers a sample to every registered [`CpuListener`].
+pub(crate) fn broadcast_cpu(stats: CpuStats) {
+    let listeners: Vec<Arc<dyn CpuListener>> = cpu_listeners().lock().unwrap().clone();
     for listener in listeners {
-        listener.on_stats(stats.clone());
+        listener.on_cpu(stats.clone());
+    }
+}
+
+/// Delivers a sample to every registered [`MemoryListener`].
+pub(crate) fn broadcast_memory(stats: MemoryStats) {
+    let listeners: Vec<Arc<dyn MemoryListener>> = memory_listeners().lock().unwrap().clone();
+    for listener in listeners {
+        listener.on_memory(stats.clone());
+    }
+}
+
+/// Delivers a sample to every registered [`GpuListener`].
+pub(crate) fn broadcast_gpus(gpus: Vec<GpuStats>) {
+    let listeners: Vec<Arc<dyn GpuListener>> = gpu_listeners().lock().unwrap().clone();
+    for listener in listeners {
+        listener.on_gpus(gpus.clone());
+    }
+}
+
+/// Delivers a sample to every registered [`DiskListener`].
+pub(crate) fn broadcast_disks(stats: DiskStats) {
+    let listeners: Vec<Arc<dyn DiskListener>> = disk_listeners().lock().unwrap().clone();
+    for listener in listeners {
+        listener.on_disks(stats.clone());
+    }
+}
+
+/// Delivers a sample to every registered [`TemperatureListener`].
+pub(crate) fn broadcast_temperatures(readings: Vec<TemperatureReading>) {
+    let listeners: Vec<Arc<dyn TemperatureListener>> = temperature_listeners().lock().unwrap().clone();
+    for listener in listeners {
+        listener.on_temperatures(readings.clone());
     }
 }
 
@@ -267,13 +351,17 @@ pub(crate) fn broadcast_notification_closed(id: u64, reason: u32) {
 
 pub(crate) use broadcast_active_window as publish_active_window;
 pub(crate) use broadcast_battery as publish_battery;
+pub(crate) use broadcast_cpu as publish_cpu;
+pub(crate) use broadcast_disks as publish_disks;
+pub(crate) use broadcast_gpus as publish_gpus;
+pub(crate) use broadcast_memory as publish_memory;
 pub(crate) use broadcast_media as publish_media;
 pub(crate) use broadcast_network as publish_network;
 pub(crate) use broadcast_notification as publish_notification;
 pub(crate) use broadcast_notification_closed as publish_notification_closed;
 pub(crate) use broadcast_spectrum as publish_spectrum;
 pub(crate) use broadcast_submap as publish_submap;
-pub(crate) use broadcast_system_stats as publish_system_stats;
+pub(crate) use broadcast_temperatures as publish_temperatures;
 pub(crate) use broadcast_volume as publish_volume;
 pub(crate) use broadcast_windows as publish_windows;
 pub(crate) use broadcast_workspaces as publish_workspaces;

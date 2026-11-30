@@ -28,8 +28,16 @@ object Services {
     val media: MediaService by lazy { MediaService().also { it.start() } }
     /** Hyprland workspaces. */
     val workspaces: WorkspacesService by lazy { WorkspacesService().also { it.start() } }
-    /** CPU / RAM statistics. */
-    val system: SystemService by lazy { SystemService().also { it.start() } }
+    /** Processor load, clock and temperature. */
+    val cpu: CpuService by lazy { CpuService().also { it.start() } }
+    /** RAM and swap. */
+    val memory: MemoryService by lazy { MemoryService().also { it.start() } }
+    /** Graphics cards. */
+    val gpu: GpuService by lazy { GpuService().also { it.start() } }
+    /** Filesystems and disk throughput. */
+    val disks: DisksService by lazy { DisksService().also { it.start() } }
+    /** Temperature sensors. */
+    val sensors: SensorsService by lazy { SensorsService().also { it.start() } }
     /** CAVA audio spectrum bins. */
     val spectrum: SpectrumService by lazy { SpectrumService().also { it.start() } }
     /** Battery charge and status. */
@@ -47,7 +55,11 @@ object Services {
         volume
         media
         workspaces
-        system
+        cpu
+        memory
+        gpu
+        disks
+        sensors
         spectrum
         battery
         hyprland

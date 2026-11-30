@@ -1,0 +1,24 @@
+// The kn-shell config. Copy it to ~/.config/kn-shell/config.kdl (or point $KN_SHELL_CONFIG at another file).
+// The shell reloads the file on every save; a broken file keeps the last valid config and shows a badge in the bar.
+
+// A bar. "main" is its id and must be unique. position is "top" or "bottom".
+bar "main" position="top" {
+// The islands of the bar. Each is optional and may appear once.
+    start {
+        workspaces;
+    }
+    center {
+        workspaces;
+    }
+// A widget is a node named by its id: workspaces, cpu, gpu, ram.
+// Any widget takes on-click="<command>", run when it is clicked, e.g. workspaces on-click="theme reload".
+    end {
+        cpu ;
+        gpu ;
+        ram;
+    }
+}
+
+// The theme. mode is "auto" (follow the wallpaper), "dark" or "light".
+// tuning is how strongly the wallpaper tints the UI: "off", "subtle", "balanced" or "vivid".
+theme mode="dark" tuning="balanced"

@@ -9,6 +9,7 @@ import androidx.compose.runtime.Composable
 import dev.knshell.compose.Color
 import kotlinx.cinterop.CPointer
 import kotlinx.cinterop.ExperimentalForeignApi
+import kotlinx.coroutines.CoroutineScope
 import kn.gtk.GTK_LAYER_SHELL_KEYBOARD_MODE_NONE
 import kn.gtk.GTK_LAYER_SHELL_LAYER_BACKGROUND
 import kn.gtk.GTK_LAYER_SHELL_LAYER_BOTTOM
@@ -141,7 +142,15 @@ class WindowHandle internal constructor(
  */
 class ShellScope internal constructor(private val runtime: ShellRuntime) {
 
-    private val handles = mutableListOf<WindowHandle>()
+    /**
+     * The runtime's own scope, dispatched on the GTK main thread.
+     *
+     * Windows must be opened and closed on the GTK main thread: launch work that does so in this scope.
+     */
+    val coroutineScope: CoroutineScope get() = runtime.coroutineScope
+
+    /** Ends the GLib main loop, so the `Shell.run` call returns and the process ends. */
+    fun quit() = runtime.quit()
 
     /** Declares a layer-shell bar (top bar by default). */
     fun barWindow(spec: BarWindowSpec = BarWindowSpec(), content: @Composable () -> Unit): WindowHandle {
@@ -155,7 +164,6 @@ class ShellScope internal constructor(private val runtime: ShellRuntime) {
             bar = spec,
             content = content,
         )
-        handles += handle
         return handle
     }
 
@@ -171,7 +179,6 @@ class ShellScope internal constructor(private val runtime: ShellRuntime) {
             bar = null,
             content = content,
         )
-        handles += handle
         return handle
     }
 }

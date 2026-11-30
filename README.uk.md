@@ -102,7 +102,6 @@ cd kn-shell
 
 ./gradlew :demo:shell-ui-kit:runAtlas       # каталог компонентів у вікні
 ./gradlew run                               # приклад панелі (композитор із layer-shell)
-./gradlew run -Pdemo                        # те саме і вікно-демо кіта
 ./gradlew -t dev                            # debug-збірка, перезапуск після кожної зміни
 ```
 

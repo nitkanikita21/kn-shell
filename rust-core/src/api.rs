@@ -12,13 +12,16 @@
 use std::sync::Arc;
 
 use crate::listeners::{
-    battery_listeners, hyprland_listeners, media_listeners, network_listeners,
-    notification_listeners, spectrum_listeners, system_listeners, volume_listeners,
-    window_listeners, workspace_listeners, BatteryListener, HyprlandListener, MediaListener,
-    NetworkListener, NotificationListener, SpectrumListener, SystemListener, VolumeListener,
-    WindowListener, WorkspaceListener,
+    battery_listeners, cpu_listeners, disk_listeners, gpu_listeners, hyprland_listeners,
+    media_listeners, memory_listeners, network_listeners, notification_listeners,
+    spectrum_listeners, temperature_listeners, volume_listeners, window_listeners,
+    workspace_listeners, BatteryListener, CpuListener, DiskListener, GpuListener, HyprlandListener,
+    MediaListener, MemoryListener, NetworkListener, NotificationListener, SpectrumListener,
+    TemperatureListener, VolumeListener, WindowListener, WorkspaceListener,
 };
-use crate::{audio, battery, hyprland, media, network, notifications, spectrum, system, windows, workspaces};
+use crate::config::{self, ConfigEvent, ConfigListener};
+use crate::stats::{cpu, disks, gpu, memory, sensors};
+use crate::{audio, battery, hyprland, media, network, notifications, spectrum, windows, workspaces};
 
 // ---------------------------------------------------------------------------
 // Subscriptions
@@ -62,13 +65,49 @@ pub fn subscribe_workspaces(listener: Box<dyn WorkspaceListener>) {
     workspaces::ensure_started();
 }
 
-/// Subscribes to CPU / memory statistics.
+/// Subscribes to processor load, clock and temperature.
 ///
 /// The first call spawns the sampler thread, which publishes once per second.
 #[uniffi::export]
-pub fn subscribe_system(listener: Box<dyn SystemListener>) {
-    system_listeners().lock().unwrap().push(Arc::from(listener));
-    system::ensure_started();
+pub fn subscribe_cpu(listener: Box<dyn CpuListener>) {
+    cpu_listeners().lock().unwrap().push(Arc::from(listener));
+    cpu::ensure_started();
+}
+
+/// Subscribes to RAM and swap use.
+///
+/// The first call spawns the sampler thread, which publishes once per second.
+#[uniffi::export]
+pub fn subscribe_memory(listener: Box<dyn MemoryListener>) {
+    memory_listeners().lock().unwrap().push(Arc::from(listener));
+    memory::ensure_started();
+}
+
+/// Subscribes to the graphics cards.
+///
+/// The first call spawns the sampler thread, which publishes once per second.
+#[uniffi::export]
+pub fn subscribe_gpus(listener: Box<dyn GpuListener>) {
+    gpu_listeners().lock().unwrap().push(Arc::from(listener));
+    gpu::ensure_started();
+}
+
+/// Subscribes to filesystems and disk throughput.
+///
+/// The first call spawns the sampler thread, which publishes once per second.
+#[uniffi::export]
+pub fn subscribe_disks(listener: Box<dyn DiskListener>) {
+    disk_listeners().lock().unwrap().push(Arc::from(listener));
+    disks::ensure_started();
+}
+
+/// Subscribes to the temperature sensors.
+///
+/// The first call spawns the sampler thread, which publishes once per second.
+#[uniffi::export]
+pub fn subscribe_temperatures(listener: Box<dyn TemperatureListener>) {
+    temperature_listeners().lock().unwrap().push(Arc::from(listener));
+    sensors::ensure_started();
 }
 
 /// Subscribes to audio spectrum frames.
@@ -119,6 +158,27 @@ pub fn subscribe_network(listener: Box<dyn NetworkListener>) {
 pub fn subscribe_notifications(listener: Box<dyn NotificationListener>) {
     notification_listeners().lock().unwrap().push(Arc::from(listener));
     notifications::ensure_started();
+}
+
+// ---------------------------------------------------------------------------
+// Config file
+// ---------------------------------------------------------------------------
+
+/// Watches the KDL config file at `path` and reports every change of its parsed state.
+///
+/// Each call starts its own thread, which reads the file immediately, then watches its
+/// directory and re-reads the file after changes (debounced by 150 ms). `on_config` is only
+/// called when the result differs from the previous one.
+#[uniffi::export]
+pub fn watch_config(path: String, listener: Box<dyn ConfigListener>) {
+    config::watch(path, listener);
+}
+
+/// Converts KDL text into a [`ConfigEvent`] once; `file` names the source in the tree and in
+/// error messages.
+#[uniffi::export]
+pub fn parse_kdl_config(text: String, file: String) -> ConfigEvent {
+    config::parse(&text, &file)
 }
 
 // ---------------------------------------------------------------------------

@@ -146,7 +146,7 @@ Benchmark: `scripts/anim-bench.sh` (`--help`).
 
 | Symbol | Purpose |
 | --- | --- |
-| `Shell.run { … }` | starts GTK, the GLib loop, the Recomposer and declares windows |
+| `Shell.run(exitWithLastWindow = true) { … }` | starts GTK, the GLib loop, the Recomposer and declares windows; `false` keeps the loop alive for runtime-managed windows, see `ShellScope.coroutineScope` and `ShellScope.quit()` in [shell-api.md](shell-api.md#shellrun) |
 | `barWindow(BarWindowSpec) { … }` | layer-shell bar (layer, anchors, margins, exclusive zone, namespace) |
 | `window(WindowSpec) { … }` | regular toplevel |
 | `Shell.services` | same object as `Services` |
@@ -158,7 +158,12 @@ Benchmark: `scripts/anim-bench.sh` (`--help`).
 ### `dev.knshell.services` — data
 
 `Services.<name>.state` is a `StateFlow`; services start lazily on first access.
-`Services.startAll()` (called by `Shell.run`) subscribes everything.
+`Shell.run` does not start any service. Services start on first access, or call
+`Services.startAll()` yourself to subscribe everything up front.
+
+`cpu`, `memory`, `gpu`, `disks` and `sensors` extend `SampledService<T>`: besides `state`, which is
+`null` before the first sample, they have `history`, the last `HISTORY_SIZE` (60) samples taken once
+per second. See [shell-api.md](shell-api.md#machine-statistics).
 
 | Service | State | Actions |
 | --- | --- | --- |
@@ -166,7 +171,11 @@ Benchmark: `scripts/anim-bench.sh` (`--help`).
 | `workspaces` | `List<WorkspaceInfo>` | `focus(name)` |
 | `media` | `MediaState` | `togglePlayPause()` |
 | `volume` | `Int` (0–150) | `setVolume(Int)` |
-| `system` | `SystemStats` | — |
+| `cpu` | `CpuStats?` | — |
+| `memory` | `MemoryStats?` | — |
+| `gpu` | `List<GpuStats>?` | — |
+| `disks` | `DiskStats?` | — |
+| `sensors` | `List<TemperatureReading>?` | — |
 | `spectrum` | `List<Int>` (16 × 0..100) | — |
 | `battery` | `BatteryState` | — |
 | `hyprland` | `activeWindow: ActiveWindow?`, `currentSubmap: String` | — |

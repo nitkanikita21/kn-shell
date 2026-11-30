@@ -47,15 +47,21 @@ object Shell {
      *
      * The content lambda only declares windows; it does not render. Window bodies are
      * Compose content mounted into their own GTK window.
+     *
+     * `run` does not start any service: [Services] start lazily on first access, and an
+     * application that manages services itself (for example through DI) is not subscribed twice.
+     * Call `Services.startAll()` to subscribe everything up front.
+     *
+     * [exitWithLastWindow] is for an app that opens and closes its windows at runtime (from a config).
+     * Such an app passes `false`: no window needs to be declared, and closing the last window does not end
+     * the loop. It ends the process with [ShellScope.quit].
      */
-    fun run(content: ShellScope.() -> Unit) {
-        // Bring up the reactive backend once; subscriptions are idempotent. Without this
-        // no Rust service is subscribed and every flow stays empty.
-        Services.startAll()
+    fun run(exitWithLastWindow: Boolean = true, content: ShellScope.() -> Unit) {
         val current = runtime
+        current.exitWithLastWindow = exitWithLastWindow
         ShellScope(current).content()
 
-        if (!current.hasWindows) {
+        if (exitWithLastWindow && !current.hasWindows) {
             println("[shell] no windows declared — returning without entering the GLib loop")
             return
         }

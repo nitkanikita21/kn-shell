@@ -12,7 +12,7 @@ A short answer to "which token do I take for which job". The canonical descripti
 | Kotlin `WallpaperPalette` | `demo/shell-ui-kit/.../theme/WallpaperPalette.kt` | the design input: `hue`, `familyChroma` (the maximum within the family), `secondHue`, `dominantLightness` |
 | Kotlin `ThemeScale` | `demo/shell-ui-kit/.../theme/ThemeScale.kt` | palette + mode + `ThemeTuning` → 30 semantic tokens |
 | Kotlin `ThemeTuning` | `demo/shell-ui-kit/.../theme/ThemeTuning.kt` | how visible the tint is: `tint`/`accent`/`lift`/caps/`secondHue` + presets |
-| `ThemeService` | `demo/shell-app/.../theme/ThemeService.kt` | `tokens`, `palette`, `mode`, `tuning` as `StateFlow`; `setMode()`, `setTuning()`, `reloadTheme()` |
+| `ThemeService` | `demo/shell-app/.../feature/theme/ThemeService.kt` | `tokens`, `palette`, `mode`, `tuning` as `StateFlow`; `setMode()`, `setTuning()`, `reloadTheme()` |
 | UI | anywhere | **only** reads tokens, never computes a colour itself |
 
 The rule: `Color.oklch(...)`, `Color.hex(0x…)` or `Catppuccin.*` showing up in the UI is a bug of
@@ -22,12 +22,13 @@ the library (`docs/bar-api.md`), not for the UI of the shell.
 ## Getting the tokens
 
 ```kotlin
-val theme by collectTheme()          // State<DesignTokens>, ui/helpers/collectTheme.kt
-val c = theme.colors                 // ThemeTokens
+// themeService: the ThemeService of the app, the one ShellTheme(themeService) { … } takes
+val tokens by themeService.tokens.collectAsState()   // DesignTokens
+val c = tokens.colors                                // ThemeTokens
 Text("hi", color = c.foreground)
 
-val palette by collectPalette()      // State<WallpaperPalette>: h/h₂/family for diagnostics
-val tuning by collectThemeTuning()   // State<ThemeTuning>: the current amount of tint
+val palette by themeService.palette.collectAsState() // WallpaperPalette: h/h₂/family for diagnostics
+val tuning by themeService.tuning.collectAsState()   // ThemeTuning: the current amount of tint
 ```
 
 - `DesignTokens`: `colors`, `radius`, `spacing`, `typography`, `motion`, `icon`. The UI kit takes

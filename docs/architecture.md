@@ -20,8 +20,8 @@
 ┌───────────────┴──────────────────────────────────────────────────────┐
 │ rust-core (staticlib)                                                │
 │  windows · workspaces and submap (Hyprland IPC) · media (MPRIS)      │
-│  audio (pactl) · network · battery · CPU and memory · spectrum (cava)│
-│  notifications (freedesktop)                                         │
+│  audio (pactl) · network · battery · spectrum (cava)                 │
+│  CPU · memory · GPU · disks · sensors · notifications (freedesktop)  │
 └──────────────────────────────────────────────────────────────────────┘
 ```
 
