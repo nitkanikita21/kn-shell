@@ -1,0 +1,5 @@
+# The crates need Rust 1.95 or newer (`kdl` in rust-core); newer cargo lays out `target/` in a way
+# Gobley 0.3.7 cannot read, so the version is pinned. rustup picks this up for every crate of
+# the repository, whatever the default toolchain of the machine is.
+[toolchain]
+channel = "1.95"
