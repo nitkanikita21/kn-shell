@@ -53,11 +53,15 @@ kotlin {
     }
 }
 
+// `run` is the release build (slow to link, optimised), `dev` the debug one; `-Pdemo` with either
+// opens the demo window of the kit too.
 tasks.register("run") {
     group = "application"
-    description = "Builds the shell (Rust + UniFFI + Kotlin/Native) and launches it."
+    description = "Builds the shell (Rust + UniFFI + Kotlin/Native) and launches the release build."
     dependsOn("runReleaseExecutableLinuxX64")
 }
+
+apply(from = rootProject.file("gradle/dev-run.gradle.kts"))
 
 val rustArchive =
     rootProject.layout.projectDirectory.file(

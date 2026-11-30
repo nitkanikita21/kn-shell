@@ -100,8 +100,9 @@ git clone https://github.com/nitkanikita21/kn-shell.git
 cd kn-shell
 
 ./gradlew :demo:shell-ui-kit:runAtlas       # the component catalog in a window
-./scripts/run.sh                            # the example bar (needs a layer-shell compositor)
-KN_SHELL_DEMO=1 ./scripts/run.sh            # the same, plus a demo window of the kit
+./gradlew run                               # the example bar (needs a layer-shell compositor)
+./gradlew run -Pdemo                        # the same, plus a demo window of the kit
+./gradlew -t dev                            # debug build, restarted after every change
 ```
 
 The first build is long and needs the network: Gradle, the Kotlin/Native toolchain, crates and fonts.

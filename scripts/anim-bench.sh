@@ -439,7 +439,7 @@ start_app() {
     local bin
     if ! bin=$(resolve_binary); then
         err "no shell binary found (looked for release/debug kexe)."
-        err "build it first (scripts/dev.sh) or pass --pid/--binary."
+        err "build it first (./gradlew :demo:shell-app:linkDebugExecutableLinuxX64) or pass --pid/--binary."
         return 1
     fi
     BINARY=$bin

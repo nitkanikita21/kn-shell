@@ -37,7 +37,7 @@ test = false
 # Dev loop: the debug staticlib is linked into the Kotlin/Native executable and
 # re-linked on every Kotlin change. A 128 MB DWARF-laden archive makes that final
 # link slow, so for debug we drop debug info and parallelise codegen. Release keeps
-# full optimisation + thin LTO (used by `./scripts/run.sh`).
+# full optimisation + thin LTO (used by `./gradlew run`).
 [profile.dev]
 debug = false
 incremental = true

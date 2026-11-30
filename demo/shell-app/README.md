@@ -11,13 +11,17 @@ neutral.
 ## Running
 
 ```bash
-./scripts/run.sh                      # release (LTO, slower to link)
-./scripts/dev.sh                      # debug, log in the terminal and in build/dev.log
-./scripts/dev.sh --watch              # rebuild and restart on every change of .kt and .rs
-./gradlew run                         # the same as release, under the Gradle daemon
+./gradlew run                         # release (LTO, slower to link)
+./gradlew dev                         # debug, the log in the terminal
+./gradlew -t dev                      # rebuild and restart after every change of the sources
 
-KN_SHELL_DEMO=1 ./scripts/run.sh      # plus a window that demonstrates the kit
+./gradlew run -Pdemo                  # plus a window that demonstrates the kit (also with dev)
 ```
+
+`-t` is Gradle's continuous build: it watches every input of the build, Kotlin, Rust and C alike. The
+shell is replaced once a build succeeds; a failed one leaves the running shell as it is. `Ctrl+D`
+or `Ctrl+C` stops both. With `run` and `dev` the shell is a child of the Gradle daemon; to run it on
+its own, start `build/bin/linuxX64/releaseExecutable/shell-app.kexe`.
 
 The bar needs a compositor with wlr-layer-shell. `hyprctl layers` shows it in the `TOP` layer with the
 namespace `kn-shell`. If another bar is already running (waybar, for example), this one is placed

@@ -37,9 +37,9 @@ IntelliJ IDEA starts Gradle directly; `Sync` works with no extra setup when the 
 ./gradlew :demo:shell-ui-kit:runAtlas                  # the component catalog
 ./gradlew :demo:shell-ui-kit:runAtlas -Pstory=UButton/Keyboard
 
-./scripts/run.sh                                       # the example shell, release
-KN_SHELL_DEMO=1 ./scripts/run.sh                       # and the demo window of the kit
-./scripts/dev.sh --watch                               # debug, rebuilt on every change
+./gradlew run                                          # the example shell, release
+./gradlew run -Pdemo                                   # and the demo window of the kit
+./gradlew -t dev                                       # debug, restarted after every change
 ```
 
 More about the example shell: [`demo/shell-app/README.md`](../demo/shell-app/README.md).

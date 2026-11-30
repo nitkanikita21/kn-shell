@@ -101,8 +101,9 @@ git clone https://github.com/nitkanikita21/kn-shell.git
 cd kn-shell
 
 ./gradlew :demo:shell-ui-kit:runAtlas       # каталог компонентів у вікні
-./scripts/run.sh                            # приклад панелі (композитор із layer-shell)
-KN_SHELL_DEMO=1 ./scripts/run.sh            # те саме і вікно-демо кіта
+./gradlew run                               # приклад панелі (композитор із layer-shell)
+./gradlew run -Pdemo                        # те саме і вікно-демо кіта
+./gradlew -t dev                            # debug-збірка, перезапуск після кожної зміни
 ```
 
 Перша збірка довга й потребує мережі: Gradle, тулчейн Kotlin/Native, крейти та шрифти.

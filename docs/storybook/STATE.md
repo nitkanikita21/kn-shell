@@ -12,7 +12,7 @@ on.
 git checkout master
 
 ./gradlew :demo:shell-ui-kit:runAtlas                      # the catalog of the kit in a window
-KN_SHELL_DEMO=1 ./scripts/run.sh                           # the bar and the demo window of the kit
+./gradlew run -Pdemo                                       # the bar and the demo window of the kit
 cargo install --path atlas/mcp                             # the MCP tool → ~/.cargo/bin/atlas-mcp
 claude mcp add --scope user atlas -- atlas-mcp             # once per machine
 ```
@@ -172,7 +172,7 @@ checked visually**.
 
 ## Next
 
-1. Look at the bar and the demo: `KN_SHELL_DEMO=1 ./scripts/run.sh` (after the leak fixes also the
+1. Look at the bar and the demo: `./gradlew run -Pdemo` (after the leak fixes also the
    popovers of the bar and closing windows).
 2. On the PC: there are no reference pictures in git, so first
    `./gradlew :demo:shell-ui-kit:atlasGoldenRecord` on unchanged code, then `atlasGoldenCheck`.
