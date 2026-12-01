@@ -46,7 +46,12 @@ private const val BADGE_GAP = 4
 
 /**
  * A short status mark or counter. It takes no input and has no role of its own; its accessible name
- * is [label]. The badge keeps its natural width: it is never stretched by its parent.
+ * is [accessibleLabel], else [label]. The badge keeps its natural width: it is never stretched by its
+ * parent.
+ *
+ * [content] adds widgets after the label, in the badge's font and colour unless they set their own:
+ * a second, quieter value, for example. A screen reader does not read it, so put what it says into
+ * [accessibleLabel].
  */
 @Composable
 fun UBadge(
@@ -56,7 +61,9 @@ fun UBadge(
     variant: UVariant = uBadgeDefaults().variant,
     size: USize = uBadgeDefaults().size,
     leadingIcon: IconRef? = null,
+    accessibleLabel: String? = null,
     ui: UBadgeUi = UBadgeUi(),
+    content: (@Composable () -> Unit)? = null,
 ) {
     val style = UTheme.tokens.colors.variantStyle(color, variant)
     val metrics = size.metrics
@@ -70,7 +77,7 @@ fun UBadge(
             .height(metrics.height - 12)
             .padding(horizontal = metrics.paddingX - 4)
             .align(h = Align.Start)
-            .semantics(Semantics(label = label))
+            .semantics(Semantics(label = accessibleLabel ?: label))
             .then(themed.base)
             .then(ui.base)
             .then(modifier),
@@ -79,5 +86,8 @@ fun UBadge(
             Icon(it, modifier = Modifier.align(v = Align.Center), size = metrics.icon, color = style.foreground)
         }
         Label(label, align = 0f, modifier = Modifier.align(v = Align.Center).then(themed.label).then(ui.label))
+        if (content != null) {
+            Row(spacing = BADGE_GAP, modifier = Modifier.align(v = Align.Center)) { content() }
+        }
     }
 }
