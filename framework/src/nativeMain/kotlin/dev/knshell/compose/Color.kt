@@ -6,8 +6,12 @@
 package dev.knshell.compose
 
 import kotlin.math.PI
+import kotlin.math.atan2
+import kotlin.math.cbrt
 import kotlin.math.cos
+import kotlin.math.pow
 import kotlin.math.sin
+import kotlin.math.sqrt
 
 /** Bisection steps used by [Color.oklchFitted]; 20 halvings of 0..0.4 resolve ~4e-7 chroma. */
 private const val GAMUT_SEARCH_STEPS = 20
@@ -26,7 +30,37 @@ data class Color(val r: Int, val g: Int, val b: Int, val alpha: Float = 1f) {
         return "rgba($red, $green, $blue, ${alpha.coerceIn(0f, 1f)})"
     }
 
+    /**
+     * This colour in OKLCH: lightness 0..1, chroma, and hue in degrees, `null` for a grey (no
+     * chroma to speak of). The inverse of [oklch].
+     */
+    fun toOklch(): Oklch {
+        val rl = (r.coerceIn(0, 255) / 255f).srgbToLinear()
+        val gl = (g.coerceIn(0, 255) / 255f).srgbToLinear()
+        val bl = (b.coerceIn(0, 255) / 255f).srgbToLinear()
+        val l = cbrt(0.4122214708f * rl + 0.5363325363f * gl + 0.0514459929f * bl)
+        val m = cbrt(0.2119034982f * rl + 0.6806995451f * gl + 0.1073969566f * bl)
+        val s = cbrt(0.0883024619f * rl + 0.2817188376f * gl + 0.6299787005f * bl)
+        val lightness = 0.2104542553f * l + 0.7936177850f * m - 0.0040720468f * s
+        val a = 1.9779984951f * l - 2.4285922050f * m + 0.4505937099f * s
+        val bb = 0.0259040371f * l + 0.7827717662f * m - 0.8086757660f * s
+        val chroma = sqrt(a * a + bb * bb)
+        val hue = if (chroma < GREY_CHROMA) null else ((atan2(bb, a) * 180f / PI.toFloat()) + 360f) % 360f
+        return Oklch(lightness, chroma, hue)
+    }
+
     companion object {
+        /** `#rrggbb` or `#rgb` (the `#` optional) as a colour; `null` for anything else. */
+        fun parseHex(text: String): Color? {
+            val digits = text.removePrefix("#")
+            val full = when (digits.length) {
+                3 -> digits.map { "$it$it" }.joinToString("")
+                6 -> digits
+                else -> return null
+            }
+            return full.toLongOrNull(16)?.let { hex(it) }
+        }
+
         /** Opaque white. */
         val White = Color(255, 255, 255)
 
@@ -144,3 +178,12 @@ object Catppuccin {
 // ---------------------------------------------------------------------------
 // Modifier model — deliberately shaped like Compose UI's Modifier
 // ---------------------------------------------------------------------------
+
+/** A colour in OKLCH; [h] is `null` for a grey. */
+data class Oklch(val l: Float, val c: Float, val h: Float?)
+
+/** Below this chroma a colour has no hue worth naming. */
+private const val GREY_CHROMA = 0.002f
+
+private fun Float.srgbToLinear(): Float =
+    if (this <= 0.04045f) this / 12.92f else ((this + 0.055f) / 1.055f).pow(2.4f)

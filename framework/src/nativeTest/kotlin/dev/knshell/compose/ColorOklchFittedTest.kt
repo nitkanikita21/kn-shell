@@ -53,3 +53,27 @@ class ColorOklchFittedTest {
         }
     }
 }
+
+class ColorToOklchTest {
+    @Test
+    fun aColourComesBackFromOklch() {
+        val blue = Color.oklch(0.7f, 0.12f, 250f)
+        val back = blue.toOklch()
+        kotlin.test.assertTrue(kotlin.math.abs(back.l - 0.7f) < 0.01f, "l ${back.l}")
+        kotlin.test.assertTrue(kotlin.math.abs(back.c - 0.12f) < 0.01f, "c ${back.c}")
+        kotlin.test.assertTrue(kotlin.math.abs(back.h!! - 250f) < 2f, "h ${back.h}")
+    }
+
+    @Test
+    fun aGreyHasNoHue() {
+        kotlin.test.assertNull(Color(128, 128, 128).toOklch().h)
+    }
+
+    @Test
+    fun hexIsParsedLongOrShort() {
+        kotlin.test.assertEquals(Color(0x89, 0xb4, 0xfa), Color.parseHex("#89b4fa"))
+        kotlin.test.assertEquals(Color(0xff, 0x00, 0xaa), Color.parseHex("f0a"))
+        kotlin.test.assertNull(Color.parseHex("#12345"))
+        kotlin.test.assertNull(Color.parseHex("#gggggg"))
+    }
+}

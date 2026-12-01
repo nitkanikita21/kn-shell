@@ -188,3 +188,72 @@ data class IconTokens(
     val size: Int = 16,
     val strokeWidth: Float = 1.5f,
 )
+
+/** The names of the colour tokens as a config writes them: `background`, `card-foreground`, `primary-text`, … */
+val THEME_TOKEN_NAMES: List<String> = listOf(
+    "background",
+    "foreground",
+    "card",
+    "card-foreground",
+    "popover",
+    "popover-foreground",
+    "primary",
+    "primary-foreground",
+    "secondary",
+    "secondary-foreground",
+    "muted",
+    "muted-foreground",
+    "accent",
+    "accent-foreground",
+    "destructive",
+    "destructive-foreground",
+    "border",
+    "input",
+    "ring",
+    "success",
+    "success-foreground",
+    "warning",
+    "warning-foreground",
+    "info",
+    "info-foreground",
+    "primary-text",
+    "error-text",
+    "success-text",
+    "warning-text",
+    "info-text",
+)
+
+/** These tokens with the one named [name] (see [THEME_TOKEN_NAMES]) set to [color]; `null` for an unknown name. */
+fun ThemeTokens.with(name: String, color: Color): ThemeTokens? = when (name) {
+    "background" -> copy(background = color)
+    "foreground" -> copy(foreground = color)
+    "card" -> copy(card = color)
+    "card-foreground" -> copy(cardForeground = color)
+    "popover" -> copy(popover = color)
+    "popover-foreground" -> copy(popoverForeground = color)
+    "primary" -> copy(primary = color)
+    "primary-foreground" -> copy(primaryForeground = color)
+    "secondary" -> copy(secondary = color)
+    "secondary-foreground" -> copy(secondaryForeground = color)
+    "muted" -> copy(muted = color)
+    "muted-foreground" -> copy(mutedForeground = color)
+    "accent" -> copy(accent = color)
+    "accent-foreground" -> copy(accentForeground = color)
+    "destructive" -> copy(destructive = color)
+    "destructive-foreground" -> copy(destructiveForeground = color)
+    "border" -> copy(border = color)
+    "input" -> copy(input = color)
+    "ring" -> copy(ring = color)
+    "success" -> copy(success = color)
+    "success-foreground" -> copy(successForeground = color)
+    "warning" -> copy(warning = color)
+    "warning-foreground" -> copy(warningForeground = color)
+    "info" -> copy(info = color)
+    "info-foreground" -> copy(infoForeground = color)
+    "primary-text" -> copy(primaryText = color)
+    "error-text" -> copy(errorText = color)
+    "success-text" -> copy(successText = color)
+    "warning-text" -> copy(warningText = color)
+    "info-text" -> copy(infoText = color)
+    else -> null
+}

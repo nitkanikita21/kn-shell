@@ -1,5 +1,6 @@
 package dev.knshell.uikit.theme
 
+import dev.knshell.compose.Color
 import kotlin.math.abs
 import kotlin.math.max
 
@@ -101,6 +102,20 @@ data class WallpaperPalette(
     companion object {
         /** A wallpaper with no chromatic clusters: every tint is zero, the UI stays neutral. */
         val Achromatic = WallpaperPalette(hue = NEUTRAL_HUE, chroma = 0f, swatches = emptyList())
+
+        /**
+         * A palette from chosen [colors] instead of a wallpaper: the first gives the hue and how
+         * colourful the theme is, a second one far enough in hue becomes the second family. The
+         * tokens then come from the same derivation as for a wallpaper.
+         */
+        fun fromColors(colors: List<Color>): WallpaperPalette {
+            val swatches = colors.map { color ->
+                val oklch = color.toOklch()
+                PaletteSwatch(l = oklch.l, c = oklch.c, h = oklch.h, weight = 1f / colors.size)
+            }
+            val first = swatches.firstOrNull() ?: return Achromatic
+            return WallpaperPalette(hue = first.h ?: NEUTRAL_HUE, chroma = if (first.h == null) 0f else first.c, swatches = swatches.filter { it.h != null })
+        }
     }
 }
 
