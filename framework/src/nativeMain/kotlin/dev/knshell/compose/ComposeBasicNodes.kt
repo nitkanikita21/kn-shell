@@ -234,8 +234,7 @@ internal class GtkCanvasNode(width: Int, height: Int) : GtkNode(gtk_drawing_area
     var drawFn: ((CPointer<cairo_t>, Int, Int) -> Unit)? = null
 
     init {
-        gtk_drawing_area_set_content_width(widget.reinterpret<GtkDrawingArea>(), width)
-        gtk_drawing_area_set_content_height(widget.reinterpret<GtkDrawingArea>(), height)
+        resize(width, height)
 
         val draw = staticCFunction { _: CPointer<GtkDrawingArea>?, cr: CPointer<cairo_t>?, w: Int, h: Int, data: COpaquePointer? ->
             val node = data?.asStableRef<GtkCanvasNode>()?.get()
@@ -249,6 +248,12 @@ internal class GtkCanvasNode(width: Int, height: Int) : GtkNode(gtk_drawing_area
 
     fun requestRedraw() {
         gtk_widget_queue_draw(widget)
+    }
+
+    /** The size the canvas asks for; GTK lays it out again, and it shrinks as well as grows. */
+    fun resize(width: Int, height: Int) {
+        gtk_drawing_area_set_content_width(widget.reinterpret<GtkDrawingArea>(), width)
+        gtk_drawing_area_set_content_height(widget.reinterpret<GtkDrawingArea>(), height)
     }
 }
 

@@ -278,6 +278,8 @@ fun Canvas(width: Int, height: Int, modifier: Modifier = Modifier, onDraw: (CPoi
     ComposeNode<GtkCanvasNode, GtkApplier>(
         factory = { GtkCanvasNode(width, height).plain() },
         update = {
+            // The factory runs once: a new size must reach the node, or it keeps the first one.
+            set(width to height) { (w, h) -> resize(w, h) }
             set(onDraw) { value ->
                 drawFn = value
                 requestRedraw()
