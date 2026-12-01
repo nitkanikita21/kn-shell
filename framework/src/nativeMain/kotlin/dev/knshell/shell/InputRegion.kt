@@ -41,7 +41,6 @@ import kn.gtk.WL_SURFACE_SET_INPUT_REGION
 import kn.gtk.wl_interface
 import kn.gtk.g_source_remove
 import kn.gtk.gdk_display_get_name
-import kn.gtk.gdk_surface_get_scale_factor
 import kn.gtk.gdk_wayland_display_get_wl_compositor
 import kn.gtk.gdk_wayland_surface_get_wl_surface
 import kn.gtk.graphene_rect_t
@@ -119,10 +118,11 @@ internal class InputRegion(private val window: CPointer<GtkWindow>) {
         }
         val compositor = gdk_wayland_display_get_wl_compositor(display) ?: return
         val region = createRegion(compositor) ?: return
-        // GTK allocates in logical pixels; the surface speaks buffer (physical) pixels.
-        val scale = gdk_surface_get_scale_factor(surface).coerceAtLeast(1)
+        // wl_surface.set_input_region takes surface-local, logical pixels, the same as GTK's
+        // allocation: no scale. (Multiplying by the scale moved the islands off a fractionally
+        // scaled output, where GDK reports 2 for 1.25.)
         for (rect in rects) {
-            regionAdd(region, rect.x * scale, rect.y * scale, rect.width * scale, rect.height * scale)
+            regionAdd(region, rect.x, rect.y, rect.width, rect.height)
         }
         setInputRegion(wlSurface, region)
         regionDestroy(region)
