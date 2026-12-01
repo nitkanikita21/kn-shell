@@ -189,12 +189,15 @@ fn poll_loop() {
         }
         std::thread::sleep(POLL);
         ticks += 1;
-        // Re-resolve occasionally: the default route can move (wifi -> ethernet, VPN up/down).
-        if let Some(current) = default_interface() {
-            if current != interface {
-                interface = current;
-                details = query_details(&interface);
-            }
+        // The default route can move (wifi -> ethernet, VPN up/down) or go away: without one the
+        // interface is empty, which reads as "disconnected". The old counters belong to the old
+        // interface, so a change starts them again.
+        let current = default_interface().unwrap_or_default();
+        if current != interface {
+            interface = current;
+            details = query_details(&interface);
+            (last_rx, last_tx) = read_counters(&interface);
+            last_at = Instant::now();
         }
         // SSID/signal/IP change rarely; spawning nmcli/ip every second would be wasteful.
         if ticks % 5 == 0 {
