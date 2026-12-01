@@ -6,6 +6,11 @@
 bar "main" position="top" output="*" {
 // The islands of the bar. Each is optional and may appear once.
     start {
+// workspaces: format="{label}" takes {label} {name} {id}; labels="1:web 2:code" gives a text to a
+// workspace by name; persistent=5 always shows 1 to 5; special=#true shows special:… ones too;
+// width=24 active-width=36 size the tabs; style="tabs" | "dots" | "pill" (dots, the active one a pill
+// with its text, active-width wide); dot-text=#true writes the text into larger dots; dot-size=6;
+// inactive=#false shows the active workspace only.
         workspaces ;
     }
     center {
@@ -19,6 +24,9 @@ bar "main" position="top" output="*" {
 // neither for all of them; the addresses are in its tooltip. format="{usage}%" takes {usage} {vram}
 // {vram-total} {temp} {power} {freq} {name}; icon=#false hides the icon.
         gpu ;
+// network: the whole traffic; a click unfolds it into download and upload. format="{total}" takes
+// {total} {down} {up} {ssid} {signal} {ip} {iface} {type}; icon=#false hides the traffic icons.
+        network ;
         ram display="percent" ;
     }
 }
