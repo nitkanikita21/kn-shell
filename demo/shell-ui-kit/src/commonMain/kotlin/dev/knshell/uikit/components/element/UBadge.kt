@@ -49,6 +49,7 @@ private const val BADGE_GAP = 4
  * is [accessibleLabel], else [label]. The badge keeps its natural width: it is never stretched by its
  * parent.
  *
+ * An empty [label] leaves the icon alone; give such a badge an [accessibleLabel].
  * [content] adds widgets after the label, in the badge's font and colour unless they set their own:
  * a second, quieter value, for example. A screen reader does not read it, so put what it says into
  * [accessibleLabel].
@@ -85,7 +86,9 @@ fun UBadge(
         leadingIcon?.let {
             Icon(it, modifier = Modifier.align(v = Align.Center), size = metrics.icon, color = style.foreground)
         }
-        Label(label, align = 0f, modifier = Modifier.align(v = Align.Center).then(themed.label).then(ui.label))
+        if (label.isNotEmpty()) {
+            Label(label, align = 0f, modifier = Modifier.align(v = Align.Center).then(themed.label).then(ui.label))
+        }
         if (content != null) {
             Row(spacing = BADGE_GAP, modifier = Modifier.align(v = Align.Center)) { content() }
         }
