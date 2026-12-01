@@ -1,6 +1,7 @@
 package dev.knshell.app.core.config
 
 import dev.knshell.app.core.surfaces.OutputTarget
+import dev.knshell.compose.Color
 import dev.knshell.core.ConfigEvent
 import dev.knshell.core.parseKdlConfig
 import dev.knshell.uikit.theme.ThemeMode
@@ -201,5 +202,43 @@ class ConfigDecoderTest {
         val event = parseKdlConfig(kdl("bar \"main\" {"), "test.kdl")
         assertIs<ConfigEvent.Failed>(event)
         assertTrue(event.message.contains("test.kdl:"), "unexpected message: ${event.message}")
+    }
+}
+
+class ThemeConfigDecoderTest {
+    private fun theme(text: String): ThemeConfig {
+        val event = parseKdlConfig(text, "test.kdl")
+        assertIs<ConfigEvent.Loaded>(event)
+        val result = decodeConfig(Json.decodeFromString<KdlTree>(event.tree))
+        assertIs<ConfigResult.Ok>(result, (result as? ConfigResult.Invalid)?.message)
+        return result.config.theme
+    }
+
+    private fun invalid(text: String) {
+        val event = parseKdlConfig(text, "test.kdl")
+        assertIs<ConfigEvent.Loaded>(event)
+        assertIs<ConfigResult.Invalid>(decodeConfig(Json.decodeFromString<KdlTree>(event.tree)))
+    }
+
+    @Test
+    fun aThemeTakesASourceColoursAndOverrides() {
+        val config = theme(
+            "theme source=\"colors\" colors=\"#89b4fa f5c2e7\" {\n" +
+                "    override background=\"#1e1e2e\" card-foreground=\"#cdd6f4\"\n" +
+                "}",
+        )
+        assertEquals(ThemeSource.Colors, config.source)
+        assertEquals(listOf(Color(0x89, 0xb4, 0xfa), Color(0xf5, 0xc2, 0xe7)), config.colors)
+        assertEquals(mapOf("background" to Color(0x1e, 0x1e, 0x2e), "card-foreground" to Color(0xcd, 0xd6, 0xf4)), config.overrides)
+        assertEquals(ThemeSource.Grayscale, theme("theme source=\"grayscale\"").source)
+    }
+
+    @Test
+    fun badThemesAreRejected() {
+        invalid("theme source=\"sepia\"")
+        invalid("theme source=\"colors\"")
+        invalid("theme source=\"colors\" colors=\"#zzz\"")
+        invalid("theme {\n    override bakground=\"#000000\"\n}")
+        invalid("theme {\n    shadows #true\n}")
     }
 }

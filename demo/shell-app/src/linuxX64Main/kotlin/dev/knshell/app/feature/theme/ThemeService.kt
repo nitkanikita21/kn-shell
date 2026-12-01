@@ -2,14 +2,17 @@ package dev.knshell.app.feature.theme
 
 import dev.knshell.app.core.AppScope
 import dev.knshell.app.core.config.ConfigService
+import dev.knshell.app.core.config.ThemeSource
 import dev.knshell.app.feature.theme.palette.PaletteClient
 import dev.knshell.app.feature.theme.palette.PaletteJson
+import dev.knshell.compose.Color
 import dev.knshell.uikit.theme.DesignTokens
 import dev.knshell.uikit.theme.NEUTRAL_HUE
 import dev.knshell.uikit.theme.PaletteSwatch
 import dev.knshell.uikit.theme.ThemeMode
 import dev.knshell.uikit.theme.ThemeTuning
 import dev.knshell.uikit.theme.WallpaperPalette
+import dev.knshell.uikit.theme.with
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.IO
@@ -72,15 +75,27 @@ private data class ThemeInputs(
     val paletteSuggestsDark: Boolean,
     val mode: ThemeMode,
     val tuning: ThemeTuning,
+    val source: ThemeSource = ThemeSource.Wallpaper,
+    val colors: List<Color> = emptyList(),
+    val overrides: Map<String, Color> = emptyMap(),
 ) {
-    /** The mode the user asked for, or the palette's guess when they did not ask. */
+    /** The mode the user asked for, or the palette's guess when they did not ask; dark without a wallpaper. */
     fun resolveDark(): Boolean = when (mode) {
         ThemeMode.Dark -> true
         ThemeMode.Light -> false
-        ThemeMode.Auto -> paletteSuggestsDark
+        ThemeMode.Auto -> source != ThemeSource.Wallpaper || paletteSuggestsDark
     }
 
-    fun tokens(): DesignTokens = DesignTokens.fromPalette(palette, resolveDark(), tuning)
+    /** The tokens of the source, with the tokens the config sets by hand over them. */
+    fun tokens(): DesignTokens {
+        val base = when (source) {
+            ThemeSource.Wallpaper -> DesignTokens.fromPalette(palette, resolveDark(), tuning)
+            ThemeSource.Grayscale -> DesignTokens.fromPalette(WallpaperPalette.Achromatic, resolveDark(), tuning.copy(tint = 0f, accent = 0f))
+            ThemeSource.Colors -> DesignTokens.fromPalette(WallpaperPalette.fromColors(colors), resolveDark(), tuning)
+        }
+        if (overrides.isEmpty()) return base
+        return base.copy(colors = overrides.entries.fold(base.colors) { tokens, (name, color) -> tokens.with(name, color) ?: tokens })
+    }
 }
 
 class ThemeServiceImpl(
@@ -136,13 +151,16 @@ class ThemeServiceImpl(
         // The theme section of the config drives the mode and the tuning, for as long as the process lives.
         scope.launch {
             config.config.map { it.theme }.distinctUntilChanged().collect { theme ->
-                inputs.update { it.copy(mode = theme.mode, tuning = theme.tuning) }
+                inputs.update {
+                    it.copy(mode = theme.mode, tuning = theme.tuning, source = theme.source, colors = theme.colors, overrides = theme.overrides)
+                }
             }
         }
         job = scope.launch {
             while (isActive) {
                 try {
-                    reloadTheme()
+                    // Only a theme from the wallpaper needs the wallpaper read.
+                    if (inputs.value.source == ThemeSource.Wallpaper) reloadTheme()
                 } catch (e: CancellationException) {
                     throw e
                 } catch (e: Exception) {

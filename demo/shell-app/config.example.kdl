@@ -8,12 +8,18 @@ bar "main" position="top" output="*" {
     start {
 // workspaces: format="{label}" takes {label} {name} {id}; labels="1:web 2:code" gives a text to a
 // workspace by name; persistent=5 always shows 1 to 5; special=#true shows special:… ones too;
-// width=24 active-width=36 size the tabs; style="tabs" | "dots" | "pill" (dots, the active one a pill
+// width=24 active-width=36 size the tabs; active-effect="none" | "gradient" | "glow" | "pulse"
+// with accent="secondary" paints the active one; style="tabs" | "dots" | "pill" (dots, the active one a pill
 // with its text, active-width wide); dot-text=#true writes the text into larger dots; dot-size=6;
 // inactive=#false shows the active workspace only.
         workspaces ;
     }
     center {
+// window: the focused window. format="{title}" takes {title} {class}; max-length=40 cuts a longer
+// text with …; empty="" is the text without a focused window (empty hides it)
+// (and every indicator: style="badge" | "text"; color="primary" | "secondary" | "success" | "info" |
+// "warning" | "error" | "neutral"; icon=#false hides the icon; border=#true draws a border. media and
+// workspaces take border=#true too.)
         workspaces ;
     }
 // A widget is a node named by its id: workspaces, cpu, gpu, ram.
@@ -24,6 +30,13 @@ bar "main" position="top" output="*" {
 // neither for all of them; the addresses are in its tooltip. format="{usage}%" takes {usage} {vram}
 // {vram-total} {temp} {power} {freq} {name}; icon=#false hides the icon.
         gpu ;
+// media: the player that plays. style="waybar" | "capsule" (a capsule while it plays, a badge paused);
+// format="{artist} - {title}" takes {artist} {title} {player} {status}; max-length=35; eq-bars=6 and
+// eq-style for the equaliser of waybar; effect="none" | "gradient" | "glow" | "pulse" with
+// color and accent for the equaliser (the capsule is never a gradient, only glow or pulse); right-click="amberol" runs a command; scroll=#false keeps the track.
+// A click plays or pauses; a scroll switches tracks.
+// cava: the spectrum of the sound. style="bars" | "mirror" | "curve" | "wave"; bars=12 bar-width=3
+// gap=2 height=16; effect, color and accent as for media.
 // network: the whole traffic; a click unfolds it into download and upload. format="{total}" takes
 // {total} {down} {up} {ssid} {signal} {ip} {iface} {type}; icon=#false hides the traffic icons.
         network ;
@@ -33,4 +46,10 @@ bar "main" position="top" output="*" {
 
 // The theme. mode is "auto" (follow the wallpaper), "dark" or "light".
 // tuning is how strongly the wallpaper tints the UI: "off", "subtle", "balanced" or "vivid".
+// source="wallpaper" | "grayscale" | "colors"; colors="#89b4fa #f5c2e7" for "colors" (the first leads).
+// override background="#1e1e2e" … inside sets tokens by hand: background foreground card card-foreground
+// popover popover-foreground primary primary-foreground secondary secondary-foreground muted
+// muted-foreground accent accent-foreground destructive destructive-foreground border input ring success
+// success-foreground warning warning-foreground info info-foreground primary-text error-text
+// success-text warning-text info-text.
 theme mode="dark" tuning="balanced"

@@ -1,6 +1,8 @@
 package dev.knshell.app.core.config
 
 import dev.knshell.app.core.surfaces.OutputTarget
+import dev.knshell.compose.Color
+import dev.knshell.uikit.theme.THEME_TOKEN_NAMES
 import dev.knshell.uikit.theme.ThemeMode
 import dev.knshell.uikit.theme.ThemeTuning
 import kotlinx.serialization.json.JsonElement
@@ -109,10 +111,11 @@ private class Decoder(private val file: String) {
 
     private fun decodeTheme(node: KdlNode): ThemeConfig {
         if (node.args.isNotEmpty()) fail(node, "theme takes no arguments")
-        if (node.children.isNotEmpty()) fail(node, "theme takes no children")
 
         var mode = ThemeMode.Dark
         var tuning = ThemeTuning.Balanced
+        var source = ThemeSource.Wallpaper
+        var colors = emptyList<Color>()
         for ((key, value) in node.props) {
             when (key) {
                 "mode" -> {
@@ -125,10 +128,30 @@ private class Decoder(private val file: String) {
                     tuning = ThemeTuning.presets.firstOrNull { it.first == name }?.second
                         ?: fail(node, "theme tuning must be one of ${ThemeTuning.presets.joinToString { "\"${it.first}\"" }}")
                 }
+                "source" -> {
+                    val name = stringValue(node, key, value)
+                    source = ThemeSource.entries.firstOrNull { it.name.lowercase() == name }
+                        ?: fail(node, "theme source must be \"wallpaper\", \"grayscale\" or \"colors\"")
+                }
+                "colors" -> colors = stringValue(node, key, value).split(' ').filter { it.isNotEmpty() }.map { hex ->
+                    Color.parseHex(hex) ?: fail(node, "\"$hex\" in theme colors is not a colour like \"#89b4fa\"")
+                }
                 else -> fail(node, "unknown property \"$key\" on theme")
             }
         }
-        return ThemeConfig(mode = mode, tuning = tuning)
+        if (source == ThemeSource.Colors && colors.isEmpty()) fail(node, "theme source=\"colors\" needs colors=\"#rrggbb …\"")
+
+        val overrides = mutableMapOf<String, Color>()
+        for (child in node.children) {
+            if (child.name != "override") fail(child, "unknown node \"${child.name}\" in theme; expected override")
+            if (child.args.isNotEmpty() || child.children.isNotEmpty()) fail(child, "override takes only token=\"#rrggbb\" properties")
+            for ((token, value) in child.props) {
+                if (token !in THEME_TOKEN_NAMES) fail(child, "unknown token \"$token\"; known: ${THEME_TOKEN_NAMES.joinToString()}")
+                val hex = stringValue(child, token, value)
+                overrides[token] = Color.parseHex(hex) ?: fail(child, "\"$hex\" for $token is not a colour like \"#1e1e2e\"")
+            }
+        }
+        return ThemeConfig(mode = mode, tuning = tuning, source = source, colors = colors, overrides = overrides)
     }
 
     /** A property that must hold a string; the message names the property when it does not. */

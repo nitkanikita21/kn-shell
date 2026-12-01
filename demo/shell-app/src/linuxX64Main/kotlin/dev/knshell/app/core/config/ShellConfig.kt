@@ -1,6 +1,7 @@
 package dev.knshell.app.core.config
 
 import dev.knshell.app.core.surfaces.OutputTarget
+import dev.knshell.compose.Color
 import dev.knshell.uikit.theme.ThemeMode
 import dev.knshell.uikit.theme.ThemeTuning
 import kotlinx.serialization.json.JsonObject
@@ -18,7 +19,24 @@ data class ShellConfig(
 data class ThemeConfig(
     val mode: ThemeMode = ThemeMode.Dark,
     val tuning: ThemeTuning = ThemeTuning.Balanced,
+    val source: ThemeSource = ThemeSource.Wallpaper,
+    /** The colours of [ThemeSource.Colors], the first one leading. */
+    val colors: List<Color> = emptyList(),
+    /** Tokens set by hand over whatever the source gives, by name (`background`, `card-foreground`, …). */
+    val overrides: Map<String, Color> = emptyMap(),
 )
+
+/** Where the colours of the theme come from. */
+enum class ThemeSource {
+    /** The current wallpaper. */
+    Wallpaper,
+
+    /** No colour at all: a neutral grey UI. */
+    Grayscale,
+
+    /** Colours written in the config. */
+    Colors,
+}
 
 enum class BarPosition { Top, Bottom }
 
