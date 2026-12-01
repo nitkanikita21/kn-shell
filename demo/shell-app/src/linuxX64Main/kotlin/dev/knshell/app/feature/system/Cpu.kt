@@ -32,11 +32,9 @@ fun CpuIndicator(service: CpuService) {
     val cpu by service.state.collectAsState()
     if(cpu == null) return
     UTooltip(
-        text = buildString {
-            cpu!!.cores!!.forEach { core ->
-                appendLine("Core ${core.id}: ${core.usagePercent?.format(0)}%")
-            }
-        },
+        text = cpu!!.cores.map { core ->
+            return@map "Core ${core.id}: ${core.usagePercent?.format(0)}%"
+        }.joinToString("\n"),
         side = USide.Bottom,
 
     ) { trigger ->

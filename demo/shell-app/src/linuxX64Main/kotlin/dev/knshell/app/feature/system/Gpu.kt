@@ -4,6 +4,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import dev.knshell.app.core.format.ByteUnit
+import dev.knshell.app.core.format.fillPlaceholders
+import dev.knshell.app.core.format.requireKnownPlaceholders
 import dev.knshell.app.core.format.toUnit
 import dev.knshell.app.core.widgets.WidgetFactory
 import dev.knshell.compose.Icon
@@ -47,10 +49,7 @@ data class GpuParams(
 ) {
     init {
         require(card == null || cards == null) { "give card or cards, not both" }
-        val unknown = PLACEHOLDER.findAll(format).map { it.groupValues[1] }.filter { it !in GPU_PLACEHOLDERS }.toList()
-        require(unknown.isEmpty()) {
-            "unknown placeholder ${unknown.joinToString { "{$it}" }}; known: ${GPU_PLACEHOLDERS.joinToString { "{$it}" }}"
-        }
+        requireKnownPlaceholders(format, GPU_PLACEHOLDERS)
     }
 
     /** The cards to show, in their order; addresses the machine does not have are left out. */
@@ -108,11 +107,9 @@ fun GpuIndicator(cards: List<GpuStats>, format: String, icon: Boolean) {
 /** The placeholders of [GpuParams.format]. */
 val GPU_PLACEHOLDERS = listOf("usage", "vram", "vram-total", "temp", "power", "freq", "name")
 
-private val PLACEHOLDER = Regex("""\{([a-z-]+)\}""")
-
 /** [format] with the readings of [gpu]: usage in %, video memory in GiB, °C, W, MHz. */
-fun formatGpu(format: String, gpu: GpuStats): String = PLACEHOLDER.replace(format) { match ->
-    when (match.groupValues[1]) {
+fun formatGpu(format: String, gpu: GpuStats): String = fillPlaceholders(format) { name ->
+    when (name) {
         "usage" -> gpu.usagePercent?.format(0)
         "vram" -> gpu.memoryUsedBytes?.toUnit(ByteUnit.GiB)?.format(1)
         "vram-total" -> gpu.memoryTotalBytes?.toUnit(ByteUnit.GiB)?.format(1)
@@ -121,7 +118,7 @@ fun formatGpu(format: String, gpu: GpuStats): String = PLACEHOLDER.replace(forma
         "freq" -> gpu.frequencyMhz?.toString()
         "name" -> gpu.name
         else -> null
-    } ?: "–"
+    }
 }
 
 /** One line per card: its name, its address for the config, and what it reports. */

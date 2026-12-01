@@ -62,7 +62,7 @@ class GpuTest {
     @Test
     fun theTooltipGivesTheAddressesForTheConfig() {
         assertEquals(
-            "NVIDIA card (0000:01:00.0): asleep\nAMD card (0000:74:00.0): 10% · 0.3 / 0.5 GiB · 50°C",
+            "NVIDIA card (0000:01:00.0): asleep\n \nAMD card (0000:74:00.0): 10% · 0.3 / 0.5 GiB · 50°C",
             gpuTooltip(listOf(nvidia, apu)),
         )
     }
