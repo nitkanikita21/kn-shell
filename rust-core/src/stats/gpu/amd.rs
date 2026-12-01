@@ -1,13 +1,16 @@
 //! AMD cards from the files of the `amdgpu` driver. It does not tell the load of the video
 //! engines, so there are no encoder and decoder readings.
 
+use std::path::Path;
+use std::time::Duration;
+
 use super::{hwmon, Card};
 use crate::stats::read_number;
 use crate::GpuStats;
 
 pub(super) fn read(card: &Card, mut stats: GpuStats) -> GpuStats {
     let device = &card.device;
-    stats.usage_percent = read_number(device.join("gpu_busy_percent"));
+    stats.usage_percent = average_busy(&device.join("gpu_busy_percent"));
     stats.memory_used_bytes = read_number(device.join("mem_info_vram_used"));
     stats.memory_total_bytes = read_number(device.join("mem_info_vram_total"));
 
@@ -22,6 +25,23 @@ pub(super) fn read(card: &Card, mut stats: GpuStats) -> GpuStats {
             .map(|microwatts| microwatts as f32 / 1_000_000.0);
     }
     stats
+}
+
+/// How many times, and how far apart, the load is read for one sample.
+const BUSY_READS: u32 = 10;
+const BUSY_GAP: Duration = Duration::from_millis(20);
+
+/// The mean of [`BUSY_READS`] readings of `gpu_busy_percent`. The file holds the load of this very
+/// moment, so one reading a second is 0 most of the time on a desktop that draws in short bursts.
+fn average_busy(path: &Path) -> Option<f32> {
+    let mut sum = 0.0;
+    for i in 0..BUSY_READS {
+        if i > 0 {
+            std::thread::sleep(BUSY_GAP);
+        }
+        sum += read_number::<f32>(path)?;
+    }
+    Some(sum / BUSY_READS as f32)
 }
 
 #[cfg(test)]

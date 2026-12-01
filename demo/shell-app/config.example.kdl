@@ -3,7 +3,7 @@
 
 // A bar. "main" is its id and must be unique. position is "top" or "bottom".
 // output="*" puts it on every monitor, output="DP-1" on one; without output the compositor chooses.
-bar "main" position="top" {
+bar "main" position="top" output="*" {
 // The islands of the bar. Each is optional and may appear once.
     start {
         workspaces ;
@@ -15,8 +15,11 @@ bar "main" position="top" {
 // Any widget takes on-click="<command>", run when it is clicked, e.g. workspaces on-click="theme reload".
     end {
         cpu ;
+// gpu: card="<PCI address>" for one card, cards="<address> <address>" for several in one badge,
+// neither for all of them; the addresses are in its tooltip. format="{usage}%" takes {usage} {vram}
+// {vram-total} {temp} {power} {freq} {name}; icon=#false hides the icon.
         gpu ;
-        ram ;
+        ram display="percent" ;
     }
 }
 
