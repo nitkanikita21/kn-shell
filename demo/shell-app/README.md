@@ -11,6 +11,9 @@ neutral.
 All text of the shell is set in `JetBrainsMono Nerd Font`, which must be installed on the system
 (`ttf-jetbrains-mono-nerd` on Arch Linux).
 
+Developing it: [`docs/shell-app-guide.md`](../../docs/shell-app-guide.md). The design and what is
+left: [`docs/shell-app-architecture.md`](../../docs/shell-app-architecture.md).
+
 ## Running
 
 ```bash

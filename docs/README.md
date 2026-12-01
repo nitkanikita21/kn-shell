@@ -11,6 +11,8 @@
 
 | Document | About |
 |---|---|
+| [shell-app-guide.md](shell-app-guide.md) | developing the shell: widgets, commands, services, windows, config |
+| [shell-app-architecture.md](shell-app-architecture.md) | the design of the shell and what is left |
 | [shell-api.md](shell-api.md) | windows and bars, services, modifiers |
 | [bar-api.md](bar-api.md) | a bar, step by step |
 | [framework-api.md](framework-api.md) | the public API contract |
