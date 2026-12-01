@@ -2,6 +2,8 @@
 
 package dev.knshell.compose
 
+import kotlinx.cinterop.toKString
+import platform.posix.getenv
 import kotlinx.cinterop.CPointer
 import kotlinx.cinterop.COpaquePointer
 import kotlinx.cinterop.ExperimentalForeignApi
@@ -54,7 +56,7 @@ internal data class DragElement(
 private const val SECONDARY_BUTTON: UInt = 3u
 
 /** Click / hover / cursor / scroll / drag wiring for one widget; lives as long as the [InlineStyle]. */
-internal class InteractionState(private val widget: CPointer<GtkWidget>) {
+internal class InteractionState(internal val widget: CPointer<GtkWidget>) {
     private var clickHandler: (() -> Unit)? = null
     private var hoverEnter: (() -> Unit)? = null
     private var hoverExit: (() -> Unit)? = null
@@ -185,6 +187,7 @@ internal class InteractionState(private val widget: CPointer<GtkWidget>) {
         motionController = motion
         val enter = staticCFunction { _: COpaquePointer?, x: Double, y: Double, data: COpaquePointer? ->
             data?.asStableRef<InteractionState>()?.get()?.let {
+                if (HOVER_DEBUG && it.hoverEnter != null) println("[hover] enter ${it.widget.rawValue} at ${x.toInt()},${y.toInt()}")
                 it.hoverEnter?.invoke()
                 it.moveHandler?.invoke(x, y)
             }
@@ -196,7 +199,10 @@ internal class InteractionState(private val widget: CPointer<GtkWidget>) {
         }
         connectSignal(motion, "motion", this, moved)
         val leave = staticCFunction { _: COpaquePointer?, data: COpaquePointer? ->
-            data?.asStableRef<InteractionState>()?.get()?.hoverExit?.invoke()
+            data?.asStableRef<InteractionState>()?.get()?.let {
+                if (HOVER_DEBUG && it.hoverExit != null) println("[hover] leave ${it.widget.rawValue}")
+                it.hoverExit?.invoke()
+            }
             Unit
         }
         connectSignal(motion, "enter", this, enter)
@@ -283,3 +289,6 @@ internal data object InputRegionElement : ModifierElement
  * whole bar becomes interactive again. In a plain (non-bar) window it is a no-op.
  */
 fun Modifier.inputRegion(): Modifier = with(InputRegionElement)
+
+/** Development aid: `KN_HOVER_DEBUG=1` logs every hover enter and leave, and every popup opening and closing. */
+internal val HOVER_DEBUG: Boolean = getenv("KN_HOVER_DEBUG")?.toKString() == "1"

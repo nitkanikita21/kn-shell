@@ -6,6 +6,12 @@
 
 package dev.knshell.shell
 
+import kn.gtk.gtk_native_get_surface
+import kn.gtk.gdk_surface_set_input_region
+import kn.gtk.cairo_region_destroy
+import kn.gtk.cairo_region_create
+import kn.gtk.GdkSurface
+import dev.knshell.compose.HOVER_DEBUG
 import dev.knshell.compose.connectSignal
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.ComposeNode
@@ -67,6 +73,9 @@ enum class PopupAlign { Start, Center, End }
  * A [dismissible] popup takes the keyboard; Escape or a click outside closes it, which calls
  * [onDismiss] so the caller can set [open] to false. The focus then returns to where it was.
  * [autoFocus] focuses the first focusable widget of the content when it opens.
+ *
+ * A popup that is not [interactive] (a tooltip) lets the pointer through: its surface may open over
+ * the anchor, and taking the pointer there would make the anchor lose its hover.
  */
 @Composable
 fun Popup(
@@ -77,6 +86,7 @@ fun Popup(
     align: PopupAlign = PopupAlign.Start,
     autoFocus: Boolean = true,
     dismissible: Boolean = true,
+    interactive: Boolean = true,
     content: @Composable () -> Unit,
     anchor: @Composable () -> Unit,
 ) {
@@ -91,6 +101,7 @@ fun Popup(
             set(align) { place(popupSide, it) }
             set(autoFocus) { focusesContent = it }
             set(dismissible) { setDismissible(it) }
+            set(interactive) { this.interactive = it }
             set(modifier) { applyModifier(it) }
             // Last: it uses everything above.
             set(open) { setOpen(it) }
@@ -103,6 +114,9 @@ internal class GtkPopupNode : GtkNode(gtk_box_new(GtkOrientation.GTK_ORIENTATION
     var parentContext: CompositionContext? = null
     var onDismiss: () -> Unit = {}
     var focusesContent = true
+    var interactive = true
+    /** The popover's surface whose input region this node keeps empty, while it is not [interactive]. */
+    private var passThroughSurface: CPointer<GdkSurface>? = null
     val contentState = mutableStateOf<@Composable () -> Unit>({})
     var popupSide = PopupSide.Bottom
         private set
@@ -136,6 +150,11 @@ internal class GtkPopupNode : GtkNode(gtk_box_new(GtkOrientation.GTK_ORIENTATION
             Unit
         }
         connectSignal(popover, "closed", this, closed)
+        val mapped = staticCFunction { _: COpaquePointer?, data: COpaquePointer? ->
+            data?.asStableRef<GtkPopupNode>()?.get()?.letPointerThrough()
+            Unit
+        }
+        connectSignal(popover, "map", this, mapped)
         place(popupSide, popupAlign)
     }
 
@@ -159,12 +178,31 @@ internal class GtkPopupNode : GtkNode(gtk_box_new(GtkOrientation.GTK_ORIENTATION
         gtk_widget_set_valign(popover, if (horizontal) GTK_ALIGN_CENTER else edge)
     }
 
+    /**
+     * Empties the input region of a non-interactive popover's surface. GTK sets the region again on
+     * every layout of the surface, so it is emptied after each one as well.
+     */
+    private fun letPointerThrough() {
+        if (interactive) return
+        val surface = gtk_native_get_surface(popover.reinterpret()) ?: return
+        clearInputRegion(surface)
+        if (surface == passThroughSurface) return
+        passThroughSurface = surface
+        val layout = staticCFunction { surface: COpaquePointer?, _: Int, _: Int, data: COpaquePointer? ->
+            val node = data?.asStableRef<GtkPopupNode>()?.get()
+            if (node != null && !node.interactive && surface != null) clearInputRegion(surface.reinterpret())
+            Unit
+        }
+        connectSignal(surface, "layout", this, layout)
+    }
+
     fun setDismissible(dismissible: Boolean) {
         gtk_popover_set_autohide(popover.reinterpret(), if (dismissible) 1 else 0)
     }
 
     fun setOpen(open: Boolean) {
         if (open == isOpen || released) return
+        if (HOVER_DEBUG) println("[popup] ${popover.rawValue} ${if (open) "open" else "close"}")
         isOpen = open
         if (!open) {
             // Closed by the caller: the focus goes back only if it is still inside the popup.
@@ -184,6 +222,7 @@ internal class GtkPopupNode : GtkNode(gtk_box_new(GtkOrientation.GTK_ORIENTATION
             delay(FRAME_MS)
             if (!isOpen || released) return@launchOnUiThread
             gtk_popover_popup(popover.reinterpret())
+            if (HOVER_DEBUG) println("[popup] ${popover.rawValue} shown")
             if (focusesContent) {
                 retryUntilOnScreen { !isOpen || released || contentBox.containsFocus() || focusFirstNow(contentBox) }
             }
@@ -191,6 +230,7 @@ internal class GtkPopupNode : GtkNode(gtk_box_new(GtkOrientation.GTK_ORIENTATION
     }
 
     private fun closedByGtk() {
+        if (HOVER_DEBUG) println("[popup] ${popover.rawValue} closed by GTK (open=$isOpen)")
         if (!isOpen) return
         isOpen = false
         disposeContent()
@@ -233,4 +273,10 @@ internal class GtkPopupNode : GtkNode(gtk_box_new(GtkOrientation.GTK_ORIENTATION
     private companion object {
         const val FRAME_MS = 16L
     }
+}
+
+private fun clearInputRegion(surface: CPointer<GdkSurface>) {
+    val empty = cairo_region_create()
+    gdk_surface_set_input_region(surface, empty)
+    cairo_region_destroy(empty)
 }

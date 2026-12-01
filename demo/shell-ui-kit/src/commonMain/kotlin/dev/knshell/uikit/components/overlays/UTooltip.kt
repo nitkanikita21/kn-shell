@@ -103,6 +103,7 @@ fun UTooltip(
         align = UAlign.Center.toPopupAlign(),
         autoFocus = false,
         dismissible = false,
+        interactive = false,
         content = {
             UPopupSurface(
                 modifier = Modifier
