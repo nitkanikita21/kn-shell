@@ -6,6 +6,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import dev.knshell.animation.AnimationSpec
 import dev.knshell.animation.Easing
+import dev.knshell.app.ui.effectFill
 import dev.knshell.compose.Align
 import dev.knshell.compose.Box
 import dev.knshell.compose.Color
@@ -25,6 +26,7 @@ import dev.knshell.compose.pointerCursor
 import dev.knshell.compose.semantics
 import dev.knshell.compose.weight
 import dev.knshell.services.WorkspacesService
+import dev.knshell.uikit.core.colorSet
 import dev.knshell.uikit.core.uFill
 import dev.knshell.uikit.core.uFont
 import dev.knshell.uikit.core.uTextColor
@@ -45,7 +47,11 @@ fun Workspaces(service: WorkspacesService, params: WorkspacesParams = Workspaces
         modifier = Modifier
             // Its own height, centred, also in an island that a taller widget makes taller.
             .align(v = Align.Center)
-            .uFill(UTheme.tokens.colors.card, radius = UTheme.tokens.radius.md)
+            .uFill(
+                UTheme.tokens.colors.card,
+                border = UTheme.tokens.colors.border.takeIf { params.border },
+                radius = UTheme.tokens.radius.md,
+            )
             .padding(horizontal = if (dotted) DOT_GAP else 0)
             .semantics(Semantics(role = Role.TabList, label = "Робочі простори")),
     ) {
@@ -66,7 +72,13 @@ private fun TabItem(tab: WorkspaceTab, params: WorkspacesParams, modifier: Modif
     Box(
         Modifier
             .animatedWidth(target = if (active) params.activeWidth else params.width, spec = SIZE_SPEC)
-            .uFill(if (active) colors.primary else colors.primary.withAlpha(0f), radius = UTheme.tokens.radius.md)
+            .then(
+                if (active) {
+                    Modifier.effectFill(params.activeEffect, colors.primary, params.accentColor(), UTheme.tokens.radius.md)
+                } else {
+                    Modifier.uFill(colors.primary.withAlpha(0f), radius = UTheme.tokens.radius.md)
+                },
+            )
             .uTextColor(if (active) colors.primaryForeground else tab.idleText())
             .then(modifier),
     ) {
@@ -89,7 +101,13 @@ private fun DotItem(tab: WorkspaceTab, params: WorkspacesParams, modifier: Modif
             Modifier
                 .animatedHeight(target = shape.height, spec = SIZE_SPEC)
                 .align(v = Align.Center)
-                .uFill(tab.dotFill(shape), radius = room / 2)
+                .then(
+                    if (active) {
+                        Modifier.effectFill(params.activeEffect, UTheme.tokens.colors.primary, params.accentColor(), room / 2)
+                    } else {
+                        Modifier.uFill(tab.dotFill(shape), radius = room / 2)
+                    },
+                )
                 .uTextColor(if (active) UTheme.tokens.colors.primaryForeground else tab.idleText()),
         ) {
             Row(spacing = 0, modifier = Modifier.animatedWidth(target = shape.width, crossSize = shape.height, spec = SIZE_SPEC)) {
@@ -139,6 +157,10 @@ private fun WorkspaceTab.dotFill(shape: DotShape): Color {
         else -> colors.mutedForeground.withAlpha(if (exists) 0.45f else 0.2f)
     }
 }
+
+/** The accent of the active effect, a colour of the theme. */
+@Composable
+private fun WorkspacesParams.accentColor(): Color = UTheme.tokens.colors.colorSet(accent.ui).fill
 
 private val SIZE_SPEC = AnimationSpec.Tween(200, Easing.OutCubic)
 

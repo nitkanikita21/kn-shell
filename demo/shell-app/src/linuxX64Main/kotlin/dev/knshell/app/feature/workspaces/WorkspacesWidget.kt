@@ -7,6 +7,8 @@ import dev.knshell.app.core.widgets.WidgetFactory
 import dev.knshell.core.WorkspaceInfo
 import dev.knshell.services.ShellService
 import dev.knshell.services.WorkspacesService
+import dev.knshell.app.ui.Effect
+import dev.knshell.app.ui.IndicatorColor
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
@@ -25,6 +27,9 @@ import kotlinx.serialization.Serializable
  * - [inactive]: show the workspaces that are not active as well;
  * - [dotText]: in `dots` and `pill`, draw the inactive dots larger with their text in them;
  * - [dotSize]: of a dot in `dots` and `pill`, in pixels; the active bar of `dots` grows with it;
+ * - [activeEffect]: `none`, `gradient`, `glow` or `pulse` on the active one, from the primary
+ *   colour to [accent];
+ * - [border]: a one pixel border around the row;
  * - [width] and [activeWidth]: of a tab and of the active one, and [activeWidth] of the pill; a longer
  *   text needs more.
  */
@@ -38,6 +43,9 @@ data class WorkspacesParams(
     val inactive: Boolean = true,
     @SerialName("dot-text") val dotText: Boolean = false,
     @SerialName("dot-size") val dotSize: Int = 6,
+    @SerialName("active-effect") val activeEffect: Effect = Effect.None,
+    val accent: IndicatorColor = IndicatorColor.Secondary,
+    val border: Boolean = false,
     val width: Int = 24,
     @SerialName("active-width") val activeWidth: Int = 36,
 ) {

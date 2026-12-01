@@ -6,20 +6,27 @@ import androidx.compose.runtime.getValue
 import dev.knshell.app.core.format.ByteUnit
 import dev.knshell.app.core.format.toUnit
 import dev.knshell.app.core.widgets.WidgetFactory
+import dev.knshell.app.ui.Indicator
+import dev.knshell.app.ui.IndicatorColor
+import dev.knshell.app.ui.IndicatorLook
+import dev.knshell.app.ui.IndicatorStyle
 import dev.knshell.icons.lucide.Lucide
 import dev.knshell.services.MemoryService
 import dev.knshell.services.ShellService
 import dev.knshell.ui.format
-import dev.knshell.uikit.components.element.UBadge
-import dev.knshell.uikit.core.UColor
-import dev.knshell.uikit.core.UVariant
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
-/** Params of the `ram` widget, e.g. `ram display="percent"`. */
+/** Params of the `ram` widget: what it shows, and its looks (see [IndicatorLook]). */
 @Serializable
-data class RamParams(val display: DisplayType = DisplayType.Size)
+data class RamParams(
+    val display: DisplayType = DisplayType.Size,
+    override val style: IndicatorStyle = IndicatorStyle.Badge,
+    override val color: IndicatorColor = IndicatorColor.Primary,
+    override val icon: Boolean = true,
+    override val border: Boolean = false,
+) : IndicatorLook
 
 class RamWidget(private val service: MemoryService) : WidgetFactory<RamParams> {
     override val id: String = "ram"
@@ -28,7 +35,7 @@ class RamWidget(private val service: MemoryService) : WidgetFactory<RamParams> {
 
     @Composable
     override fun Content(params: RamParams) {
-        RamIndicator(service, params.display)
+        RamIndicator(service, params)
     }
 }
 
@@ -39,22 +46,13 @@ enum class DisplayType {
 }
 
 @Composable
-fun RamIndicator(
-    service: MemoryService,
-    displayType: DisplayType = DisplayType.Size
-) {
+fun RamIndicator(service: MemoryService, params: RamParams) {
     val memory by service.state.collectAsState()
-    if(memory == null) return
-
-    val label = when(displayType) {
-        DisplayType.Percent -> "${(memory!!.totalBytes!! / memory!!.usedBytes!!)} %"
-        DisplayType.Size -> memory!!.usedBytes!!.toUnit(ByteUnit.GiB).format(1) + "GiB"
+    val used = memory?.usedBytes ?: return
+    val total = memory?.totalBytes
+    val text = when (params.display) {
+        DisplayType.Percent -> total?.takeIf { it > 0uL }?.let { "${(used.toDouble() * 100 / it.toDouble()).toFloat().format(0)}%" } ?: "–"
+        DisplayType.Size -> used.toUnit(ByteUnit.GiB).format(1) + "GiB"
     }
-
-    UBadge(
-        label,
-        leadingIcon = Lucide.MemoryStick,
-        color = UColor.Primary,
-        variant = UVariant.Subtle,
-    )
+    Indicator(text = text, look = params, icon = Lucide.MemoryStick, accessibleLabel = "Memory $text")
 }

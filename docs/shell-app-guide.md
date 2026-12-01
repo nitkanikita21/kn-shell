@@ -36,12 +36,14 @@ shell-app.kexe msg config set theme mode light
 dev/knshell/app/
   main.kt         the composition root: Koin, the feature modules, the windows
   core/           the mechanisms: config, widgets, commands, ipc, surfaces, services
+  ui/             shared looks of the shell: Indicator, IndicatorLook
   feature/<name>/ one feature: its widgets, commands, services, windows, Koin module
 ```
 
 Rules:
 
-- **A feature imports `core`, never another feature.** Features talk through commands (`CommandBus`).
+- **A feature imports `core` and `ui`, never another feature.** Features talk through commands
+  (`CommandBus`).
 - **Dependencies come through constructors**, bound in the feature's Koin module. Composables never
   look anything up: a widget's `Content` passes what it needs down as parameters.
 - **Background work runs in a service**, in `AppScope`. `LaunchedEffect` is for visual things only
@@ -107,6 +109,11 @@ bar "main" {
     end { battery show-percent=#false on-click="theme reload" }
 }
 ```
+
+An indicator (a value with an icon in the bar) is better built on `ui/Indicator`: its params class
+implements `IndicatorLook` (`style`, `color`, `icon`), and `Indicator(text, look = params, icon, …)`
+draws it as a badge or as text, in the configured colour, with a tooltip. The user then configures
+it like every other indicator.
 
 What you get without writing it:
 

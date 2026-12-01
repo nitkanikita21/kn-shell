@@ -1,5 +1,9 @@
 package dev.knshell.app.feature.system
 
+import dev.knshell.app.ui.IndicatorStyle
+import dev.knshell.app.ui.IndicatorLook
+import dev.knshell.app.ui.IndicatorColor
+import dev.knshell.app.ui.Indicator
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -18,11 +22,6 @@ import dev.knshell.icons.lucide.Lucide
 import dev.knshell.services.GpuService
 import dev.knshell.services.ShellService
 import dev.knshell.ui.format
-import dev.knshell.uikit.components.element.UBadge
-import dev.knshell.uikit.components.overlays.UTooltip
-import dev.knshell.uikit.core.UColor
-import dev.knshell.uikit.core.USide
-import dev.knshell.uikit.core.UVariant
 import dev.knshell.uikit.core.uFont
 import dev.knshell.uikit.core.uTextColor
 import dev.knshell.uikit.theme.UTheme
@@ -45,8 +44,11 @@ data class GpuParams(
     val card: String? = null,
     val cards: String? = null,
     val format: String = "{usage}%",
-    val icon: Boolean = true,
-) {
+    override val style: IndicatorStyle = IndicatorStyle.Badge,
+    override val color: IndicatorColor = IndicatorColor.Primary,
+    override val icon: Boolean = true,
+    override val border: Boolean = false,
+) : IndicatorLook {
     init {
         require(card == null || cards == null) { "give card or cards, not both" }
         requireKnownPlaceholders(format, GPU_PLACEHOLDERS)
@@ -70,36 +72,29 @@ class GpuWidget(private val service: GpuService) : WidgetFactory<GpuParams> {
         val gpus by service.state.collectAsState()
         val shown = params.select(gpus.orEmpty())
         if (shown.isEmpty()) return
-        GpuIndicator(shown, params.format, params.icon)
+        GpuIndicator(shown, params)
     }
 }
 
 /**
- * The first card in full, the others quieter after it, each as [format] gives it; a card that sleeps
+ * The first card in full, the others quieter after it, each as the format gives it; a card that sleeps
  * shows a moon in front of its text.
  */
 @Composable
-fun GpuIndicator(cards: List<GpuStats>, format: String, icon: Boolean) {
+fun GpuIndicator(cards: List<GpuStats>, params: GpuParams) {
     val muted = UTheme.tokens.colors.mutedForeground
     val first = cards.first()
-    UTooltip(text = gpuTooltip(cards), side = USide.Bottom) { trigger ->
-        UBadge(
-            label = formatGpu(format, first),
-            leadingIcon = when {
-                first.asleep -> Lucide.Moon
-                icon -> Lucide.Gpu
-                else -> null
-            },
-            color = UColor.Primary,
-            variant = UVariant.Subtle,
-            accessibleLabel = cards.joinToString { "${it.name}: ${if (it.asleep) "asleep" else formatGpu(format, it)}" },
-            modifier = trigger.modifier,
-        ) {
-            for (other in cards.drop(1)) {
-                Label("·", modifier = Modifier.uTextColor(muted))
-                if (other.asleep) Icon(Lucide.Moon, size = 12, color = muted)
-                Label(formatGpu(format, other), modifier = Modifier.uFont(11).uTextColor(muted))
-            }
+    Indicator(
+        text = formatGpu(params.format, first),
+        look = params,
+        icon = if (first.asleep) Lucide.Moon else Lucide.Gpu,
+        accessibleLabel = cards.joinToString { "${it.name}: ${if (it.asleep) "asleep" else formatGpu(params.format, it)}" },
+        tooltip = gpuTooltip(cards),
+    ) {
+        for (other in cards.drop(1)) {
+            Label("·", modifier = Modifier.uTextColor(muted))
+            if (other.asleep) Icon(Lucide.Moon, size = 12, color = muted)
+            Label(formatGpu(params.format, other), modifier = Modifier.uFont(11).uTextColor(muted))
         }
     }
 }

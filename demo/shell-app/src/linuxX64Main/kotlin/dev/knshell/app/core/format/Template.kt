@@ -18,3 +18,6 @@ fun requireKnownPlaceholders(format: String, known: Collection<String>) {
         "unknown placeholder ${unknown.joinToString { "{$it}" }}; known: ${known.joinToString { "{$it}" }}"
     }
 }
+
+/** This text cut to [max] characters with `…`; 0 cuts nothing. */
+fun String.ellipsize(max: Int): String = if (max == 0 || length <= max) this else take(max - 1).trimEnd() + "…"

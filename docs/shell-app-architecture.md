@@ -7,7 +7,7 @@ example. Everything a user sees is configurable at runtime from a file, without 
 
 ## Principles
 
-- **One module, packages by feature.** A feature imports only `core`, never another feature.
+- **One module, packages by feature.** A feature imports `core` and `ui`, never another feature.
 - **One way to reach services: Koin.** The app never touches `Services.*`. Composables never call
   `injectDi()`: they get their dependencies as parameters.
 - **Background work lives in services**, in `AppScope`, a `CoroutineScope` that lives as long as the
@@ -31,6 +31,7 @@ dev/knshell/app/
     ipc/                  Unix socket server + `kn-shell msg …` client, both routed to CommandBus
     surfaces/             SurfaceManager: reconciles (barId × output) with windows
     services/             consumers of framework services: ref-counting, start/stop
+  ui/                     shared looks of the shell: Indicator and its params (style, color, icon)
   feature/
     bar/                  Island, bar layout from the config, bar.* commands
     theme/                ThemeService (polls the wallpaper itself), ShellTheme, theme.* commands

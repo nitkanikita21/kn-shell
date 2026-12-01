@@ -13,10 +13,12 @@ import dev.knshell.app.core.surfaces.ShellScopeHost
 import dev.knshell.app.core.surfaces.SurfaceManager
 import dev.knshell.app.feature.bar.BarSurfaces
 import dev.knshell.app.feature.bar.barModule
+import dev.knshell.app.feature.media.mediaModule
 import dev.knshell.app.feature.system.systemModule
 import dev.knshell.app.feature.theme.ShellTheme
 import dev.knshell.app.feature.theme.ThemeService
 import dev.knshell.app.feature.theme.themeModule
+import dev.knshell.app.feature.window.windowModule
 import dev.knshell.app.feature.workspaces.workspacesModule
 import dev.knshell.services.ShellService
 import dev.knshell.shell.Shell
@@ -83,7 +85,7 @@ private fun runShell() {
 
     println("[shell-app] hello world")
 
-    initKoin(listOf(themeModule, workspacesModule, systemModule, barModule))
+    initKoin(listOf(themeModule, workspacesModule, systemModule, windowModule, mediaModule, barModule))
     val koin = KoinPlatform.getKoin()
     val bus = koin.get<CommandBus>().apply { koin.getAll<CommandProvider>().forEach(::register) }
     // The config and the theme run for the whole process; the framework services run only while a

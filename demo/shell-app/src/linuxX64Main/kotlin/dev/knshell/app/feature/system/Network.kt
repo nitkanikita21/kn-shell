@@ -1,34 +1,34 @@
 package dev.knshell.app.feature.system
 
-import dev.knshell.compose.semantics
-import dev.knshell.compose.pointerCursor
-import dev.knshell.compose.onClick
-import dev.knshell.compose.Semantics
-import dev.knshell.compose.Role
-import dev.knshell.compose.Row
-import dev.knshell.compose.Modifier
-import androidx.compose.runtime.setValue
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import dev.knshell.app.core.format.ByteUnit
 import dev.knshell.app.core.format.fillPlaceholders
 import dev.knshell.app.core.format.requireKnownPlaceholders
 import dev.knshell.app.core.format.toUnit
 import dev.knshell.app.core.widgets.WidgetFactory
+import dev.knshell.app.ui.Indicator
+import dev.knshell.app.ui.IndicatorColor
+import dev.knshell.app.ui.IndicatorLook
+import dev.knshell.app.ui.IndicatorStyle
+import dev.knshell.compose.Role
+import dev.knshell.compose.Row
+import dev.knshell.compose.Semantics
+import dev.knshell.compose.onClick
+import dev.knshell.compose.pointerCursor
+import dev.knshell.compose.semantics
 import dev.knshell.core.NetworkState
-import dev.knshell.icons.IconRef
 import dev.knshell.icons.lucide.Lucide
 import dev.knshell.services.NetworkService
 import dev.knshell.services.ShellService
 import dev.knshell.ui.format
-import dev.knshell.uikit.components.element.UBadge
 import dev.knshell.uikit.components.overlays.UTooltip
 import dev.knshell.uikit.core.UColor
 import dev.knshell.uikit.core.USide
-import dev.knshell.uikit.core.UVariant
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.Serializable
 
@@ -41,8 +41,11 @@ import kotlinx.serialization.Serializable
 @Serializable
 data class NetworkParams(
     val format: String = "{total}",
-    val icon: Boolean = true,
-) {
+    override val style: IndicatorStyle = IndicatorStyle.Badge,
+    override val color: IndicatorColor = IndicatorColor.Primary,
+    override val icon: Boolean = true,
+    override val border: Boolean = false,
+) : IndicatorLook {
     init {
         requireKnownPlaceholders(format, NETWORK_PLACEHOLDERS)
     }
@@ -75,32 +78,17 @@ fun NetworkIndicator(network: NetworkState, params: NetworkParams) {
                 .semantics(Semantics(role = Role.Button, expanded = unfolded.takeIf { network.online })),
         ) {
             when {
-                !network.online -> UBadge(
-                    label = "",
-                    leadingIcon = Lucide.GlobeOff,
-                    color = UColor.Warning,
-                    variant = UVariant.Subtle,
-                    accessibleLabel = "No connection",
-                )
+                !network.online -> Indicator("", params, Lucide.GlobeOff, "No connection", color = UColor.Warning)
                 unfolded -> {
-                    NetworkBadge(rate(network.rxBytesPerSec), Lucide.ArrowDown.takeIf { params.icon }, accessibleLabel = "Download")
-                    NetworkBadge(rate(network.txBytesPerSec), Lucide.ArrowUp.takeIf { params.icon }, accessibleLabel = "Upload")
+                    val down = rate(network.rxBytesPerSec)
+                    val up = rate(network.txBytesPerSec)
+                    Indicator(down, params, Lucide.ArrowDown, "Download: $down")
+                    Indicator(up, params, Lucide.ArrowUp, "Upload: $up")
                 }
-                else -> NetworkBadge(formatNetwork(params.format, network), Lucide.ArrowDownUp.takeIf { params.icon }, accessibleLabel = "Network")
+                else -> formatNetwork(params.format, network).let { Indicator(it, params, Lucide.ArrowDownUp, "Network: $it") }
             }
         }
     }
-}
-
-@Composable
-private fun NetworkBadge(text: String, icon: IconRef?, accessibleLabel: String) {
-    UBadge(
-        label = text,
-        leadingIcon = icon,
-        color = UColor.Primary,
-        variant = UVariant.Subtle,
-        accessibleLabel = "$accessibleLabel: $text",
-    )
 }
 
 /** The placeholders of [NetworkParams.format]. */
