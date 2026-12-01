@@ -22,14 +22,15 @@ abstract class RunningApp @Inject constructor() : DeploymentHandle {
 
     override fun start(deployment: Deployment) = Unit
 
-    /** Runs [executable], unless that very build of it is running already. */
-    fun show(executable: File) {
+    /** Runs [executable] with exactly [variables] as its environment, unless that very build of it is running already. */
+    fun show(executable: File, variables: Map<String, String>) {
         val build = "${executable.lastModified()} ${executable.length()}"
         if (build == stamp && isRunning) return
         stop()
         stamp = build
         val started = ProcessBuilder(executable.absolutePath)
             .redirectErrorStream(true)
+            .apply { environment().apply { clear(); putAll(variables) } }
             .start()
         process = started
         println("[dev] running ${executable.name}, pid ${started.pid()}")
@@ -57,6 +58,14 @@ abstract class DevRun : DefaultTask() {
     @get:Input
     abstract val continuous: Property<Boolean>
 
+    /**
+     * The environment of the terminal that ran `./gradlew`. A child of the daemon would inherit the
+     * daemon's own, which Java copied when the daemon started, possibly for another terminal or a
+     * display that is gone ("Failed to open display").
+     */
+    @get:Internal
+    abstract val environment: MapProperty<String, String>
+
     @get:Inject
     abstract val deployments: DeploymentRegistry
 
@@ -66,12 +75,14 @@ abstract class DevRun : DefaultTask() {
         if (continuous.get()) {
             val app = deployments.get(path, RunningApp::class.java)
                 ?: deployments.start(path, DeploymentRegistry.ChangeBehavior.NONE, RunningApp::class.java)
-            app.show(file)
+            app.show(file, environment.get())
             return
         }
         // A single build runs the application to its end, like any run task.
+        val variables = environment.get()
         val process = ProcessBuilder(file.absolutePath)
             .redirectErrorStream(true)
+            .apply { environment().apply { clear(); putAll(variables) } }
             .start()
         try {
             process.inputStream.bufferedReader().forEachLine { println(it) }
@@ -93,6 +104,7 @@ tasks.register<DevRun>("dev") {
     dependsOn("linkDebugExecutableLinuxX64")
     executable.set(layout.buildDirectory.file("bin/linuxX64/debugExecutable/${project.name}.kexe"))
     continuous.set(gradle.startParameter.isContinuous)
+    environment.set(providers.environmentVariablesPrefixedBy(""))
     // Whether to restart is decided from the executable itself.
     outputs.upToDateWhen { false }
 }
