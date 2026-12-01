@@ -32,4 +32,10 @@ class MediaService() : RustService() {
 
     /** Toggles play/pause on the active player. */
     fun togglePlayPause() = dev.knshell.core.togglePlayPause()
+
+    /** Skips to the next track. */
+    fun next() = dev.knshell.core.mediaNext()
+
+    /** Goes back to the previous track. */
+    fun previous() = dev.knshell.core.mediaPrevious()
 }

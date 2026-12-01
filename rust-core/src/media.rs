@@ -127,8 +127,23 @@ fn read_lines(stdout: std::process::ChildStdout, last: &mut Option<MediaState>) 
 
 /// Toggles playback through playerctl (also the fallback used by the shell action).
 pub(crate) fn toggle_play_pause() {
+    playerctl("play-pause");
+}
+
+/// Skips to the next track of the active player.
+pub(crate) fn next() {
+    playerctl("next");
+}
+
+/// Goes back to the previous track of the active player.
+pub(crate) fn previous() {
+    playerctl("previous");
+}
+
+/// Runs `playerctl <action>` and waits for it; a missing playerctl or player is ignored.
+fn playerctl(action: &str) {
     let _ = Command::new("playerctl")
-        .arg("play-pause")
+        .arg(action)
         .stdout(Stdio::null())
         .stderr(Stdio::null())
         .status();

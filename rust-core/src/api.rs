@@ -246,6 +246,18 @@ pub fn toggle_play_pause() {
     media::toggle_play_pause();
 }
 
+/// Sends `playerctl next` to the active MPRIS player.
+#[uniffi::export]
+pub fn media_next() {
+    media::next();
+}
+
+/// Sends `playerctl previous` to the active MPRIS player.
+#[uniffi::export]
+pub fn media_previous() {
+    media::previous();
+}
+
 /// Runs a raw Hyprland dispatcher payload through `hyprctl dispatch`.
 ///
 /// Hyprland >= 0.56 evaluates dispatchers as Lua, so callers pass a full Lua
